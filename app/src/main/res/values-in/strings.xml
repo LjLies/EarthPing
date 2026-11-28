@@ -145,7 +145,7 @@
     <string name="override_silence">Abaikan mode senyap</string>
     <string name="override_silence_summary">Berbunyi di saluran alarm dan menonaktifkan Jangan Ganggu selama alarm</string>
     <string name="tts_enabled">Ucapkan peringatan</string>
-    <string name="tts_enabled_summary">Menyebutkan magnitudo dan jarak, lalu menghitung mundur sampai guncangan</string>
+    <string name="tts_enabled_summary">Menyebutkan guncangan yang diperkirakan, magnitudo dan jarak, lalu menghitung mundur sampai guncangan</string>
     <string name="tts_language">Bahasa ucapan</string>
     <string name="tts_try">Uji ucapan</string>
     <string name="tts_settings">Mesin teks ke ucapan</string>
@@ -252,6 +252,7 @@
     <string name="clear_history">Hapus</string>
     <string name="clear_history_title">Hapus peringatan terbaru?</string>
     <string name="clear_history_message">Daftar peringatan terbaru, termasuk uji coba, akan dikosongkan.</string>
+    <string name="tts_shaking">Diperkirakan %s.</string>
     <string name="tts_expecting">Sekarang diperkirakan %s.</string>
     <string-array name="shaking_terms">
         <item>guncangan lemah</item>

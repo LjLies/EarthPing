@@ -149,7 +149,7 @@
     <string name="override_silence">Ignorar el modo silencio</string>
     <string name="override_silence_summary">Suena por el canal de alarma y desactiva No molestar durante la alarma</string>
     <string name="tts_enabled">Decir el aviso en voz alta</string>
-    <string name="tts_enabled_summary">Dice la magnitud y la distancia y luego cuenta los segundos hasta las sacudidas</string>
+    <string name="tts_enabled_summary">Dice las sacudidas esperadas, la magnitud y la distancia, y luego cuenta los segundos hasta las sacudidas</string>
     <string name="tts_language">Idioma de la voz</string>
     <string name="tts_try">Probar la voz</string>
     <string name="tts_settings">Motor de texto a voz</string>
@@ -256,6 +256,7 @@
     <string name="clear_history">Borrar</string>
     <string name="clear_history_title">¿Borrar las alertas recientes?</string>
     <string name="clear_history_message">Se vaciará la lista de alertas recientes, incluidas las pruebas.</string>
+    <string name="tts_shaking">Se esperan %s.</string>
     <string name="tts_expecting">Ahora se esperan %s.</string>
     <string-array name="shaking_terms">
         <item>sacudidas débiles</item>
