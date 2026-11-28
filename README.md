@@ -14,14 +14,11 @@ are AndroidX AppCompat and Preference, Material Components and
 > alerts enabled.
 
 <p align="center">
-  <img src="docs/images/alert-screen.webp" width="24%" alt="The full-screen warning: seconds until strong shaking, and a map with the epicentre, the intensity areas and the P- and S-wave fronts">
-  <img src="docs/images/real-alert-map.webp" width="24%" alt="A real alert on the alert map: magnitude 4.7 near Tonosí, Panama, on 27 November 2026">
-  <img src="docs/images/main-screen.webp" width="24%" alt="The main screen: connection state, watched areas and recent alerts">
+  <img src="docs/images/alert-screen.webp" width="30%" alt="The full-screen warning: seconds until strong shaking, and a map with the epicentre, the intensity areas and the P- and S-wave fronts">
+  <img src="docs/images/real-alert.webp" width="30%" alt="A real alert: the notification and the alert map for a magnitude 4.7 earthquake near Tonosí, Panama, on 27 November 2026">
+  <img src="docs/images/main-screen.webp" width="30%" alt="The main screen: connection state, watched areas and recent alerts">
 </p>
-<p align="center">
-  <img src="docs/images/real-notification.webp" width="60%" alt="The notification for that real alert at a watched place">
-</p>
-<p align="center"><sub>The full-screen warning (shown with a real alert's data), and a real alert received for a watched place in Panama on 27 November 2026.</sub></p>
+<p align="center"><sub>The full-screen warning (shown with a real alert's data); a real alert received for a watched place in Panama on 27 November 2026; the main screen.</sub></p>
 
 ## Installing
 
