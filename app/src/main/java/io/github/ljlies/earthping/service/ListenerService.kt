@@ -79,6 +79,12 @@ class ListenerService : Service() {
             val prefs = Prefs(ctx)
             val delayMs = prefs.testDelayS.coerceIn(0, 3600) * 1000L
             EventLog.log("Test alert scheduled in ${delayMs / 1000} s")
+            if (delayMs == 0L) {
+                // Android delivers an alarm no sooner than about 5 s after it is set: fire now.
+                AlertCenter.init(ctx)
+                AlertCenter.fireTest()
+                return
+            }
             val am = ctx.getSystemService(AlarmManager::class.java)
             val pi = PendingIntent.getBroadcast(ctx, 77, Intent(ctx, AlarmReceiver::class.java).setAction(ACTION_TEST_FIRE),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
