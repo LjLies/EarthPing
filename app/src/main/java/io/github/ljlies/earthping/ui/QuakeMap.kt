@@ -55,6 +55,9 @@ class QuakeMap(private val context: Context, container: ViewGroup, savedState: B
     private var style: Style? = null
     /** Applied once the style has loaded. */
     private var pending: (() -> Unit)? = null
+    /** Points to frame once the map exists and has its size. */
+    private var toFrame: List<LatLng>? = null
+    private var waitingForLayout = false
 
     init {
         view = try {
@@ -69,6 +72,9 @@ class QuakeMap(private val context: Context, container: ViewGroup, savedState: B
         }
         view?.getMapAsync { m ->
             map = m
+            // Placed before the style loads, so the first tiles read are the ones shown (not
+            // the whole world at zoom 0, the default view).
+            frameWhenReady()
             m.uiSettings.apply {
                 isRotateGesturesEnabled = false
                 isTiltGesturesEnabled = false
@@ -132,9 +138,23 @@ class QuakeMap(private val context: Context, container: ViewGroup, savedState: B
             val epi = q.epicenter
             s.getSourceAs<GeoJsonSource>(EPICENTRE)?.setGeoJson(
                 FeatureCollection.fromFeatures(listOfNotNull(epi?.let { Feature.fromGeometry(pt(it)) })))
-            if (fit) frame(listOfNotNull(q.user, epi))
         }
+        if (fit) { toFrame = listOfNotNull(q.user, q.epicenter); frameWhenReady() }
         if (style != null) apply() else pending = apply
+    }
+
+    private fun frameWhenReady() {
+        val v = view ?: return
+        if (map == null || toFrame == null || waitingForLayout) return
+        if (v.width > 0 && v.height > 0) { toFrame?.let { frame(it) }; toFrame = null; return }
+        waitingForLayout = true
+        v.addOnLayoutChangeListener(object : android.view.View.OnLayoutChangeListener {
+            override fun onLayoutChange(lv: android.view.View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                lv.removeOnLayoutChangeListener(this)
+                waitingForLayout = false
+                frameWhenReady()
+            }
+        })
     }
 
     private fun frame(points: List<LatLng>) {
