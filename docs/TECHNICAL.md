@@ -1,0 +1,68 @@
+# How EarthPing works
+
+The technical side: the protocol it speaks with Google, how it stays connected, and how it finds
+your location. For building and releasing, see [BUILDING.md](BUILDING.md).
+
+## How the protocol works
+
+This is a summary of the protocol as worked out by the
+[quake-alert-listener](https://github.com/Juanipis/quake-alert-listener) project (see
+[Credits](../README.md#credits)).
+
+1. **Anonymous identity.** EarthPing sends a protobuf `POST` to
+   `https://android.clients.google.com/checkin`, which returns an `android_id` and a
+   `security_token`. This identity is separate from microG's. It is refreshed every
+   `checkin_interval`, about 2 days.
+2. **MCS connection.** EarthPing opens a TLS connection to `mtalk.google.com:5228` (or port 443
+   as a fallback). It sends the version byte `41`, then a `LoginRequest`. Field 29 of that
+   request lists the **topics** to subscribe to:
+   - `ea.<S2 token>` of the **level-8 S2 cell** (about 40 km wide) that contains you;
+   - three decoy cells.
+3. **Alerts.** Google publishes each alert to the topics of the cells it affects. It arrives as
+   a `DataMessageStanza` with a `rawData` protobuf (an *AlertBatch*). Each alert in the batch
+   carries:
+   - an id and issue time;
+   - a mode (live, silent or test);
+   - a type (5 = earthquake, 1 = public alert, 2 = SOS);
+   - an area: intensity contours as polygons or circles, a compressed `S2Polygon`, or S2 cells;
+   - localized texts;
+   - for earthquakes, magnitude, epicentre, depth and **origin time**.
+
+   From these, EarthPing estimates the local intensity (Allen, Wald & Worden 2012) and the
+   P/S-wave arrival times.
+4. **Liveness.** EarthPing sends heartbeats from exact `AllowWhileIdle` alarms, so they keep
+   working in Doze. A heartbeat with no answer within 30 s means the connection is dead.
+   Received message ids are acknowledged, so Google doesn't send them again.
+
+## Staying alive
+
+- A **foreground service** (`specialUse` type, plus `location` when allowed) keeps the
+  connection open.
+- **Onboarding** asks for unrestricted battery use, which also lets the service restart
+  itself. It also asks for unrestricted background data if Data Saver is on, exact alarms,
+  "Display over other apps", full-screen intents, Do Not Disturb access, and location (including
+  "all the time"). Required items block onboarding until you grant them. The main screen keeps
+  warning you about anything still missing.
+- **Starts at boot**, before the phone is first unlocked: the service is direct-boot aware and
+  keeps its state in device-protected storage. Until the first unlock, text-to-speech and
+  microG's location may be unavailable; the last known location is used.
+- **Restarts** happen after app updates, after the task is swiped away, a few seconds after a
+  crash (more slowly if it keeps crashing), and from a 15-minute `JobScheduler` watchdog. The
+  exact heartbeat alarms also restart the service if its process was killed. Only a force stop
+  from the system settings keeps it stopped until the app is opened again.
+- **Reconnects** happen right away when the network changes. After failures, EarthPing backs off
+  exponentially (2 s → 10 min, with jitter) and makes **at most 30 attempts per hour**. It
+  registers at most **3 new identities a day**, so Google's servers are never hammered. After a
+  long outage you get a notification.
+
+## Location
+
+EarthPing uses the platform **network** location provider. This is coarse location; on microG it
+is provided by UnifiedNlp. Passive fixes from other apps are used as well.
+
+**GPS is used only sparingly.** It is tried only when the network provider has been silent for an
+hour, for at most 60 seconds, and it stops at the first fix. Attempts back off from every 2 hours
+to every 12 hours.
+
+You can also set your location by hand. Precision doesn't matter much: the alert cell is about
+40 km wide.
