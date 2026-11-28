@@ -157,7 +157,7 @@
     <string name="override_silence">Ignora la modalità silenziosa</string>
     <string name="override_silence_summary">Suona sul canale delle sveglie e sospende Non disturbare durante l\'allarme</string>
     <string name="tts_enabled">Annuncio vocale</string>
-    <string name="tts_enabled_summary">Dice magnitudo e distanza, poi conta alla rovescia fino alle scosse</string>
+    <string name="tts_enabled_summary">Dice le scosse attese, magnitudo e distanza, poi conta alla rovescia fino alle scosse</string>
     <string name="tts_language">Lingua della voce</string>
     <string name="tts_try">Prova la voce</string>
     <string name="tts_settings">Motore di sintesi vocale</string>
@@ -266,6 +266,7 @@
     <string name="clear_history">Cancella</string>
     <string name="clear_history_title">Cancellare le allerte recenti?</string>
     <string name="clear_history_message">L\'elenco delle allerte recenti, prove comprese, verrà svuotato.</string>
+    <string name="tts_shaking">Si attendono %s.</string>
     <string name="tts_expecting">Ora si attendono %s.</string>
     <string-array name="shaking_terms">
         <item>scosse deboli</item>

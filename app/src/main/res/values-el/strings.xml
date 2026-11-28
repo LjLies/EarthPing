@@ -147,7 +147,7 @@
     <string name="override_silence">Παράκαμψη αθόρυβης λειτουργίας</string>
     <string name="override_silence_summary">Ηχεί στο κανάλι συναγερμού και αίρει τη λειτουργία Μην ενοχλείτε κατά τον συναγερμό</string>
     <string name="tts_enabled">Εκφώνηση της προειδοποίησης</string>
-    <string name="tts_enabled_summary">Λέει το μέγεθος και την απόσταση και μετά μετρά αντίστροφα έως τη δόνηση</string>
+    <string name="tts_enabled_summary">Λέει την αναμενόμενη δόνηση, το μέγεθος και την απόσταση και μετά μετρά αντίστροφα έως τη δόνηση</string>
     <string name="tts_language">Γλώσσα ομιλίας</string>
     <string name="tts_try">Δοκιμή ομιλίας</string>
     <string name="tts_settings">Μηχανή μετατροπής κειμένου σε ομιλία</string>
@@ -254,6 +254,7 @@
     <string name="clear_history">Εκκαθάριση</string>
     <string name="clear_history_title">Εκκαθάριση πρόσφατων ειδοποιήσεων;</string>
     <string name="clear_history_message">Η λίστα πρόσφατων ειδοποιήσεων, μαζί με τις δοκιμές, θα αδειάσει.</string>
+    <string name="tts_shaking">Αναμένεται %s.</string>
     <string name="tts_expecting">Τώρα αναμένεται %s.</string>
     <string-array name="shaking_terms">
         <item>ασθενής δόνηση</item>
