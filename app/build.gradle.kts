@@ -30,6 +30,15 @@ android {
     }
 
     signingConfigs {
+        // Debug builds are signed with the key in the repository, so debug APKs built anywhere (here,
+        // on CI, on another machine) update each other. It's the standard throwaway debug key
+        // (password "android"), not a secret.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (releaseStoreFile != null) {
             create("release") {
                 storeFile = file(releaseStoreFile)
