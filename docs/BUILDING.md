@@ -39,8 +39,8 @@ EARTHPING_LIVE=1 ./gradlew testDebugUnitTest --tests '*LiveProtocolTest*'
 ```
 
 Render the store screenshots for `fastlane/metadata/android/en-US/images/phoneScreenshots`
-(StoreScreenshots: the real Panama alert from the test data, with OpenStreetMap tiles downloaded
-on the fly):
+(StoreScreenshots: the real Panama alert from the test data). The maps come out empty, since
+MapLibre can't draw in these tests; screenshots with a map are taken on a device:
 
 ```bash
 ./gradlew testDebugUnitTest --tests '*StoreScreenshots*' -Pscreenshots=/tmp/store

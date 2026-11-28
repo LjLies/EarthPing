@@ -39,8 +39,21 @@ object Storage {
                 moved += name
             } catch (_: Exception) {}
         }
-        File(app.filesDir, "osmdroid").takeIf { it.exists() }?.deleteRecursively()
-        File(app.cacheDir, "osmdroid-tiles").takeIf { it.exists() }?.deleteRecursively()
         return moved
+    }
+
+    /**
+     * Deletes what the old online map (osmdroid, up to version 0.4.x) left behind: its settings
+     * and up to 80 MB of cached OpenStreetMap tiles. Slow-ish, so not on the main thread.
+     */
+    fun removeOldMapCache(ctx: Context) {
+        val app = ctx.applicationContext
+        val dirs = listOf(of(app), app).distinct().flatMap { listOf(File(it.filesDir, "osmdroid"), File(it.cacheDir, "osmdroid-tiles")) }
+        if (dirs.none { it.exists() }) return
+        Thread {
+            for (d in dirs) if (d.exists()) {
+                try { d.deleteRecursively() } catch (_: Exception) {}
+            }
+        }.start()
     }
 }
