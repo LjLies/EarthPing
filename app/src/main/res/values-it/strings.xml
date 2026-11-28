@@ -49,7 +49,7 @@
 
     <!-- Parlato -->
     <string name="tts_test">Questa è una prova.</string>
-    <string name="tts_earthquake">Terremoto!</string>
+    <string name="tts_earthquake">Terremoto:</string>
     <string name="tts_magnitude">Magnitudo %s.</string>
     <string name="tts_distance">A %s chilometri.</string>
     <plurals name="tts_seconds">
@@ -268,13 +268,14 @@
     <string name="clear_history_message">L\'elenco delle allerte recenti, prove comprese, verrà svuotato.</string>
     <string name="tts_shaking">Si attendono %s.</string>
     <string name="tts_expecting">Ora si attendono %s.</string>
+    <!-- Spoken only: accents mark the stress where text-to-speech may misplace it -->
     <string-array name="shaking_terms">
         <item>scosse deboli</item>
-        <item>scosse leggere</item>
+        <item>scosse leggère</item>
         <item>scosse moderate</item>
         <item>scosse forti</item>
         <item>scosse molto forti</item>
-        <item>scosse severe</item>
+        <item>scosse sevère</item>
         <item>scosse violente</item>
         <item>scosse estreme</item>
     </string-array>

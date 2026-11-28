@@ -190,9 +190,16 @@ class Speaker(private val ctx: Context, private val onSpeaking: (Boolean) -> Uni
         Settings.Secure.getInt(ctx.contentResolver, "tts_default_rate", 100) / 100f
     } catch (e: Exception) { 1f }
 
+    private var debugToast: android.widget.Toast? = null
+
     private fun say(text: String, flush: Boolean, isNumber: Boolean = false): String? {
         val t = tts ?: return null
         if (!ready) return null
+        // Debug builds: each utterance as a toast, to see exactly what the engine is given.
+        if (io.github.ljlies.earthping.BuildConfig.DEBUG) {
+            debugToast?.cancel()
+            debugToast = android.widget.Toast.makeText(ctx, "\u201C$text\u201D", android.widget.Toast.LENGTH_SHORT).also { it.show() }
+        }
         applyLocale(t)
         // Setting a rate overrides the system's, so scale the system's instead of replacing it.
         t.setSpeechRate(systemRate() * rateFactor)
