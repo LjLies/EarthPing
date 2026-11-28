@@ -158,7 +158,7 @@
     <string name="override_silence">Override silent mode</string>
     <string name="override_silence_summary">Sounds on the alarm channel and lifts Do Not Disturb during the alarm</string>
     <string name="tts_enabled">Speak the warning</string>
-    <string name="tts_enabled_summary">Says the magnitude and distance, then counts down to the shaking</string>
+    <string name="tts_enabled_summary">Says the expected shaking, the magnitude and the distance, then counts down to the shaking</string>
     <string name="tts_language">Speech language</string>
     <string name="tts_try">Test speech</string>
     <string name="tts_settings">Text-to-speech engine</string>
@@ -293,6 +293,7 @@
     <string name="clear_history">Clear</string>
     <string name="clear_history_title">Clear recent alerts?</string>
     <string name="clear_history_message">The list of recent alerts, including tests, will be emptied.</string>
+    <string name="tts_shaking">Expecting %s.</string>
     <string name="tts_expecting">Now expecting %s.</string>
     <string-array name="shaking_terms">
         <item>weak shaking</item>

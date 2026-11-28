@@ -147,7 +147,7 @@
     <string name="override_silence">Sessiz modu geçersiz kıl</string>
     <string name="override_silence_summary">Alarm kanalında çalar ve alarm süresince Rahatsız Etmeyin\'i kaldırır</string>
     <string name="tts_enabled">Uyarıyı seslendir</string>
-    <string name="tts_enabled_summary">Büyüklüğü ve uzaklığı söyler, ardından sarsıntıya kadar geri sayar</string>
+    <string name="tts_enabled_summary">Beklenen sarsıntıyı, büyüklüğü ve uzaklığı söyler, ardından sarsıntıya kadar geri sayar</string>
     <string name="tts_language">Konuşma dili</string>
     <string name="tts_try">Konuşmayı test et</string>
     <string name="tts_settings">Metin okuma motoru</string>
@@ -254,6 +254,7 @@
     <string name="clear_history">Temizle</string>
     <string name="clear_history_title">Son uyarılar temizlensin mi?</string>
     <string name="clear_history_message">Testler dahil son uyarılar listesi boşaltılacak.</string>
+    <string name="tts_shaking">%s bekleniyor.</string>
     <string name="tts_expecting">Şimdi %s bekleniyor.</string>
     <string-array name="shaking_terms">
         <item>zayıf sarsıntı</item>
