@@ -45,6 +45,10 @@ class LocalQuake(
     @Volatile var updatedAtMs = 0L
     /** The "earthquake nearby" chime was handled (it sounds once per quake). */
     @Volatile var noticeChimed = false
+    /** The "earthquake nearby" notification's map, for [pictureRevision]. */
+    @Volatile var picture: android.graphics.Bitmap? = null
+    @Volatile var pictureRevision = -1
+    @Volatile var pictureRendering = false
     /** The first alert's id: revisions may come with other ids. */
     val eventId = alert.id
 
@@ -566,6 +570,7 @@ object AlertCenter {
             b.setWhen(s).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
         }
         if (q.loud && channel != Notifications.CH_ALERT_SHOWN) b.setFullScreenIntent(open, true)
+        if (!q.loud) noticePicture(q, b)
         if (q.loud) {
             b.addAction(Notification.Action.Builder(null, str(R.string.stop_alarm), stop).build())
             b.setOngoing(true)
@@ -574,6 +579,27 @@ object AlertCenter {
         if (!q.loud && !q.noticeChimed) { q.noticeChimed = true; chimeIfSilenced() }
         if (channel != lastChannel) EventLog.log("Notification: ${if (q.loud) "loud" else "notice"} on $channel")
         lastChannel = channel
+    }
+
+    /**
+     * The quiet "earthquake nearby" notification shows a still map (the loud alert has the full
+     * screen instead). Drawn in the background on the first post and after each revision; the
+     * notification is posted again, silently, once it is ready.
+     */
+    private fun noticePicture(q: LocalQuake, b: Notification.Builder) {
+        q.picture?.let { pic ->
+            b.setLargeIcon(pic).setStyle(Notification.BigPictureStyle().bigPicture(pic)
+                .bigLargeIcon(null as android.graphics.drawable.Icon?).setSummaryText(localText(q)))
+        }
+        if (q.pictureRevision == q.revision || q.pictureRendering) return
+        q.pictureRendering = true
+        val revision = q.revision
+        io.github.ljlies.earthping.ui.NoticeMap.render(app, q) { bmp ->
+            q.pictureRendering = false
+            q.pictureRevision = revision // also on failure: not retried until the next revision
+            if (bmp != null) q.picture = bmp
+            if (bmp != null && active === q && !q.loud && !q.dismissed) postLocalNotification(q)
+        }
     }
 
     /** User pressed "stop" (in the alert screen or the notification). */
