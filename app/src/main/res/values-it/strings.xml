@@ -49,7 +49,7 @@
 
     <!-- Parlato -->
     <string name="tts_test">Questa è una prova.</string>
-    <string name="tts_earthquake">Terremoto!</string>
+    <string name="tts_earthquake">Terremoto:</string>
     <string name="tts_magnitude">Magnitudo %s.</string>
     <string name="tts_distance">A %s chilometri.</string>
     <plurals name="tts_seconds">

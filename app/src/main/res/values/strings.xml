@@ -52,7 +52,7 @@
 
     <!-- Spoken (in the speech language, which can differ from the app's) -->
     <string name="tts_test">This is a test.</string>
-    <string name="tts_earthquake">Earthquake!</string>
+    <string name="tts_earthquake">Earthquake:</string>
     <string name="tts_magnitude">Magnitude %s.</string>
     <string name="tts_distance">%s kilometers away.</string>
     <plurals name="tts_seconds">
