@@ -89,6 +89,11 @@ earthquakes and other public alerts, and verified it against real alerts. EarthP
 independent implementation based on those findings, and uses two of the alert payloads it
 published as test data.
 
+The offline map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) data (© OpenStreetMap
+contributors, ODbL) as packaged by [Protomaps](https://protomaps.com), drawn by
+[MapLibre](https://maplibre.org) with Protomaps' style (BSD-3-Clause), Noto Sans fonts (SIL Open
+Font License) and icons derived from MIT-licensed [tangrams/icons](https://github.com/tangrams/icons).
+
 Ideas for keeping the connection alive also come from [microG](https://github.com/microg/GmsCore)'s
 GCM client.
 

@@ -71,7 +71,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <org.osmdroid.views.MapView
+            <!-- MapLibre map, added by QuakeMap -->
+            <FrameLayout
                 android:id="@+id/map"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />

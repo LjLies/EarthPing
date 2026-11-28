@@ -2,6 +2,20 @@
 
 The build requires JDK 17+ and Android SDK 35.
 
+## The offline map
+
+The alert screen's map is drawn offline from `app/src/main/assets/map/world.pmtiles`, which is
+not in git. Build it once before building the app (needs Go and Python 3; it downloads about
+190 MB the first time and caches it in `build/map`):
+
+```bash
+tools/map/build-map.sh
+```
+
+It cuts the whole world to zoom 7 from a pinned [Protomaps](https://protomaps.com) build of
+OpenStreetMap data, without the detailed `landuse` layer, and always produces the same file. The
+style, fonts and icons next to it are committed; `tools/map/make-style.mjs` regenerates the style.
+
 ## Commands
 
 ```bash
