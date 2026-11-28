@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.ljlies.earthping"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.4.3-testing"
+        versionCode = 15
+        versionName = "0.4.4-testing"
         // Only the app's own languages, so library texts match the rest of the app
         resourceConfigurations += listOf("en", "it", "es", "tr", "el", "in", "b+zh+Hant")
     }
@@ -50,6 +50,16 @@ android {
         }
     }
 
+    // The offline map is read in place with byte ranges, so it must be stored uncompressed (its
+    // tiles are gzipped already). MapLibre's native libraries are kept compressed instead: they
+    // would otherwise be stored uncompressed too, adding ~58 MB to the APK for all four ABIs.
+    androidResources {
+        noCompress += "pmtiles"
+    }
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
+
     // F-Droid: no Google-encrypted dependency metadata blob in the APK signing block.
     dependenciesInfo {
         includeInApk = false
@@ -59,9 +69,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     buildFeatures {
         buildConfig = true
@@ -84,13 +91,22 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
-    // All Apache-2.0. No Google Play Services anywhere.
+    // Apache-2.0, except MapLibre (BSD-2-Clause). No Google Play Services anywhere.
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("com.google.android.material:material:1.12.0")
-    // OpenStreetMap map view
+    // OpenStreetMap map view (online tiles; being replaced by MapLibre with the offline map)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Offline vector map (alert screen). 13.7.1 or later: reads byte ranges from APK assets
+    // (earlier versions loaded the whole map for every tile and ran out of memory).
+    implementation("org.maplibre.gl:android-sdk:13.7.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
