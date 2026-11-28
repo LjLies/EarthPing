@@ -70,9 +70,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         buildConfig = true
     }
@@ -94,6 +91,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
     // Apache-2.0, except MapLibre (BSD-2-Clause). No Google Play Services anywhere.
     implementation("androidx.appcompat:appcompat:1.7.0")
@@ -101,8 +104,9 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     // OpenStreetMap map view (online tiles; being replaced by MapLibre with the offline map)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
-    // Offline vector map (alert screen). 13.0.x is the newest built with Kotlin 2.0.
-    implementation("org.maplibre.gl:android-sdk:13.0.2")
+    // Offline vector map (alert screen). 13.7.1 or later: reads byte ranges from APK assets
+    // (earlier versions loaded the whole map for every tile and ran out of memory).
+    implementation("org.maplibre.gl:android-sdk:13.7.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
