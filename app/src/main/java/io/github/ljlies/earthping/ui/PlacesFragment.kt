@@ -133,6 +133,10 @@ class PlacesFragment : Fragment() {
         Toast.makeText(requireContext(), R.string.saved, Toast.LENGTH_SHORT).show()
     }
 
+    override fun onStart() { super.onStart(); editor.onStart() }
     override fun onResume() { super.onResume(); editor.onResume() }
     override fun onPause() { super.onPause(); editor.onPause() }
+    override fun onStop() { super.onStop(); editor.onStop() }
+    override fun onDestroyView() { editor.onDestroy(); super.onDestroyView() }
+    override fun onLowMemory() { super.onLowMemory(); editor.onLowMemory() }
 }

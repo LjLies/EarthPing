@@ -111,9 +111,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("com.google.android.material:material:1.12.0")
-    // OpenStreetMap map view (online tiles; being replaced by MapLibre with the offline map)
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
-    // Offline vector map (alert screen). 13.7.1 or later: reads byte ranges from APK assets
+    // Offline vector map. 13.7.1 or later: reads byte ranges from APK assets
     // (earlier versions loaded the whole map for every tile and ran out of memory).
     implementation("org.maplibre.gl:android-sdk:13.7.1")
 
