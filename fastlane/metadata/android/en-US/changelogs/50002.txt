@@ -1,0 +1,4 @@
+Beta, with everything in 0.4.5:
+• Offline maps: a world map is built into the app (hence its ~100 MB), and nothing is downloaded from OpenStreetMap
+• The "earthquake nearby" notification shows a map
+• Public alerts (floods, storms…): tapping the notification opens the alert on the map, and it says until when the alert is in force
