@@ -196,7 +196,8 @@ object AlertCenter {
     fun speakSample(): Boolean? {
         if (!speaker.available) { speaker.warmUp(); return null }
         val sp = spoken()
-        speaker.announce(listOf(sp.s(R.string.tts_test), sp.s(R.string.tts_earthquake), sp.s(R.string.tts_magnitude, sp.fmt1(5.8)),
+        speaker.announce(listOf(sp.s(R.string.tts_test), sp.s(R.string.tts_earthquake),
+            sp.s(R.string.tts_shaking, sp.shaking(6.0)), sp.s(R.string.tts_magnitude, sp.fmt1(5.8)),
             sp.s(R.string.tts_distance, sp.km(82.0)), sp.seconds(20)).joinToString(" "))
         return speaker.localeSupported
     }
@@ -479,19 +480,22 @@ object AlertCenter {
     }
 
     /**
-     * The first sentence, shorter when there is little time: the distance goes below 15 s, the
-     * magnitude below 8 s, and then "Earthquake!" comes even before "This is a test.". The
-     * seconds left follow separately (Speaker), so they are current.
+     * The first sentence: "Earthquake!", then the expected shaking (what matters most, and quick
+     * to grasp), then magnitude and distance. Shorter when there is little time: the distance goes
+     * below 15 s, the magnitude below 12 s (8 s when the shaking isn't known), and "Earthquake!"
+     * comes even before "This is a test." below 8 s. The seconds left follow separately
+     * (Speaker), so they are current.
      */
     private fun announcement(q: LocalQuake, sp: Spoken): String {
         val secs = secondsLeft(q) ?: Int.MAX_VALUE
         val test = if (q.isTest) sp.s(R.string.tts_test) else null
-        val quake = sp.s(R.string.tts_earthquake)
+        val shaking = q.effectiveMmi?.let { sp.s(R.string.tts_shaking, sp.shaking(it)) }
         return listOfNotNull(
             if (secs >= 8) test else null,
-            quake,
+            sp.s(R.string.tts_earthquake),
             if (secs < 8) test else null,
-            q.magnitude?.takeIf { secs >= 8 }?.let { sp.s(R.string.tts_magnitude, sp.fmt1(it)) },
+            shaking,
+            q.magnitude?.takeIf { secs >= (if (shaking != null) 12 else 8) }?.let { sp.s(R.string.tts_magnitude, sp.fmt1(it)) },
             q.distanceKm?.takeIf { secs >= 15 }?.let { sp.s(R.string.tts_distance, sp.km(it)) },
         ).joinToString(" ")
     }
