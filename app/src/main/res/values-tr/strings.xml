@@ -304,6 +304,7 @@
     <string name="history_received">Alındı: %s</string>
     <string name="history_epicentre">Merkez üssü: %s</string>
     <string name="history_epicentre_depth">Merkez üssü: %1$s, derinlik %2$s km</string>
+    <string name="history_until">Bitiş: %s</string>
     <string name="history_area_centre">Bölge merkezi: %s</string>
     <string name="history_older">Önceki uyarı</string>
     <string name="history_newer">Sonraki uyarı</string>

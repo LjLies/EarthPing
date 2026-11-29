@@ -55,6 +55,19 @@ class DecoderTest {
         assertEquals(15.55844, ring[21].lat, 1e-4); assertEquals(-99.90181, ring[21].lon, 1e-4)
         val en = AlertDecoder.decodeBatch(fixture("crisis_hurricane_simon_rawdata.b64"), "en").single()
         assertEquals("Hurricane Simon", en.title)
+        assertEquals("kgmid=/g/11zz9y645q&wbsk=1", a.query)
+        assertEquals(1794182400_000L, a.expiresMs)
+    }
+
+    /** A public alert whose area is only S2 cells still has a position (the cells' centre). */
+    @Test fun cellOnlyAreaHasACentre() {
+        val cell = io.github.ljlies.earthping.geo.S2.token(34.05, -118.25)
+        val alert = ProtoWriter().message(1) { string(1, "pa:1") }.varint(2, 3).varint(3, 1)
+            .message(6) { message(1) { string(1, cell) } }
+        val a = AlertDecoder.decodeBatch(ProtoWriter().bytes(2, alert.toByteArray()).toByteArray()).single()
+        assertEquals(listOf(cell), a.cells)
+        val c = a.center()!!
+        assertEquals(cell, io.github.ljlies.earthping.geo.S2.token(c.lat, c.lon))
     }
 
     @Test fun testModeAndGarbage() {

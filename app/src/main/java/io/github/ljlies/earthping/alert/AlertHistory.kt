@@ -28,6 +28,8 @@ data class HistoryEntry(
     /** How many revisions arrived after the first alert, and when the last one did. */
     val revisions: Int = 0,
     val updatedMs: Long? = null,
+    /** Crisis alerts: when the alert ends. */
+    val expiresMs: Long? = null,
 ) {
     val position: LatLng? get() = if (lat != null && lon != null) LatLng(lat, lon) else null
     val isEarthquake get() = kind == "earthquake"
@@ -62,7 +64,7 @@ object AlertHistory {
                     entries += HistoryEntry(o.getLong("t"), id, o.getString("k"), o.getString("s"), o.getString("w"),
                         d("m"), d("d"), o.optString("n").ifEmpty { null },
                         event = o.optString("e").ifEmpty { id }, lat = d("lat"), lon = d("lon"), depthKm = d("z"),
-                        originMs = l("o"), mmi = d("i"), revisions = o.optInt("r", 0), updatedMs = l("u"))
+                        originMs = l("o"), mmi = d("i"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"))
                 }
             }
         } catch (_: Exception) {}
@@ -98,13 +100,14 @@ object AlertHistory {
         val now = System.currentTimeMillis()
         val key = event ?: a.id
         val fresh = HistoryEntry(now, a.id, kind, summary, where, q?.magnitude, distanceKm, note,
-            event = key, lat = center?.lat, lon = center?.lon, depthKm = q?.depthKm, originMs = q?.originMs, mmi = mmi)
+            event = key, lat = center?.lat, lon = center?.lon, depthKm = q?.depthKm, originMs = q?.originMs, mmi = mmi,
+            expiresMs = a.expiresMs.takeIf { !a.isEarthquake })
         val i = entries.indexOfFirst { it.event == key && now - it.timeMs < 24 * 3600_000L }
         if (i >= 0) {
             val old = entries[i]
             entries[i] = fresh.copy(timeMs = old.timeMs, note = old.note, where = old.where.takeIf { it != "?" } ?: where,
                 distanceKm = distanceKm ?: old.distanceKm, mmi = mmi ?: old.mmi,
-                lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon,
+                lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon, expiresMs = fresh.expiresMs ?: old.expiresMs,
                 revisions = old.revisions + 1, updatedMs = now)
         } else {
             entries.add(0, fresh)
@@ -134,6 +137,7 @@ object AlertHistory {
                     e.lat?.let { put("lat", it) }; e.lon?.let { put("lon", it) }; e.depthKm?.let { put("z", it) }
                     e.originMs?.let { put("o", it) }; e.mmi?.let { put("i", it) }
                     if (e.revisions > 0) put("r", e.revisions); e.updatedMs?.let { put("u", it) }
+                    e.expiresMs?.let { put("x", it) }
                 })
             }
             file.writeText(arr.toString())
