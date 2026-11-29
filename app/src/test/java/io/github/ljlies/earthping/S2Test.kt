@@ -59,6 +59,18 @@ class S2Test {
         Triple(-85.9387, -13.7897, "baa15"),
     )
 
+    @Test fun cellCentreIsInsideTheCell() {
+        for ((lat, lon, token) in vectors) {
+            val c = S2.cellCenter(token)!!
+            assertEquals("centre of $token", token, S2.token(c.lat, c.lon))
+            // Level-8 cells are about 40 km across (larger near face corners)
+            assertTrue("centre of $token is near ($lat, $lon)", io.github.ljlies.earthping.geo.Geo.distanceKm(io.github.ljlies.earthping.geo.LatLng(lat, lon), c) < 60)
+        }
+        // A coarser cell: its centre is inside it too
+        val coarse = S2.token(6.2442, -75.5812, 4)
+        assertEquals(coarse, S2.cellCenter(coarse)!!.let { S2.token(it.lat, it.lon, 4) })
+    }
+
     @Test fun level8Tokens() {
         for ((lat, lon, token) in vectors) assertEquals("token for $lat,$lon", token, S2.token(lat, lon, 8))
     }

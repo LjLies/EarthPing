@@ -317,6 +317,7 @@
     <string name="history_received">Ricevuta: %s</string>
     <string name="history_epicentre">Epicentro: %s</string>
     <string name="history_epicentre_depth">Epicentro: %1$s, profondità %2$s km</string>
+    <string name="history_until">Fino a: %s</string>
     <string name="history_area_centre">Centro dell\'area: %s</string>
     <string name="history_older">Allerta precedente</string>
     <string name="history_newer">Allerta successiva</string>

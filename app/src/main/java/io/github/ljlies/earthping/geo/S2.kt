@@ -21,6 +21,8 @@ object S2 {
     // ij (i<<1|j) -> Hilbert position, per orientation.
     private val IJ_TO_POS = arrayOf(intArrayOf(0, 1, 3, 2), intArrayOf(0, 3, 1, 2), intArrayOf(2, 3, 1, 0), intArrayOf(2, 1, 3, 0))
     private val POS_TO_ORIENT = intArrayOf(SWAP, 0, 0, SWAP or INVERT)
+    // Hilbert position -> ij (i<<1|j), per orientation: the inverse of IJ_TO_POS.
+    private val POS_TO_IJ = Array(4) { o -> IntArray(4).also { t -> for (ij in 0..3) t[IJ_TO_POS[o][ij]] = ij } }
 
     private fun uvToSt(u: Double) = if (u >= 0) 0.5 * sqrt(1 + 3 * u) else 1 - 0.5 * sqrt(1 - 3 * u)
     fun stToUv(s: Double) = if (s >= 0.5) (4 * s * s - 1) / 3.0 else (1 - 4 * (1 - s) * (1 - s)) / 3.0
@@ -80,6 +82,27 @@ object S2 {
         } catch (e: NumberFormatException) {
             null
         }
+    }
+
+    /** The centre of a cell, given as a token (e.g. an alert area's cells). */
+    fun cellCenter(token: String): LatLng? {
+        val id = fromToken(token) ?: return null
+        if (id == 0L) return null
+        val face = (id ushr 61).toInt()
+        if (face > 5) return null
+        // Walking the Hilbert curve down to a leaf: below the cell's own level, the id's trailing
+        // "100…" picks the leaf at the cell's centre.
+        var orient = face and SWAP
+        var i = 0; var j = 0
+        for (k in MAX_LEVEL - 1 downTo 0) {
+            val p = ((id ushr (2 * k + 1)) and 3L).toInt()
+            val ij = POS_TO_IJ[orient][p]
+            i = i or ((ij ushr 1) shl k)
+            j = j or ((ij and 1) shl k)
+            orient = orient xor POS_TO_ORIENT[p]
+        }
+        val size = (1 shl MAX_LEVEL).toDouble()
+        return faceUvToLatLng(face, stToUv((i + 0.5) / size), stToUv((j + 0.5) / size))
     }
 
     /** Token of the cell at [level] containing the point. Google's alerts use level 8 (~38 km). */

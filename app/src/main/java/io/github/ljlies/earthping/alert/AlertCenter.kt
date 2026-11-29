@@ -249,6 +249,20 @@ object AlertCenter {
         val sub = match(a, from, subs)
         val label = a.quake?.let { "M${it.magnitude} at ${it.epicenter}" } ?: (a.title ?: a.legacyRegionName ?: a.type.name)
         EventLog.log("Alert ${a.id} [${a.type}/${a.mode}] $label -> ${sub?.let { if (it.primary) "my location" else it.place.name } ?: "unknown"}")
+        if (!a.isEarthquake) {
+            // What else came with it: these alerts are rare enough that each one is worth a look.
+            val area = listOfNotNull(
+                a.areaPolygons.takeIf { it.isNotEmpty() }?.let { p -> "${p.size} polygon(s), ${p.sumOf { it.size }} points" },
+                a.cells.takeIf { it.isNotEmpty() }?.let { "${it.size} cell(s)" },
+            ).joinToString(", ").ifEmpty { "no area" }
+            val details = listOfNotNull(
+                area,
+                a.center()?.let { String.format(Locale.US, "centre %.3f, %.3f", it.lat, it.lon) },
+                a.expiresMs?.let { "until " + java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US).format(java.util.Date(it)) },
+                a.eventCode?.let { "event $it" }, a.sourceName?.let { "source $it" }, a.query,
+            )
+            EventLog.log("  ${details.joinToString(" · ")}")
+        }
         if (a.mode == GoogleAlert.Mode.TEST) {
             AlertHistory.add(app, a, sub, note = "Google test alert (not shown)")
             return
@@ -641,7 +655,11 @@ object AlertCenter {
         val local = sub.primary
         if (!local && Places.isAutoDecoy(sub.place)) return
         val title = (a.title ?: str(R.string.crisis_generic)) + if (!local) " · ${sub.place.name}" else ""
-        val text = listOfNotNull(a.areaText, a.sender ?: a.sourceName).joinToString(" · ")
+        val until = a.expiresMs?.let {
+            str(R.string.history_until, android.text.format.DateUtils.formatDateTime(app, it,
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_MONTH))
+        }
+        val text = listOfNotNull(listOfNotNull(a.areaText, a.sender ?: a.sourceName).joinToString(" · ").ifEmpty { null }, until).joinToString("\n")
         notifyOther(a.id, if (local) Notifications.CH_CRISIS else Notifications.CH_WATCHED_PUBLIC, title, text, silent = previous != null)
     }
 

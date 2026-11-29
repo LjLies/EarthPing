@@ -25,6 +25,8 @@ data class GoogleAlert(
     val quake: Quake?,
     /** Legacy `ea.msg` alerts carry a place name and nothing else. */
     val legacyRegionName: String? = null,
+    /** Crisis alerts: Google's Knowledge Graph entity for the event ("kgmid=/g/…"). */
+    val query: String? = null,
 ) {
     enum class Mode { LIVE, SILENT, TEST, UNKNOWN }
     enum class Type { EARTHQUAKE, PUBLIC_ALERT, SOS_ALERT, OTHER }
@@ -37,7 +39,8 @@ data class GoogleAlert(
 
     fun center(): LatLng? {
         quake?.epicenter?.let { return it }
-        val pts = allRings().flatten()
+        // The area's vertices, or else the centres of its S2 cells
+        val pts = allRings().flatten().ifEmpty { cells.mapNotNull { io.github.ljlies.earthping.geo.S2.cellCenter(it) } }
         if (pts.isEmpty()) return null
         return LatLng(pts.sumOf { it.lat } / pts.size, pts.sumOf { it.lon } / pts.size)
     }
@@ -168,6 +171,7 @@ object AlertDecoder {
             sourceName = a.message(12)?.string(1),
             eventCode = a.message(7)?.string(1),
             quake = quake,
+            query = a.string(8),
         )
     }
 
