@@ -23,7 +23,6 @@ android {
         applicationId = "io.github.ljlies.earthping"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50002
         versionCode = 50003
         versionName = "0.5.0-beta3-testing"
         // Only the app's own languages, so library texts match the rest of the app
