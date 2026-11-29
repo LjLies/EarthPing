@@ -41,11 +41,33 @@ reproduce the release APK.
 - Every push and pull request is built and tested. The debug APK, and the release APK when the
   signing secrets are available, are kept as workflow artifacts.
 - A release is published for a new version in one of two ways:
-  - Actions → Build → Run workflow on `main`, with "Publish a release" ticked;
+  - Actions → Build → Run workflow, with "Publish a release" ticked: on `main` for a release, on
+    any branch for a pre-release;
   - pushing a tag `v<versionName>`.
 
   Either way the version needs a changelog in
   `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, which becomes the release notes.
+- A `versionName` with a hyphen (`0.5.0-beta2`) is published as a pre-release, which F-Droid
+  clients offer only to people who turned on unstable updates.
+
+### Version codes
+
+The versionCode is worked out from the versionName, so a fix for the current release line can
+come out after a beta of the next one, without beta testers being moved back to the older line:
+
+    versionCode = major × 1000000 + minor × 10000 + patch × 100 + n
+
+where `n` is the beta number for `-betaN`, and 99 for a release.
+
+| versionName   | versionCode |
+|---------------|-------------|
+| `0.4.5`       | 40599       |
+| `0.5.0-beta2` | 50002       |
+| `0.5.0`       | 50099       |
+| `0.5.1`       | 50199       |
+
+The publish step refuses a versionCode that doesn't match. Versions before 0.4.5 used a plain
+counter (up to 16, `0.5.0-beta1`).
 - The [LjL-Droid](https://github.com/LjLies/LjL-Droid) F-Droid repository picks up new releases
   within the hour.
 
