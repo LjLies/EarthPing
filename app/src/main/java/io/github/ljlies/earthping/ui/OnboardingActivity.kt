@@ -66,7 +66,8 @@ class OnboardingActivity : AppCompatActivity() {
                 setTextColor(getColor(fg))
             }
             v.findViewById<Button>(R.id.permission_button).apply {
-                visibility = if (ok) View.INVISIBLE else View.VISIBLE
+                // Allowed: no button, and the text takes the whole width.
+                visibility = if (ok) View.GONE else View.VISIBLE
                 setOnClickListener { item.request(this@OnboardingActivity) }
             }
             rows.addView(v)
