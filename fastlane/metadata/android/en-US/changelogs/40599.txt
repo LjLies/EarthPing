@@ -1,0 +1,4 @@
+• Connection: on networks that silently drop idle connections, EarthPing now checks the connection more often. Before, it could stay unknowingly disconnected for minutes at a time and miss alerts
+• The spoken warning says the expected shaking first, then magnitude and distance
+• Italian speech: correct stress on "leggère" and "sevère"
+• Permissions: descriptions use the full width
