@@ -302,6 +302,7 @@
     <string name="history_received">Diterima: %s</string>
     <string name="history_epicentre">Episentrum: %s</string>
     <string name="history_epicentre_depth">Episentrum: %1$s, kedalaman %2$s km</string>
+    <string name="history_until">Hingga: %s</string>
     <string name="history_area_centre">Pusat area: %s</string>
     <string name="history_older">Peringatan sebelumnya</string>
     <string name="history_newer">Peringatan berikutnya</string>

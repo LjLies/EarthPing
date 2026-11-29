@@ -105,6 +105,7 @@ class HistoryMapActivity : AppCompatActivity() {
         val where = if (e.where == "my location") getString(R.string.my_location) else e.where
         val lines = ArrayList<String>()
         if (!e.isEarthquake) lines += e.summary
+        e.expiresMs?.let { lines += getString(R.string.history_until, at(it)) }
         e.originMs?.let { lines += getString(R.string.history_occurred, at(it)) }
         lines += getString(R.string.history_received, at(e.timeMs))
         e.position?.let { p ->
