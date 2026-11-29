@@ -151,6 +151,19 @@ jobs:
             echo "::error::Releases are published from $DEFAULT_BRANCH; only a pre-release (a versionName with a hyphen) can come from $GITHUB_REF_NAME"
             exit 1
           fi
+          # versionCode = major × 1000000 + minor × 10000 + patch × 100 + (N for -betaN, 99 for a
+          # release): see docs/BUILDING.md
+          IFS=. read -r major minor patch <<< "${version%%-*}"
+          case "$version" in
+            *-beta*) n=${version##*-beta} ;;
+            *-*) echo "::error::Pre-releases are named -betaN (got $version)"; exit 1 ;;
+            *) n=99 ;;
+          esac
+          expected=$(( major * 1000000 + minor * 10000 + patch * 100 + n ))
+          if [ "$code" != "$expected" ]; then
+            echo "::error::versionCode $code doesn't match $version (expected $expected)"
+            exit 1
+          fi
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName $version (expected $tag)"
             exit 1
