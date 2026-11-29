@@ -1,0 +1,6 @@
+Beta:
+• Offline maps: a world map is built into the app (hence its ~100 MB), and nothing is downloaded from OpenStreetMap
+• The "earthquake nearby" notification shows a map
+• The spoken warning says the expected shaking first, then magnitude and distance
+• Italian speech: correct stress on "leggère" and "sevère"
+• Permissions: descriptions use the full width
