@@ -2,10 +2,7 @@ package io.github.ljlies.earthping
 
 import android.app.Activity
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
 import android.view.View
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.alert.AlertDecoder
@@ -16,9 +13,6 @@ import io.github.ljlies.earthping.ui.MainActivity
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Overlay
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -26,19 +20,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
-import java.net.URL
 import java.util.Base64
-import kotlin.math.PI
-import kotlin.math.atan
-import kotlin.math.floor
-import kotlin.math.ln
-import kotlin.math.sinh
-import kotlin.math.tan
 
 /**
  * Screenshots for the store listing (fastlane), only with -Pscreenshots=DIR. They use the real
  * Panama earthquake alert from the test fixtures, delivered as if it had just arrived to someone
- * in Chitré, with OpenStreetMap tiles downloaded on the fly (Robolectric can't load them itself).
+ * in Chitré. The maps come out empty: MapLibre needs a real device (or emulator) to draw, so
+ * screenshots that show a map are taken there.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -108,70 +96,8 @@ class StoreScreenshots {
             ShadowLooper.idleMainLooper()
             return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
         }
-        layoutAndDraw()
-        // The place editor's map starts zoomed out on the whole world: show the watched places.
-        maps(root).filter { it.zoomLevelDouble < 4 }.forEach { it.controller.setZoom(6.8); it.controller.setCenter(GeoPoint(9.3, -81.6)) }
-        layoutAndDraw()
-        maps(root).forEach { addTiles(it) }
         val bitmap = layoutAndDraw()
         file.parentFile?.mkdirs()
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    private fun maps(v: View): List<MapView> = when {
-        v is MapView -> listOf(v)
-        v is android.view.ViewGroup -> (0 until v.childCount).flatMap { maps(v.getChildAt(it)) }
-        else -> emptyList()
-    }.filter { it.isShown && it.width > 0 }
-
-    // ---- OpenStreetMap tiles, drawn by an overlay under the app's own overlays
-
-    private fun tileX(lon: Double, z: Int) = floor((lon + 180) / 360 * (1 shl z)).toInt()
-    private fun tileY(lat: Double, z: Int): Int {
-        val r = Math.toRadians(lat)
-        return floor((1 - ln(tan(r) + 1 / kotlin.math.cos(r)) / PI) / 2 * (1 shl z)).toInt()
-    }
-    private fun lonOf(x: Int, z: Int) = x.toDouble() / (1 shl z) * 360 - 180
-    private fun latOf(y: Int, z: Int) = Math.toDegrees(atan(sinh(PI * (1 - 2.0 * y / (1 shl z)))))
-
-    private fun addTiles(map: MapView) {
-        val z = Math.round(map.zoomLevelDouble).toInt().coerceIn(2, 16)
-        val box = map.boundingBox
-        val tiles = HashMap<Pair<Int, Int>, Bitmap>()
-        for (x in tileX(box.lonWest, z)..tileX(box.lonEast, z)) for (y in tileY(box.latNorth, z)..tileY(box.latSouth, z)) {
-            tile(z, x, y)?.let { tiles[x to y] = it }
-        }
-        map.overlays.add(0, object : Overlay() {
-            val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-            override fun draw(c: Canvas, m: MapView, shadow: Boolean) {
-                if (shadow) return
-                val p = m.projection
-                for ((xy, bmp) in tiles) {
-                    val nw = p.toPixels(GeoPoint(latOf(xy.second, z), lonOf(xy.first, z)), null)
-                    val se = p.toPixels(GeoPoint(latOf(xy.second + 1, z), lonOf(xy.first + 1, z)), null)
-                    c.drawBitmap(bmp, null, RectF(nw.x.toFloat(), nw.y.toFloat(), se.x.toFloat(), se.y.toFloat()), paint)
-                }
-            }
-        })
-        map.invalidate()
-    }
-
-    private fun tile(z: Int, x: Int, y: Int): Bitmap? {
-        val n = 1 shl z
-        if (y !in 0 until n) return null
-        val xx = ((x % n) + n) % n
-        val cache = File(System.getProperty("java.io.tmpdir"), "earthping-tiles/$z/$xx/$y.png")
-        if (!cache.exists()) {
-            try {
-                val c = URL("https://tile.openstreetmap.org/$z/$xx/$y.png").openConnection()
-                c.setRequestProperty("User-Agent", "EarthPing store screenshots (github.com/LjLies/EarthPing)")
-                cache.parentFile!!.mkdirs()
-                c.getInputStream().use { input -> cache.outputStream().use { input.copyTo(it) } }
-            } catch (e: Exception) {
-                println("tile $z/$xx/$y: $e")
-                return null
-            }
-        }
-        return BitmapFactory.decodeFile(cache.path)
     }
 }

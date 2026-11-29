@@ -10,4 +10,5 @@ build/
 *.keystore
 *.jks
 .kotlin/
+/app/src/main/assets/map/world.pmtiles
 !app/debug.keystore

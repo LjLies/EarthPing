@@ -4,7 +4,6 @@ import android.app.Application
 import io.github.ljlies.earthping.service.ListenerService
 import io.github.ljlies.earthping.service.WatchdogJob
 import io.github.ljlies.earthping.ui.AppVisibility
-import org.osmdroid.config.Configuration
 import java.io.File
 
 class App : Application() {
@@ -17,14 +16,7 @@ class App : Application() {
         AppVisibility.register(this)
         val prefs = Prefs(this)
         prefs.migrate()
-        // osmdroid: identify ourselves to the OSM tile servers and cache tiles in private storage.
-        val storage = Storage.of(this)
-        Configuration.getInstance().apply {
-            userAgentValue = "$packageName/${BuildConfig.VERSION_NAME}"
-            osmdroidBasePath = File(storage.filesDir, "osmdroid")
-            osmdroidTileCache = File(storage.cacheDir, "osmdroid-tiles")
-            tileFileSystemCacheMaxBytes = 80L * 1024 * 1024
-        }
+        if (Storage.unlocked(this)) Storage.removeOldMapCache(this)
         if (prefs.onboardingDone && prefs.serviceEnabled) {
             try { WatchdogJob.schedule(this) } catch (_: Exception) {}
         }

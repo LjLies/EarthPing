@@ -29,7 +29,7 @@ class LocationActivity : AppCompatActivity() {
         val current = prefs.manualLocation?.let { Place(prefs.manualLocationName ?: getString(R.string.my_location), it.lat, it.lon) }
             ?: prefs.lastLocation()?.first?.let { Place(getString(R.string.my_location), it.lat, it.lon) }
         editor.show(current, getString(R.string.location_hint))
-        current?.let { editor.setMarkers(listOf(it)); editor.map.controller.setZoom(8.0) }
+        current?.let { editor.setMarkers(listOf(it)); editor.map.moveTo(LatLng(it.lat, it.lon), 8.0) }
         findViewById<TextView>(R.id.location_state).setText(
             if (prefs.manualLocationEnabled) R.string.location_state_manual else R.string.location_state_auto)
 
@@ -58,7 +58,11 @@ class LocationActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() { super.onStart(); editor.onStart() }
     override fun onResume() { super.onResume(); editor.onResume() }
     override fun onPause() { super.onPause(); editor.onPause() }
+    override fun onStop() { super.onStop(); editor.onStop() }
+    override fun onDestroy() { editor.onDestroy(); super.onDestroy() }
+    override fun onLowMemory() { super.onLowMemory(); editor.onLowMemory() }
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 }

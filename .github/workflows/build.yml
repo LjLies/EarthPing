@@ -74,6 +74,15 @@ jobs:
                 mirrorFirst(buildscript.repositories)
             }
           EOF
+      # The offline world map (app/src/main/assets/map/world.pmtiles) isn't in git: it is cut from
+      # a pinned Protomaps build by tools/map/build-map.sh, which always gives the same file.
+      - name: Cache the map download
+        uses: actions/cache@v4
+        with:
+          path: build/map
+          key: map-${{ hashFiles('tools/map/**') }}
+      - name: Build the offline map
+        run: tools/map/build-map.sh
       - name: Install the SDK with F-Droid's sdkmanager
         run: |
           sudo rm -rf /usr/local/lib/android
