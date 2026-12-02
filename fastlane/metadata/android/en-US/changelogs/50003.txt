@@ -2,3 +2,4 @@ Beta, with everything in 0.4.5:
 • Offline maps: a world map is built into the app (hence its ~100 MB), and nothing is downloaded from OpenStreetMap
 • The "earthquake nearby" notification shows a map
 • Public and crisis alerts (floods, storms…): the alert map shows their area, the notification opens them there and says until when they are in force
+• Works on devices without Vulkan (e.g. older tablets), where beta2 crashed at the alert
