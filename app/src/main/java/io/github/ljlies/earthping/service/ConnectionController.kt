@@ -182,6 +182,8 @@ class ConnectionController(private val ctx: Context, private val onMessage: (Dat
         }
         val sentAt = now()
         val idleBefore = sentAt - c.lastRxElapsed
+        heartbeatSentAt = sentAt
+        heartbeatSentInterval = heartbeatIntervalMs()
         try {
             c.sendHeartbeat()
         } catch (e: IOException) {
@@ -212,6 +214,10 @@ class ConnectionController(private val ctx: Context, private val onMessage: (Dat
         }, HEARTBEAT_ACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         scheduleHeartbeat()
     }
+
+    /** The last heartbeat: when it was sent, and the interval it was sent at. */
+    @Volatile private var heartbeatSentAt = 0L
+    @Volatile private var heartbeatSentInterval = 0L
 
     private fun learnedKey(kind: String) = "hb_learned_$kind"
 
@@ -403,6 +409,14 @@ class ConnectionController(private val ctx: Context, private val onMessage: (Dat
         synchronized(recentPids) { prefs.pendingPersistentIds = recentPids.toList() }
         if (stopped) return@post
         val lived = now() - sessionStartElapsed
+        // Reset by the heartbeat itself, with nothing received since it was sent: the network had
+        // already dropped the idle connection, as with an unanswered heartbeat. Ping more often.
+        val sinceHeartbeat = now() - heartbeatSentAt
+        if (!expectedClose && heartbeatSentAt > sessionStartElapsed && sinceHeartbeat in 0..HEARTBEAT_ACK_TIMEOUT_MS &&
+            client.lastRxElapsed < heartbeatSentAt) {
+            EventLog.log("Connection lost at the heartbeat on $networkKind: the network dropped it while idle")
+            learn(shorter = true, heartbeatSentInterval)
+        }
         if (expectedClose) {
             expectedClose = false
             nextAttemptElapsed = maxOf(nextAttemptElapsed, now() + 1000)
