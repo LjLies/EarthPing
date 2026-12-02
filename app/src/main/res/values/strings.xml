@@ -123,7 +123,7 @@
     <string name="note_google_test">Google test alert, not shown</string>
     <string name="kind_earthquake">Earthquake</string>
     <string name="kind_public_alert">Public alert</string>
-    <string name="kind_sos_alert">Google crisis alert</string>
+    <string name="kind_sos_alert">Crisis alert</string>
     <string name="disclaimer">EarthPing is an independent, unofficial app. It listens to the same push channel Google uses for Android earthquake alerts, which Google may change or stop at any time. It is not a certified warning system: keep your phone\'s official emergency alerts enabled.</string>
 
     <!-- Places pane -->
