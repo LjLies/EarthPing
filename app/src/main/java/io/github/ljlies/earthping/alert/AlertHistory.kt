@@ -30,6 +30,8 @@ data class HistoryEntry(
     val updatedMs: Long? = null,
     /** Crisis alerts: when the alert ends. */
     val expiresMs: Long? = null,
+    /** Crisis alerts: the area, as rings of points, to draw on the map. */
+    val area: List<List<LatLng>>? = null,
 ) {
     val position: LatLng? get() = if (lat != null && lon != null) LatLng(lat, lon) else null
     val isEarthquake get() = kind == "earthquake"
@@ -64,7 +66,8 @@ object AlertHistory {
                     entries += HistoryEntry(o.getLong("t"), id, o.getString("k"), o.getString("s"), o.getString("w"),
                         d("m"), d("d"), o.optString("n").ifEmpty { null },
                         event = o.optString("e").ifEmpty { id }, lat = d("lat"), lon = d("lon"), depthKm = d("z"),
-                        originMs = l("o"), mmi = d("i"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"))
+                        originMs = l("o"), mmi = d("i"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"),
+                        area = o.optJSONArray("a")?.let { readArea(it) })
                 }
             }
         } catch (_: Exception) {}
@@ -101,13 +104,15 @@ object AlertHistory {
         val key = event ?: a.id
         val fresh = HistoryEntry(now, a.id, kind, summary, where, q?.magnitude, distanceKm, note,
             event = key, lat = center?.lat, lon = center?.lon, depthKm = q?.depthKm, originMs = q?.originMs, mmi = mmi,
-            expiresMs = a.expiresMs.takeIf { !a.isEarthquake })
+            expiresMs = a.expiresMs.takeIf { !a.isEarthquake },
+            area = a.areaRings().takeIf { !a.isEarthquake && it.isNotEmpty() })
         val i = entries.indexOfFirst { it.event == key && now - it.timeMs < 24 * 3600_000L }
         if (i >= 0) {
             val old = entries[i]
             entries[i] = fresh.copy(timeMs = old.timeMs, note = old.note, where = old.where.takeIf { it != "?" } ?: where,
                 distanceKm = distanceKm ?: old.distanceKm, mmi = mmi ?: old.mmi,
                 lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon, expiresMs = fresh.expiresMs ?: old.expiresMs,
+                area = fresh.area ?: old.area,
                 revisions = old.revisions + 1, updatedMs = now)
         } else {
             entries.add(0, fresh)
@@ -126,6 +131,18 @@ object AlertHistory {
         save()
     }
 
+    /** Rings as [[lat, lon, lat, lon, …], …], to 4 decimals (about 10 m). */
+    private fun writeArea(rings: List<List<LatLng>>) = JSONArray().apply {
+        rings.forEach { r ->
+            put(JSONArray().apply { r.forEach { p -> put(Math.round(p.lat * 1e4) / 1e4); put(Math.round(p.lon * 1e4) / 1e4) } })
+        }
+    }
+
+    private fun readArea(arr: JSONArray): List<List<LatLng>> = (0 until arr.length()).map { i ->
+        val r = arr.getJSONArray(i)
+        (0 until r.length() / 2).map { k -> LatLng(r.getDouble(2 * k), r.getDouble(2 * k + 1)) }
+    }
+
     private fun save() {
         try {
             val arr = JSONArray()
@@ -138,6 +155,7 @@ object AlertHistory {
                     e.originMs?.let { put("o", it) }; e.mmi?.let { put("i", it) }
                     if (e.revisions > 0) put("r", e.revisions); e.updatedMs?.let { put("u", it) }
                     e.expiresMs?.let { put("x", it) }
+                    e.area?.let { put("a", writeArea(it)) }
                 })
             }
             file.writeText(arr.toString())

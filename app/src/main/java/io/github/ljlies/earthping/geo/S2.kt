@@ -84,8 +84,8 @@ object S2 {
         }
     }
 
-    /** The centre of a cell, given as a token (e.g. an alert area's cells). */
-    fun cellCenter(token: String): LatLng? {
+    /** Face, and i/j of the leaf at the centre, of a cell given as a token; null if invalid. */
+    private fun faceIj(token: String): Triple<Int, Int, Int>? {
         val id = fromToken(token) ?: return null
         if (id == 0L) return null
         val face = (id ushr 61).toInt()
@@ -101,8 +101,27 @@ object S2 {
             j = j or ((ij and 1) shl k)
             orient = orient xor POS_TO_ORIENT[p]
         }
+        return Triple(face, i, j)
+    }
+
+    /** The centre of a cell, given as a token (e.g. an alert area's cells). */
+    fun cellCenter(token: String): LatLng? {
+        val (face, i, j) = faceIj(token) ?: return null
         val size = (1 shl MAX_LEVEL).toDouble()
         return faceUvToLatLng(face, stToUv((i + 0.5) / size), stToUv((j + 0.5) / size))
+    }
+
+    /** The four corners of a cell given as a token, to draw it. */
+    fun cellCorners(token: String): List<LatLng>? {
+        val id = fromToken(token) ?: return null
+        val (face, i, j) = faceIj(token) ?: return null
+        val level = MAX_LEVEL - java.lang.Long.numberOfTrailingZeros(id) / 2
+        val side = 1L shl (MAX_LEVEL - level)
+        val i0 = i.toLong() and (side - 1).inv()
+        val j0 = j.toLong() and (side - 1).inv()
+        val size = (1L shl MAX_LEVEL).toDouble()
+        fun at(ii: Long, jj: Long) = faceUvToLatLng(face, stToUv(ii / size), stToUv(jj / size))
+        return listOf(at(i0, j0), at(i0 + side, j0), at(i0 + side, j0 + side), at(i0, j0 + side))
     }
 
     /** Token of the cell at [level] containing the point. Google's alerts use level 8 (~38 km). */
