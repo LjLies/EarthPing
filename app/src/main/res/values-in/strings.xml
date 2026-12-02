@@ -112,7 +112,7 @@
     <string name="note_google_test">peringatan uji Google, tidak ditampilkan</string>
     <string name="kind_earthquake">Gempa bumi</string>
     <string name="kind_public_alert">Peringatan publik</string>
-    <string name="kind_sos_alert">Peringatan SOS</string>
+    <string name="kind_sos_alert">Peringatan krisis Google</string>
     <string name="disclaimer">EarthPing adalah aplikasi independen dan tidak resmi. Aplikasi ini mendengarkan saluran push yang sama dengan yang digunakan Google untuk peringatan gempa Android, yang dapat diubah atau dihentikan Google kapan saja. Ini bukan sistem peringatan bersertifikat: tetap aktifkan peringatan darurat resmi di ponsel Anda.</string>
 
     <string name="places_desc">Hingga tiga tempat yang penting bagi Anda selain lokasi Anda saat ini (keluarga, kampung halaman…). Anda diberi tahu tentang gempa dan peringatan di sana, tanpa hitung mundur. Tempat-tempat ini juga menyembunyikan area Anda yang sebenarnya dari Google di antara tempat lain; slot kosong diisi umpan otomatis acak.</string>
