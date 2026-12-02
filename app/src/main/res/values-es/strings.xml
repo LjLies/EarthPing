@@ -305,6 +305,7 @@
     <string name="history_occurred">Ocurrido: %s</string>
     <string name="history_received">Recibido: %s</string>
     <string name="history_epicentre">Epicentro: %s</string>
+    <string name="depth_km">profundidad %s km</string>
     <string name="history_epicentre_depth">Epicentro: %1$s, profundidad %2$s km</string>
     <string name="history_until">Hasta: %s</string>
     <string name="history_area_centre">Centro de la zona: %s</string>

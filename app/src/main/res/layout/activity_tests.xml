@@ -85,7 +85,7 @@
                 <TextView
                     style="@style/CardTitle"
                     android:text="@string/test_mode"
-                    app:drawableStartCompat="@drawable/ic_tab_alerts"
+                    app:drawableStartCompat="@drawable/ic_pref_quake"
                     app:drawableTint="?attr/colorOnSurfaceVariant" />
 
                 <TextView

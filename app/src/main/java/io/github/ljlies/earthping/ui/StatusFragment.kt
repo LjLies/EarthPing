@@ -259,9 +259,12 @@ class StatusFragment : Fragment() {
         }
         val df = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         entries.take(15).forEach { e ->
-            val icon = if (e.kind == "earthquake") R.drawable.ic_tab_alerts else R.drawable.ic_pref_storm
+            val icon = if (e.kind == "earthquake") R.drawable.ic_pref_quake else R.drawable.ic_pref_storm
             val where = if (e.where == "my location") getString(R.string.my_location) else e.where
-            val title = listOf(where, if (e.kind == "earthquake") e.summary else kindLabel(ctx, e.kind) + ": " + e.summary).joinToString(" · ")
+            // An earthquake's summary is built here, in the app's language (the stored one is English)
+            val quake = listOfNotNull(e.magnitude?.let { String.format(java.util.Locale.getDefault(), "M%.1f", it) },
+                e.depthKm?.let { getString(R.string.depth_km, Math.round(it).toString()) }).joinToString(" · ").ifEmpty { e.summary }
+            val title = listOf(where, if (e.kind == "earthquake") quake else kindLabel(ctx, e.kind) + ": " + e.summary).joinToString(" · ")
             val detail = buildList {
                 add(df.format(Date(e.timeMs)))
                 e.distanceKm?.let { add(getString(R.string.km_away, Math.round(it).toString())) }
