@@ -21,6 +21,11 @@ import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.symbolZOrder
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.PropertyFactory.fillColor
+import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
+import org.maplibre.android.style.layers.PropertyFactory.fillOutlineColor
+import org.maplibre.geojson.Polygon
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.maps.Style
@@ -34,6 +39,7 @@ class HistoryMapActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_EVENT = "event"
         private const val ALERTS = "history-alerts"
+        private const val AREA = "history-area"
         private const val YOU = "history-you"
         private const val PLACES = "history-places"
         private const val YOU_ICON = "history-you-icon"
@@ -161,7 +167,10 @@ class HistoryMapActivity : AppCompatActivity() {
     private fun addLayers(s: Style) {
         map.addIcon(s, YOU_ICON, R.drawable.ic_you, 26)
         map.addIcon(s, PLACE_ICON, R.drawable.ic_marker_place, 36)
-        for (id in listOf(PLACES, YOU, ALERTS)) s.addSource(GeoJsonSource(id))
+        for (id in listOf(AREA, PLACES, YOU, ALERTS)) s.addSource(GeoJsonSource(id))
+        // The selected crisis alert's area, under the markers
+        s.addLayer(FillLayer(AREA, AREA).withProperties(
+            fillColor(Expression.get("color")), fillOpacity(0.25f), fillOutlineColor(Expression.get("color"))))
         s.addLayer(SymbolLayer(PLACES, PLACES).withProperties(
             iconImage(PLACE_ICON), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true)))
         s.addLayer(SymbolLayer(YOU, YOU).withProperties(iconImage(YOU_ICON), iconAllowOverlap(true), iconIgnorePlacement(true)))
@@ -198,5 +207,13 @@ class HistoryMapActivity : AppCompatActivity() {
             }
         }
         s.getSourceAs<GeoJsonSource>(ALERTS)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        val area = entries.getOrNull(selected)?.let { e ->
+            val hex = String.format("#%06X", color(e) and 0xFFFFFF)
+            e.area.orEmpty().filter { it.size >= 3 }.map { r ->
+                Feature.fromGeometry(Polygon.fromLngLats(listOf((r + r.first()).map { pt(it) })))
+                    .also { it.addStringProperty("color", hex) }
+            }
+        }.orEmpty()
+        s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(FeatureCollection.fromFeatures(area))
     }
 }
