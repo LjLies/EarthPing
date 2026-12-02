@@ -56,6 +56,8 @@ class DecoderTest {
         val en = AlertDecoder.decodeBatch(fixture("crisis_hurricane_simon_rawdata.b64"), "en").single()
         assertEquals("Hurricane Simon", en.title)
         assertEquals("kgmid=/g/11zz9y645q&wbsk=1", a.query)
+        // SOS alerts repeat their id where public alerts have an event type
+        assertNull(a.eventCode)
         assertEquals(1794182400_000L, a.expiresMs)
     }
 
@@ -68,6 +70,8 @@ class DecoderTest {
         assertEquals(listOf(cell), a.cells)
         val c = a.center()!!
         assertEquals(cell, io.github.ljlies.earthping.geo.S2.token(c.lat, c.lon))
+        assertEquals(1, a.areaRings().size)
+        assertEquals(4, a.areaRings()[0].size)
     }
 
     @Test fun testModeAndGarbage() {

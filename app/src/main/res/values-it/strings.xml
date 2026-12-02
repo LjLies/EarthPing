@@ -122,7 +122,7 @@
     <string name="note_google_test">allerta di prova di Google, non mostrata</string>
     <string name="kind_earthquake">Terremoto</string>
     <string name="kind_public_alert">Allerta pubblica</string>
-    <string name="kind_sos_alert">Allerta SOS</string>
+    <string name="kind_sos_alert">Allerta di crisi</string>
     <string name="disclaimer">EarthPing è un\'app indipendente e non ufficiale. Ascolta lo stesso canale push che Google usa per le allerte terremoto di Android, che Google può modificare o interrompere in qualsiasi momento. Non è un sistema di allerta certificato: tieni attivi gli avvisi di emergenza ufficiali del telefono.</string>
 
     <!-- Scheda Luoghi -->
