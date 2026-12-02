@@ -1,0 +1,4 @@
+• Public and crisis alerts (floods, storms…): tapping the notification opens the alert on the alert map, which shows its area; the notification and the map say until when it is in force
+• Crisis alerts are named as such, instead of showing an internal name
+• Dark theme: the earthquake icon in the alert list is visible again
+• Earthquakes in the alert list show their depth in the app's language
