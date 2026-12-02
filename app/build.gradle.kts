@@ -113,7 +113,9 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     // Offline vector map. 13.7.1 or later: reads byte ranges from APK assets
     // (earlier versions loaded the whole map for every tile and ran out of memory).
-    implementation("org.maplibre.gl:android-sdk:13.7.1")
+    // The OpenGL ES build: the default one draws with Vulkan and requires it, which older devices
+    // (e.g. the Nexus 7) don't have.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.7.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
