@@ -45,6 +45,7 @@ class OfflineMap(
 
     init {
         view = try {
+            if (!supported(context)) throw UnsupportedOperationException("needs OpenGL ES 3.0")
             MapLibre.getInstance(context)
             MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(inScrollingPage)).also {
                 container.addView(it, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -141,6 +142,15 @@ class OfflineMap(
     fun onSaveInstanceState(out: Bundle) = view?.onSaveInstanceState(out)
 
     companion object {
+        /**
+         * MapLibre draws with OpenGL ES 3.0. Older devices (e.g. the 2012 Nexus 7) only have 2.0,
+         * and the map would crash the app there, so it's left out instead.
+         */
+        fun supported(context: Context): Boolean {
+            val info = context.getSystemService(android.app.ActivityManager::class.java)?.deviceConfigurationInfo
+            return (info?.reqGlEsVersion ?: 0) >= 0x30000
+        }
+
         fun ll(l: LatLng) = org.maplibre.android.geometry.LatLng(l.lat, l.lon)
         fun pt(l: LatLng): Point = Point.fromLngLat(l.lon, l.lat)
     }
