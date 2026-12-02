@@ -88,6 +88,15 @@ class ScreenshotTest {
         shoot("alert-it", AlertActivity::class.java)
     }
 
+    /** A crisis alert selected on the alert map: its area is drawn (map tiles aren't loaded here). */
+    @Test fun historyMapCrisisArea() {
+        prefs()
+        val app = RuntimeEnvironment.getApplication()
+        val raw = java.util.Base64.getMimeDecoder().decode(javaClass.classLoader!!.getResourceAsStream("crisis_hurricane_simon_rawdata.b64").readBytes())
+        io.github.ljlies.earthping.alert.AlertHistory.add(app, io.github.ljlies.earthping.alert.AlertDecoder.decodeBatch(raw, "en").first(), null, local = true)
+        shoot("history-map-crisis", io.github.ljlies.earthping.ui.HistoryMapActivity::class.java)
+    }
+
     @Test fun historyMap() {
         prefs()
         val app = RuntimeEnvironment.getApplication()

@@ -37,6 +37,10 @@ data class GoogleAlert(
     fun allRings(): List<List<LatLng>> =
         contours.flatMap { c -> c.rings + c.circles.map { io.github.ljlies.earthping.geo.Geo.circle(it.center, it.radiusM / 1000.0, 36) } } + areaPolygons
 
+    /** The area as rings, for drawing: polygons and contours, or else the outlines of its S2 cells. */
+    fun areaRings(): List<List<LatLng>> =
+        allRings().ifEmpty { cells.mapNotNull { io.github.ljlies.earthping.geo.S2.cellCorners(it) } }
+
     fun center(): LatLng? {
         quake?.epicenter?.let { return it }
         // The area's vertices, or else the centres of its S2 cells
@@ -169,7 +173,8 @@ object AlertDecoder {
             areaText = text?.area,
             sender = text?.sender,
             sourceName = a.message(12)?.string(1),
-            eventCode = a.message(7)?.string(1),
+            // Public alerts: the event type ("FLOOD"); SOS alerts repeat their own id there.
+            eventCode = a.message(7)?.string(1)?.takeIf { it != id },
             quake = quake,
             query = a.string(8),
         )

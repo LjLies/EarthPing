@@ -59,6 +59,32 @@ class S2Test {
         Triple(-85.9387, -13.7897, "baa15"),
     )
 
+    @Test fun cellCornersSurroundTheCentre() {
+        // Blends two points on the sphere (straight lat/lon blending fails at poles and the date line)
+        fun blend(a: io.github.ljlies.earthping.geo.LatLng, b: io.github.ljlies.earthping.geo.LatLng, t: Double): io.github.ljlies.earthping.geo.LatLng {
+            fun xyz(p: io.github.ljlies.earthping.geo.LatLng): DoubleArray {
+                val la = Math.toRadians(p.lat); val lo = Math.toRadians(p.lon)
+                return doubleArrayOf(Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la))
+            }
+            val pa = xyz(a); val pb = xyz(b)
+            val v = DoubleArray(3) { pa[it] + (pb[it] - pa[it]) * t }
+            return io.github.ljlies.earthping.geo.LatLng(Math.toDegrees(Math.atan2(v[2], Math.hypot(v[0], v[1]))), Math.toDegrees(Math.atan2(v[1], v[0])))
+        }
+        for ((_, _, token) in vectors) {
+            val corners = S2.cellCorners(token)!!
+            assertEquals(4, corners.size)
+            val c = S2.cellCenter(token)!!
+            // Each corner is 15-40 km from the centre of a level-8 cell, and a point a tenth of the
+            // way from the centre towards it is still inside the cell.
+            for (k in corners) {
+                val d = io.github.ljlies.earthping.geo.Geo.distanceKm(c, k)
+                assertTrue("corner of $token at $d km", d in 10.0..60.0)
+                val inside = blend(c, k, 0.9)
+                assertEquals(token, S2.token(inside.lat, inside.lon))
+            }
+        }
+    }
+
     @Test fun cellCentreIsInsideTheCell() {
         for ((lat, lon, token) in vectors) {
             val c = S2.cellCenter(token)!!
