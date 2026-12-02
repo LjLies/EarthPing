@@ -41,6 +41,7 @@ object NoticeMap {
             val ratio = app.resources.displayMetrics.density.coerceIn(1.5f, 3f)
             val epi = q.epicenter
             val view = frame(q.user, epi)
+            if (!OfflineMap.supported(app)) { done(null); return@post }
             MapLibre.getInstance(app)
             val options = MapSnapshotter.Options(W, H)
                 .withStyleBuilder(Style.Builder().fromUri("asset://map/style.json"))
