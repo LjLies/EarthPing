@@ -2,6 +2,20 @@
 
 The build requires JDK 17+ and Android SDK 35.
 
+## The offline map
+
+The alert screen's map is drawn offline from `app/src/main/assets/map/world.pmtiles`, which is
+not in git. Build it once before building the app (needs Go and Python 3; it downloads about
+190 MB the first time and caches it in `build/map`):
+
+```bash
+tools/map/build-map.sh
+```
+
+It cuts the whole world to zoom 7 from a pinned [Protomaps](https://protomaps.com) build of
+OpenStreetMap data, without the detailed `landuse` layer, and always produces the same file. The
+style, fonts and icons next to it are committed; `tools/map/make-style.mjs` regenerates the style.
+
 ## Commands
 
 ```bash
@@ -25,8 +39,8 @@ EARTHPING_LIVE=1 ./gradlew testDebugUnitTest --tests '*LiveProtocolTest*'
 ```
 
 Render the store screenshots for `fastlane/metadata/android/en-US/images/phoneScreenshots`
-(StoreScreenshots: the real Panama alert from the test data, with OpenStreetMap tiles downloaded
-on the fly):
+(StoreScreenshots: the real Panama alert from the test data). The maps come out empty, since
+MapLibre can't draw in these tests; screenshots with a map are taken on a device:
 
 ```bash
 ./gradlew testDebugUnitTest --tests '*StoreScreenshots*' -Pscreenshots=/tmp/store

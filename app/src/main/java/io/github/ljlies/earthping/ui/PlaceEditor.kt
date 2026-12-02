@@ -7,17 +7,21 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.R
-import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.MapEventsOverlay
-import org.osmdroid.views.overlay.Marker
+import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.ui.OfflineMap.Companion.pt
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
 import java.util.Locale
 
 /**
@@ -31,30 +35,30 @@ class PlaceEditor(
     private val defaultName: () -> String,
     private val onPick: (Place) -> Unit,
 ) {
-    val map: MapView = root.findViewById(R.id.map)
-    private val markers = ArrayList<Marker>()
+    val map = OfflineMap(activity, root.findViewById(R.id.map), null, inScrollingPage = true)
 
     private fun field(id: Int) = root.findViewById<TextInputEditText>(id)
 
     init {
-        map.setTileSource(TileSourceFactory.MAPNIK)
-        map.setMultiTouchControls(true)
-        map.minZoomLevel = 2.0
-        map.controller.setZoom(2.5)
+        map.moveTo(LatLng(20.0, 0.0), 1.5)
         // Let the map take gestures instead of the scroll view
-        map.setOnTouchListener { v, e ->
+        map.view?.setOnTouchListener { v, e ->
             v.parent.requestDisallowInterceptTouchEvent(e.action != MotionEvent.ACTION_UP && e.action != MotionEvent.ACTION_CANCEL)
             false
         }
-        map.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
-            override fun singleTapConfirmedHelper(p: GeoPoint?) = false
-            override fun longPressHelper(p: GeoPoint?): Boolean {
-                p ?: return false
+        map.withMap { m ->
+            m.addOnMapLongClickListener { p ->
                 val name = field(R.id.name).text?.toString()?.trim().orEmpty()
                 onPick(Place(name.ifEmpty { defaultName() }, p.latitude, p.longitude))
-                return true
+                true
             }
-        }))
+        }
+        map.withStyle { s ->
+            map.addIcon(s, MARKER_ICON, R.drawable.ic_marker_place, 36)
+            s.addSource(GeoJsonSource(MARKERS))
+            s.addLayer(SymbolLayer(MARKERS, MARKERS).withProperties(
+                iconImage(MARKER_ICON), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true)))
+        }
         val search = field(R.id.search)
         root.findViewById<TextInputLayout>(R.id.search_layout).setEndIconOnClickListener { geocode(search.text.toString()) }
         search.setOnEditorActionListener { _, action, _ ->
@@ -69,7 +73,7 @@ class PlaceEditor(
         field(R.id.lat).setText(p?.let { String.format(Locale.US, "%.4f", it.lat) } ?: "")
         field(R.id.lon).setText(p?.let { String.format(Locale.US, "%.4f", it.lon) } ?: "")
         root.findViewById<TextView>(R.id.slot_hint).text = hint
-        p?.let { map.controller.animateTo(GeoPoint(it.lat, it.lon)) }
+        p?.let { map.moveTo(LatLng(it.lat, it.lon), animateMs = 600) }
     }
 
     /** Calls [onChange] whenever the name or coordinates are edited (also by [show]). */
@@ -100,19 +104,9 @@ class PlaceEditor(
         return Read.Ok(Place(name.ifEmpty { defaultName() }, la, lo))
     }
 
-    fun setMarkers(places: List<Place>) {
-        markers.forEach { map.overlays.remove(it) }
-        markers.clear()
-        places.forEach { p ->
-            markers += Marker(map).apply {
-                position = GeoPoint(p.lat, p.lon)
-                title = p.name
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                icon = ContextCompat.getDrawable(activity, R.drawable.ic_marker_place)
-                map.overlays.add(this)
-            }
-        }
-        map.invalidate()
+    fun setMarkers(places: List<Place>) = map.withStyle { s ->
+        s.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(
+            places.map { Feature.fromGeometry(pt(LatLng(it.lat, it.lon))) }))
     }
 
     @Suppress("DEPRECATION")
@@ -132,12 +126,21 @@ class PlaceEditor(
                     Toast.makeText(activity, R.string.place_not_found, Toast.LENGTH_SHORT).show()
                 } else {
                     onPick(Place(q.trim().replaceFirstChar { it.titlecase(Locale.getDefault()) }, a.latitude, a.longitude))
-                    map.controller.animateTo(GeoPoint(a.latitude, a.longitude), 8.0, 800L)
+                    map.moveTo(LatLng(a.latitude, a.longitude), 8.0, animateMs = 800)
                 }
             }
         }.start()
     }
 
+    fun onStart() = map.onStart()
     fun onResume() = map.onResume()
     fun onPause() = map.onPause()
+    fun onStop() = map.onStop()
+    fun onDestroy() = map.onDestroy()
+    fun onLowMemory() = map.onLowMemory()
+
+    private companion object {
+        const val MARKERS = "place-markers"
+        const val MARKER_ICON = "place-marker-icon"
+    }
 }

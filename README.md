@@ -5,8 +5,8 @@ Earthquake early warnings and public alerts for Android, **without Google Play S
 EarthPing listens to the push broadcasts Google sends for the Android Earthquake Alerts
 System. It talks to Google's push server directly, so it works with microG or with no
 Google software at all. It is 100% free software (GPL-3.0-or-later). Its only dependencies
-are AndroidX AppCompat and Preference, Material Components and
-[osmdroid](https://github.com/osmdroid/osmdroid) for the map, all Apache-2.0.
+are AndroidX AppCompat and Preference and Material Components (Apache-2.0), and
+[MapLibre](https://maplibre.org) for the map (BSD-2-Clause).
 
 > [!CAUTION]
 > EarthPing is unofficial. It relies on an undocumented Google service that can change or stop
@@ -40,7 +40,7 @@ later is needed.
     such a setting for the alert and then puts it back; Android 15 doesn't let apps do that,
     so EarthPing tells you afterwards when alarms were silenced;
   - shows a full-screen warning, even over the lock screen and with the display off. The
-    warning has an OpenStreetMap map with the epicentre, your position, Google's intensity
+    warning has an offline map with the epicentre, your position, Google's intensity
     contours (MMI 5+/4/3) and the **P- and S-wave fronts moving outwards**;
   - counts down the **seconds until the S-wave** (the strong shaking) on screen, in the
     notification, and by **text-to-speech** when a TTS engine is installed;
@@ -70,7 +70,7 @@ language and speak in another.
 - **Sent to Google:** the topics, meaning your ~40 km cell mixed with three decoys, plus an
   anonymous checkin. By default the checkin uses a generic device profile, not your phone's
   build fingerprint.
-- **Map tiles:** these are downloaded from OpenStreetMap when a map is shown.
+- **Maps** are offline: the world map is inside the app, and nothing is downloaded to show it.
 - **Location** comes from the network location provider; GPS is used only rarely and briefly,
   when nothing else works. You can also set it by hand.
 - **Nothing else** is collected, and there are no analytics.
@@ -88,6 +88,11 @@ phones subscribe to S2-cell topics on Google's push server, decoded the alert fo
 earthquakes and other public alerts, and verified it against real alerts. EarthPing is an
 independent implementation based on those findings, and uses two of the alert payloads it
 published as test data.
+
+The offline map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) data (© OpenStreetMap
+contributors, ODbL) as packaged by [Protomaps](https://protomaps.com), drawn by
+[MapLibre](https://maplibre.org) with Protomaps' style (BSD-3-Clause), Noto Sans fonts (SIL Open
+Font License) and icons derived from MIT-licensed [tangrams/icons](https://github.com/tangrams/icons).
 
 Ideas for keeping the connection alive also come from [microG](https://github.com/microg/GmsCore)'s
 GCM client.
