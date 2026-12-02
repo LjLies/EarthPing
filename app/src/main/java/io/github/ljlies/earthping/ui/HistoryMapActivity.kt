@@ -144,6 +144,21 @@ class HistoryMapActivity : AppCompatActivity() {
     private fun drawMarkers() {
         val density = resources.displayMetrics.density
         map.overlays.clear()
+        // The selected crisis alert's area, under the markers
+        entries.getOrNull(selected)?.let { e ->
+            val c = color(e)
+            e.area.orEmpty().filter { it.size >= 3 }.forEach { ring ->
+                map.overlays.add(org.osmdroid.views.overlay.Polygon(map).apply {
+                    setPoints(ring.map { gp(it) } + gp(ring.first()))
+                    fillPaint.color = c and 0x00FFFFFF or 0x40000000
+                    outlinePaint.color = c
+                    outlinePaint.strokeWidth = 2 * density
+                    setInfoWindow(null)
+                    // Taps go through to the markers and the map
+                    setOnClickListener { _, _, _ -> false }
+                })
+            }
+        }
         Prefs(this).effectiveLocation()?.let { you ->
             map.overlays.add(Marker(map).apply {
                 position = gp(you); title = getString(R.string.you)
