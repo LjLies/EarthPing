@@ -301,6 +301,7 @@
     <string name="history_occurred">發生時間：%s</string>
     <string name="history_received">接收時間：%s</string>
     <string name="history_epicentre">震央：%s</string>
+    <string name="depth_km">深度 %s 公里</string>
     <string name="history_epicentre_depth">震央：%1$s，深度 %2$s 公里</string>
     <string name="history_until">至：%s</string>
     <string name="history_area_centre">區域中心：%s</string>

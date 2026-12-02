@@ -303,6 +303,7 @@
     <string name="history_occurred">Σημειώθηκε: %s</string>
     <string name="history_received">Λήφθηκε: %s</string>
     <string name="history_epicentre">Επίκεντρο: %s</string>
+    <string name="depth_km">βάθος %s km</string>
     <string name="history_epicentre_depth">Επίκεντρο: %1$s, βάθος %2$s km</string>
     <string name="history_until">Έως: %s</string>
     <string name="history_area_centre">Κέντρο περιοχής: %s</string>
