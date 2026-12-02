@@ -659,7 +659,9 @@ object AlertCenter {
             str(R.string.history_until, android.text.format.DateUtils.formatDateTime(app, it,
                 android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_MONTH))
         }
-        val text = listOfNotNull(listOfNotNull(a.areaText, a.sender ?: a.sourceName).joinToString(" · ").ifEmpty { null }, until).joinToString("\n")
+        // SOS alerts name no issuer, and their source is an internal name ("SOS_ALERT"): say what they are.
+        val issuer = a.sender ?: if (a.type == GoogleAlert.Type.SOS_ALERT) str(R.string.kind_sos_alert) else a.sourceName
+        val text = listOfNotNull(listOfNotNull(a.areaText, issuer).joinToString(" · ").ifEmpty { null }, until).joinToString("\n")
         notifyOther(a.id, if (local) Notifications.CH_CRISIS else Notifications.CH_WATCHED_PUBLIC, title, text, silent = previous != null)
     }
 
