@@ -29,6 +29,9 @@ are AndroidX AppCompat and Preference and Material Components (Apache-2.0), and
 - **APK:** download `EarthPing-<version>.apk` from the
   [latest release](https://github.com/LjLies/EarthPing/releases/latest).
 
+The APK is about 100 MB because it carries its own world map, so the map appears instantly when
+an earthquake strikes, even without an internet connection.
+
 Both are the same APK, signed with the same key, so you can switch between them. Android 8.0 or
 later is needed.
 

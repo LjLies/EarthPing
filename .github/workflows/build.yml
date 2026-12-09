@@ -31,6 +31,9 @@ jobs:
       ANDROID_HOME: ${{ github.workspace }}/../android-sdk
     steps:
       - uses: actions/checkout@v4
+      # Every file must have its licence declared (REUSE.toml, LICENSES/): https://reuse.software
+      - name: Check licensing (REUSE)
+        run: pipx run reuse==6.3.0 lint
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

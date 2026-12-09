@@ -51,7 +51,16 @@ class ScreenshotTest {
     @Test fun alerts() { prefs(); shoot("alerts", MainActivity::class.java) }
 
     @Test @Config(qualifiers = "it-w411dp-h891dp-night-xhdpi")
-    fun alertsItalianNight() { prefs(); shoot("alerts-it-night", MainActivity::class.java) }
+    fun alertsItalianNight() {
+        prefs()
+        // Recent alerts: an earthquake and a crisis alert (recorded ones), to see both icons in dark mode
+        val app = RuntimeEnvironment.getApplication()
+        fun fixture(name: String) = java.util.Base64.getMimeDecoder().decode(javaClass.classLoader!!.getResourceAsStream(name).readBytes())
+        for (f in listOf("crisis_hurricane_simon_rawdata.b64", "quake_panama_20261031_rawdata.b64")) {
+            io.github.ljlies.earthping.alert.AlertHistory.add(app, io.github.ljlies.earthping.alert.AlertDecoder.decodeBatch(fixture(f), "it").first(), null, local = true)
+        }
+        shoot("alerts-it-night", MainActivity::class.java)
+    }
 
     @Test fun alertsOff() { prefs().serviceEnabled = false; shoot("alerts-off", MainActivity::class.java) }
 
@@ -77,6 +86,15 @@ class ScreenshotTest {
         AlertCenter.fireTest()
         ShadowLooper.idleMainLooper()
         shoot("alert-it", AlertActivity::class.java)
+    }
+
+    /** A crisis alert selected on the alert map: its area is drawn (map tiles aren't loaded here). */
+    @Test fun historyMapCrisisArea() {
+        prefs()
+        val app = RuntimeEnvironment.getApplication()
+        val raw = java.util.Base64.getMimeDecoder().decode(javaClass.classLoader!!.getResourceAsStream("crisis_hurricane_simon_rawdata.b64").readBytes())
+        io.github.ljlies.earthping.alert.AlertHistory.add(app, io.github.ljlies.earthping.alert.AlertDecoder.decodeBatch(raw, "en").first(), null, local = true)
+        shoot("history-map-crisis", io.github.ljlies.earthping.ui.HistoryMapActivity::class.java)
     }
 
     @Test fun historyMap() {
