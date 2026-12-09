@@ -1,4 +1,4 @@
-<p>EarthPing warns you of earthquakes <b>seconds before the shaking reaches you</b>, using the same push broadcasts Google sends for the Android Earthquake Alerts System — but without Google Play Services, a Google account or any proprietary library. It works with microG or with no Google software at all.</p>
+<p>EarthPing warns you of earthquakes <b>seconds before the shaking reaches you</b>, using the same push broadcasts Google sends for the Android Earthquake Alerts System, but without Google Play Services or a Google account.</p>
 
 <p>When an alert arrives for your area:</p>
 <ul>
