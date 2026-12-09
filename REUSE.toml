@@ -1,0 +1,24 @@
+# Licensing of every file, for the REUSE tool (https://reuse.software): `reuse lint` checks it.
+# Source files may carry their own SPDX header; this covers the rest.
+version = 1
+
+# The app: code, resources, store texts and screenshots, the icon
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 LjL"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The Gradle wrapper, as Gradle distributes it
+[[annotations]]
+path = ["gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar"]
+precedence = "override"
+SPDX-FileCopyrightText = "2015 the original author or authors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Screenshots: they show maps with OpenStreetMap data
+[[annotations]]
+path = ["docs/images/**", "fastlane/metadata/android/*/images/phoneScreenshots/**"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 LjL", "OpenStreetMap contributors"]
+SPDX-License-Identifier = "GPL-3.0-or-later AND ODbL-1.0"
