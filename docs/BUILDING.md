@@ -5,16 +5,28 @@ The build requires JDK 17+ and Android SDK 35.
 ## The offline map
 
 The alert screen's map is drawn offline from `app/src/main/assets/map/world.pmtiles`, which is
-not in git. Build it once before building the app (needs Go and Python 3; it downloads about
-190 MB the first time and caches it in `build/map`):
+not in git. Get it once before building the app (it downloads about 77 MB and keeps a copy in
+`build/map`):
 
 ```bash
 tools/map/build-map.sh
 ```
 
-It cuts the whole world to zoom 7 from a pinned [Protomaps](https://protomaps.com) build of
-OpenStreetMap data, without the detailed `landuse` layer, and always produces the same file. The
-style, fonts and icons next to it are committed; `tools/map/make-style.mjs` regenerates the style.
+The map is cut from a [Protomaps](https://protomaps.com) build of OpenStreetMap data: the whole
+world to zoom 7, without the detailed `landuse` layer. Protomaps deletes most builds after about a
+week, so the map in use is published as a data-only release of this repository (`map-YYYYMMDD`,
+no APK), and the script downloads it from there and checks its SHA-256.
+
+To cut a new map from a current Protomaps build (needs Go and Python 3; it downloads about
+190 MB):
+
+```bash
+tools/map/build-map.sh --from-protomaps 20261209
+```
+
+Then publish it as a new `map-YYYYMMDD` release and update `MAP_RELEASE` and `MAP_SHA256` in the
+script. The style, fonts and icons next to the map are committed; `tools/map/make-style.mjs`
+regenerates the style.
 
 ## Commands
 

@@ -78,7 +78,7 @@ jobs:
             }
           EOF
       # The offline world map (app/src/main/assets/map/world.pmtiles) isn't in git: it is cut from
-      # a pinned Protomaps build by tools/map/build-map.sh, which always gives the same file.
+      # a Protomaps build; tools/map/build-map.sh downloads the published copy and checks it.
       - name: Cache the map download
         uses: actions/cache@v4
         with:
