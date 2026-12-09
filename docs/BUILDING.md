@@ -2,6 +2,32 @@
 
 The build requires JDK 17+ and Android SDK 35.
 
+## The offline map
+
+The alert screen's map is drawn offline from `app/src/main/assets/map/world.pmtiles`, which is
+not in git. Get it once before building the app (it downloads about 77 MB and keeps a copy in
+`build/map`):
+
+```bash
+tools/map/build-map.sh
+```
+
+The map is cut from a [Protomaps](https://protomaps.com) build of OpenStreetMap data: the whole
+world to zoom 7, without the detailed `landuse` layer. Protomaps deletes most builds after about a
+week, so the map in use is published as a data-only release of this repository (`map-YYYYMMDD`,
+no APK), and the script downloads it from there and checks its SHA-256.
+
+To cut a new map from a current Protomaps build (needs Go and Python 3; it downloads about
+190 MB):
+
+```bash
+tools/map/build-map.sh --from-protomaps 20261209
+```
+
+Then publish it as a new `map-YYYYMMDD` release and update `MAP_RELEASE` and `MAP_SHA256` in the
+script. The style, fonts and icons next to the map are committed; `tools/map/make-style.mjs`
+regenerates the style.
+
 ## Commands
 
 ```bash
@@ -25,8 +51,8 @@ EARTHPING_LIVE=1 ./gradlew testDebugUnitTest --tests '*LiveProtocolTest*'
 ```
 
 Render the store screenshots for `fastlane/metadata/android/en-US/images/phoneScreenshots`
-(StoreScreenshots: the real Panama alert from the test data, with OpenStreetMap tiles downloaded
-on the fly):
+(StoreScreenshots: the real Panama alert from the test data). The maps come out empty, since
+MapLibre can't draw in these tests; screenshots with a map are taken on a device:
 
 ```bash
 ./gradlew testDebugUnitTest --tests '*StoreScreenshots*' -Pscreenshots=/tmp/store
