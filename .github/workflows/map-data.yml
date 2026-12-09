@@ -1,0 +1,36 @@
+# Publishes the offline world map as a data-only pre-release (tag map-20261128), so app builds
+# don't depend on Protomaps keeping the build it was cut from. Run once by hand. The map is
+# the file shipped in 0.5.0-beta3, taken from that APK and checked against its SHA-256.
+# The release has no APK, so F-Droid repositories and "latest release" links ignore it.
+name: Publish map data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: map-20261128
+      SHA256: d4c6cb99abaf8e175f69558191534e8c0d181fa8af7162afbcd9cb40c22d6100
+    steps:
+      - name: Take the map out of the 0.5.0-beta3 APK
+        run: |
+          gh release download v0.5.0-beta3 --repo "$GITHUB_REPOSITORY" --pattern EarthPing-0.5.0-beta3.apk
+          unzip -p EarthPing-0.5.0-beta3.apk assets/map/world.pmtiles > world.pmtiles
+          echo "$SHA256  world.pmtiles" | sha256sum -c
+      - name: Publish it
+        run: |
+          cat > notes.md <<NOTES
+          Not an app release. This holds the offline world map that EarthPing's builds put in the APK, so that builds don't depend on a Protomaps build that has since been deleted.
+
+          \`world.pmtiles\` was made by \`tools/map/build-map.sh\` from Protomaps build 20261128 (OpenStreetMap data, © OpenStreetMap contributors, ODbL): the whole world to zoom 7, without the \`landuse\` layer. It is the file shipped in 0.5.0-beta3.
+
+          SHA-256: $SHA256
+          NOTES
+          gh release create "$TAG" world.pmtiles --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Offline map data 20261128" --notes-file notes.md --prerelease --latest=false
