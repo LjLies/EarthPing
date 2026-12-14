@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.ljlies.earthping"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60099
-        versionName = "0.6.0"
+        versionCode = 70001
+        versionName = "0.7.0-beta1"
         // Only the app's own languages, so library texts match the rest of the app
         resourceConfigurations += listOf("en", "it", "es", "tr", "el", "in", "b+zh+Hant")
     }
@@ -116,6 +116,13 @@ dependencies {
     // The OpenGL ES build: the default one draws with Vulkan and requires it, which older devices
     // (e.g. the Nexus 7) don't have.
     implementation("org.maplibre.gl:android-sdk-opengl:13.7.1")
+    // WebSocket client for earthquake feeds (ShakePing, seismicportal.eu); MIT, with slf4j-api (MIT).
+    // Plain JVM, so a desktop EarthPing could share the feed code. Chosen over OkHttp because it can
+    // send a ping on demand, which the alarm-driven keepalive needs (FeedClient).
+    implementation("org.java-websocket:Java-WebSocket:1.6.0")
+    // UnifiedPush, so an earthquake server can wake the app through any distributor; Apache-2.0.
+    // It decrypts the messages (RFC 8291) with Tink (Apache-2.0).
+    implementation("org.unifiedpush.android:connector:3.3.6")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

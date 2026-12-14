@@ -353,4 +353,36 @@
     <string name="set_location">設定位置</string>
     <string name="perm_battery_why_tv">讓 EarthPing 不受 Android 對背景應用程式的限制，在你使用其他應用程式時也能持續接收。</string>
     <string name="perm_battery_tv_steps">電視沒有這項設定的頁面。可以從電腦用 adb 授予：\n\n%1$s</string>
+
+    <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
+    <string name="cat_feed">地震伺服器</string>
+    <string name="feed_server">伺服器</string>
+    <string name="feed_server_none">無。ShakePing 伺服器，或 www.seismicportal.eu</string>
+    <string name="feed_server_dialog">ShakePing 伺服器的位址（名稱:連接埠），或 www.seismicportal.eu。警報開啟時 EarthPing 會保持連線，並像對 Google 的地震一樣對其地震發出警告。</string>
+    <string name="feed_connected">已連線到 %s</string>
+    <string name="feed_not_connected">未連線</string>
+    <string name="feed_confidence">完整警報起始於</string>
+    <string name="feed_confidence_note">在此之前只顯示安靜的通知。只有 ShakePing 伺服器會評估其估計。</string>
+    <string name="feed_world">全球地震</string>
+    <string name="notif_world_quake">%1$s 地震：%2$s</string>
+    <string name="warning_withdrawn">地震警報已撤回</string>
+    <string name="tts_withdrawn">地震警報已撤回。</string>
+    <string name="note_withdrawn">已撤回</string>
+    <string name="feed_push">推播通知（UnifiedPush）</string>
+    <string name="feed_push_summary">讓伺服器透過 UnifiedPush 分發器應用程式喚醒 EarthPing，使連線在地震之間可以關閉。僅限 ShakePing 伺服器。</string>
+    <string name="feed_push_no_distributor">未安裝 UnifiedPush 分發器。</string>
+    <string name="feed_push_choose">UnifiedPush 分發器</string>
+    <string name="feed_sleeping">已關閉；伺服器會以推播喚醒 EarthPing</string>
+    <string-array name="feed_confidence_entries">
+        <item>第一次估計（最快）</item>
+        <item>可用的估計</item>
+        <item>約束良好的估計（誤報最少）</item>
+    </string-array>
+    <string-array name="feed_world_entries">
+        <item>關閉</item>
+        <item>所有規模</item>
+        <item>規模 5 以上</item>
+        <item>規模 6 以上</item>
+        <item>規模 7 以上</item>
+    </string-array>
 </resources>

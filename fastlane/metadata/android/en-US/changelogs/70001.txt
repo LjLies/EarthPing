@@ -1,0 +1,6 @@
+• Earthquake server (Settings): EarthPing also warns of the earthquakes reported by a ShakePing server or www.seismicportal.eu
+• "Full warning from": how sure a ShakePing server must be before a full warning
+• "Earthquakes anywhere": a notification from a chosen magnitude
+• UnifiedPush lets a ShakePing server wake EarthPing between earthquakes
+• A warning the server withdraws stops, and EarthPing says so
+• A quake reported by Google and the server gives one warning

@@ -29,7 +29,7 @@ class WatchedNotificationTest {
         Notifications.ensureChannels(app)
         AlertCenter.init(app)
         val raw = Base64.getMimeDecoder().decode(javaClass.classLoader!!.getResourceAsStream("quake_panama_20261031_rawdata.b64").readBytes())
-        AlertCenter.deliverForWatchedTest(AlertDecoder.decodeBatch(raw).first())
+        AlertCenter.deliverForWatchedTest(AlertDecoder.decodeBatch(raw).first().toAlert())
         ShadowLooper.idleMainLooper()
 
         val n = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single { it.channelId == Notifications.CH_WATCHED }

@@ -183,6 +183,56 @@ class Prefs(context: Context) {
         get() = listInt("loud_min_mmi", 0)
         set(v) = putListInt("loud_min_mmi", v)
 
+    /** Earthquake feed: a ShakePing server or seismicportal.eu, as typed (FeedAddress reads it). Empty: none. */
+    var feedServer: String
+        get() = p.getString("feed_server", "") ?: ""
+        set(v) = p.edit().putString("feed_server", v).apply()
+
+    /** Feeds that rate their estimates (1 first guess … 3 well constrained): the least for a loud warning. */
+    val feedMinConfidence: Int
+        get() = listInt("feed_confidence", 2).coerceIn(1, 3)
+
+    /** Let the feed's server wake the app through UnifiedPush. */
+    val feedPush: Boolean
+        get() = p.getBoolean("feed_push", false)
+
+    /** This install's id towards the server's push registry (random, made once). */
+    val pushDevice: String
+        get() = p.getString("push_device", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").also {
+            p.edit().putString("push_device", it).apply()
+        }
+
+    /** The UnifiedPush endpoint and its public keys (RFC 8291), from the distributor. */
+    var pushEndpoint: String?
+        get() = p.getString("push_endpoint", null)
+        set(v) = p.edit().putString("push_endpoint", v).apply()
+    var pushP256dh: String?
+        get() = p.getString("push_p256dh", null)
+        set(v) = p.edit().putString("push_p256dh", v).apply()
+    var pushAuth: String?
+        get() = p.getString("push_auth", null)
+        set(v) = p.edit().putString("push_auth", v).apply()
+
+    /** "<server address> <VAPID key>" from the server's last hello. */
+    var feedVapid: String?
+        get() = p.getString("feed_vapid", null)
+        set(v) = p.edit().putString("feed_vapid", v).apply()
+
+    /** The server (address) that accepted our push registration, and until when. */
+    var pushRegisteredServer: String?
+        get() = p.getString("push_server", null)
+        set(v) = p.edit().putString("push_server", v).apply()
+    var pushRegisteredUntil: Long
+        get() = p.getLong("push_until", 0)
+        set(v) = p.edit().putLong("push_until", v).apply()
+
+    /** Notify about feed earthquakes anywhere from this magnitude; null: off. "all" (for testing) is every one. */
+    val feedWorldMinMag: Double?
+        get() = when (val v = p.getString("feed_world", null)) {
+            "all" -> -10.0
+            else -> v?.toDoubleOrNull()?.takeIf { it > 0 }
+        }
+
     var ttsEnabled: Boolean
         get() = p.getBoolean("tts", true)
         set(v) = p.edit().putBoolean("tts", v).apply()

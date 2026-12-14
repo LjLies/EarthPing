@@ -373,4 +373,36 @@
     <string name="set_location">Imposta posizione</string>
     <string name="perm_battery_why_tv">Esenta EarthPing dai limiti di Android sulle app che lavorano in background, così continua ad ascoltare mentre usi altre app.</string>
     <string name="perm_battery_tv_steps">I televisori non hanno una pagina delle impostazioni per questo. Si può concedere da un computer, con adb:\n\n%1$s</string>
+
+    <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
+    <string name="cat_feed">Server per i terremoti</string>
+    <string name="feed_server">Server</string>
+    <string name="feed_server_none">Nessuno. Un server ShakePing, o www.seismicportal.eu</string>
+    <string name="feed_server_dialog">L\'indirizzo di un server ShakePing (nome:porta), o www.seismicportal.eu. EarthPing vi resta connesso finché le allerte sono attive, e avvisa dei suoi terremoti come di quelli di Google.</string>
+    <string name="feed_connected">Connesso a %s</string>
+    <string name="feed_not_connected">Non connesso</string>
+    <string name="feed_confidence">Allerta completa da</string>
+    <string name="feed_confidence_note">Prima, una notifica discreta. Solo i server ShakePing valutano le proprie stime.</string>
+    <string name="feed_world">Terremoti ovunque</string>
+    <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
+    <string name="warning_withdrawn">Allerta terremoto ritirata</string>
+    <string name="tts_withdrawn">L\'allerta terremoto è stata ritirata.</string>
+    <string name="note_withdrawn">ritirata</string>
+    <string name="feed_push">Notifiche push (UnifiedPush)</string>
+    <string name="feed_push_summary">Permette al server di svegliare EarthPing tramite un\'app distributore UnifiedPush, così la connessione può chiudersi tra un terremoto e l\'altro. Solo server ShakePing.</string>
+    <string name="feed_push_no_distributor">Nessun distributore UnifiedPush installato.</string>
+    <string name="feed_push_choose">Distributore UnifiedPush</string>
+    <string name="feed_sleeping">Chiusa; il server sveglierà EarthPing con una notifica push</string>
+    <string-array name="feed_confidence_entries">
+        <item>La prima stima (più veloce)</item>
+        <item>Una stima utilizzabile</item>
+        <item>Una stima ben vincolata (meno falsi allarmi)</item>
+    </string-array>
+    <string-array name="feed_world_entries">
+        <item>No</item>
+        <item>Qualsiasi magnitudo</item>
+        <item>Magnitudo 5 e oltre</item>
+        <item>Magnitudo 6 e oltre</item>
+        <item>Magnitudo 7 e oltre</item>
+    </string-array>
 </resources>

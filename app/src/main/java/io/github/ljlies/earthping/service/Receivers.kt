@@ -29,7 +29,11 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             else -> {
                 val svc = ListenerService.instance
-                if (svc != null) svc.controller.onAlarm(action)
+                if (svc != null) {
+                    svc.controller.onAlarm(action)
+                    // The earthquake feed's keepalive rides on Google's (learned) heartbeat interval.
+                    if (action == ConnectionController.ACTION_HEARTBEAT) io.github.ljlies.earthping.feed.FeedConnection.instance?.heartbeat()
+                }
                 else if (Prefs(context).serviceEnabled) ListenerService.start(context, "alarm")
             }
         }
@@ -71,6 +75,7 @@ class WatchdogJob : JobService() {
                 ListenerService.start(this, "watchdog")
             } else {
                 svc.controller.onAlarm(ConnectionController.ACTION_RECONNECT)
+                io.github.ljlies.earthping.feed.FeedConnection.instance?.heartbeat()
             }
         }
         return false

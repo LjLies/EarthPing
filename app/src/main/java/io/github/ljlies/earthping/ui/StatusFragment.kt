@@ -192,6 +192,7 @@ class StatusFragment : Fragment() {
             "Revision" -> ctx.getString(R.string.note_revision)
             "Updated" -> ctx.getString(R.string.note_updated)
             "Google test alert (not shown)" -> ctx.getString(R.string.note_google_test)
+            "Withdrawn" -> ctx.getString(R.string.note_withdrawn)
             else -> note
         }
 
@@ -305,6 +306,7 @@ class StatusFragment : Fragment() {
                 e.distanceKm?.let { add(getString(R.string.km_away, Math.round(it).toString())) }
                 e.mmi?.let { add(getString(R.string.est_intensity, io.github.ljlies.earthping.geo.Geo.roman(it))) }
                 if (e.revisions > 0) add(resources.getQuantityString(R.plurals.history_revisions, e.revisions, e.revisions))
+                e.source?.let { add(it) }
                 e.note?.let { add(noteLabel(ctx, it)) }
             }.joinToString(" · ")
             row(history, icon, title, detail, clickKey = e.event.takeIf { e.position != null }, onClick = if (e.position == null) null else ({

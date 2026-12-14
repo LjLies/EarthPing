@@ -39,6 +39,25 @@ class DecoderTest {
         assertTrue(Geo.inside(q.epicenter!!, a.contours[0].rings[0]))
     }
 
+    /** The source-neutral form keeps what the alert logic needs, and the Google alert itself. */
+    @Test fun neutralForm() {
+        val g = AlertDecoder.decodeBatch(fixture("quake_panama_20261031_rawdata.b64"), "en").single()
+        val a = g.toAlert()
+        assertEquals(io.github.ljlies.earthping.alert.Source.GOOGLE, a.source)
+        assertEquals(g.id, a.id)
+        assertEquals(io.github.ljlies.earthping.alert.Alert.Kind.EARTHQUAKE, a.kind)
+        assertFalse(a.isSourceTest)
+        assertEquals(g.quake, a.quake)
+        assertEquals(g.contours, a.contours)
+        assertEquals(g.center(), a.center())
+        assertEquals(g.areaRings(), a.areaRings())
+        assertNull(a.confidence)
+        val crisis = AlertDecoder.decodeBatch(fixture("crisis_hurricane_simon_rawdata.b64"), "it").single().toAlert()
+        assertEquals(io.github.ljlies.earthping.alert.Alert.Kind.SOS_ALERT, crisis.kind)
+        assertFalse(crisis.isEarthquake)
+        assertEquals(crisis.google!!.areaRings(), crisis.areaRings())
+    }
+
     /** Real crisis alert: Hurricane Simon (SOS alert with a compressed S2Polygon area). */
     @Test fun realCrisisAlert() {
         val a = AlertDecoder.decodeBatch(fixture("crisis_hurricane_simon_rawdata.b64"), "it").single()

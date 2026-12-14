@@ -6,7 +6,7 @@ import io.github.ljlies.earthping.proto.ProtoMessage
 import java.util.Base64
 import java.util.Locale
 
-/** One alert as Google pushes it on the `ea.<cell>` topics. */
+/** One alert as Google pushes it on the `ea.<cell>` topics. The alert logic uses its [toAlert] form. */
 data class GoogleAlert(
     val id: String,
     val issuedMs: Long?,
@@ -38,8 +38,10 @@ data class GoogleAlert(
         contours.flatMap { c -> c.rings + c.circles.map { io.github.ljlies.earthping.geo.Geo.circle(it.center, it.radiusM / 1000.0, 36) } } + areaPolygons
 
     /** The area as rings, for drawing: polygons and contours, or else the outlines of its S2 cells. */
-    fun areaRings(): List<List<LatLng>> =
-        allRings().ifEmpty { cells.mapNotNull { io.github.ljlies.earthping.geo.S2.cellCorners(it) } }
+    fun areaRings(): List<List<LatLng>> = allRings().ifEmpty { cellRings() }
+
+    /** The outlines of the S2 cells the alert was sent for. */
+    fun cellRings(): List<List<LatLng>> = cells.mapNotNull { io.github.ljlies.earthping.geo.S2.cellCorners(it) }
 
     fun center(): LatLng? {
         quake?.epicenter?.let { return it }
@@ -48,24 +50,30 @@ data class GoogleAlert(
         if (pts.isEmpty()) return null
         return LatLng(pts.sumOf { it.lat } / pts.size, pts.sumOf { it.lon } / pts.size)
     }
+
+    /**
+     * The source-neutral form the alert logic uses. Google's own test mode becomes
+     * [Alert.isSourceTest]; SILENT and UNKNOWN are handled like LIVE, as before.
+     */
+    fun toAlert() = Alert(
+        source = Source.GOOGLE,
+        id = id,
+        kind = when (type) {
+            Type.EARTHQUAKE -> Alert.Kind.EARTHQUAKE
+            Type.PUBLIC_ALERT -> Alert.Kind.PUBLIC_ALERT
+            Type.SOS_ALERT -> Alert.Kind.SOS_ALERT
+            Type.OTHER -> Alert.Kind.OTHER
+        },
+        isSourceTest = mode == Mode.TEST,
+        quake = quake,
+        issuedMs = issuedMs,
+        updatedMs = updatedMs,
+        expiresMs = expiresMs,
+        contours = contours,
+        regionName = legacyRegionName,
+        google = this,
+    )
 }
-
-data class Circle(val center: LatLng, val radiusM: Double)
-
-/** level: 1 = MMI 5+ ("take action"), 2 = MMI 4, 3 = MMI 3 ("be aware"). */
-data class Contour(val level: Int, val rings: List<List<LatLng>>, val circles: List<Circle>) {
-    val mmi: Int get() = when (level) { 1 -> 5; 2 -> 4; 3 -> 3; else -> 3 }
-}
-
-data class Quake(
-    val magnitude: Double?,
-    val epicenter: LatLng?,
-    val depthKm: Double?,
-    val originMs: Long?,
-    val waveSpeedMps: Int?,
-    val shakingDurationS: Int?,
-    val showMagnitude: Boolean?,
-)
 
 object AlertDecoder {
 

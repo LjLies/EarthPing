@@ -1,7 +1,7 @@
 # How EarthPing works
 
-The technical side: the protocol it speaks with Google, how it stays connected, and how it finds
-your location. For building and releasing, see [BUILDING.md](BUILDING.md).
+The technical side: the protocol it speaks with Google, earthquake feeds, how it stays
+connected, and how it finds your location. For building and releasing, see [BUILDING.md](BUILDING.md).
 
 ## How the protocol works
 
@@ -33,6 +33,44 @@ This is a summary of the protocol as worked out by the
 4. **Liveness.** EarthPing sends heartbeats from exact `AllowWhileIdle` alarms, so they keep
    working in Doze. A heartbeat with no answer within 30 s means the connection is dead.
    Received message ids are acknowledged, so Google doesn't send them again.
+
+## Earthquake feeds
+
+An earthquake server is read over a WebSocket in [seismicportal.eu's format](https://www.seismicportal.eu/realtime.html),
+which ShakePing extends with revision numbers, a confidence level (1 to 3), a magnitude range
+and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). One parser
+(`feed/FeedMessage.kt`) reads both. What the user types becomes the address in
+`feed/FeedAddress.kt`: `name:port` is `ws://name:port/realtime_events/v1`, a bare name or port
+443 is `wss://`.
+
+- **One alert model.** Google's alerts and feed events both become an `Alert` (`alert/Alert.kt`),
+  so `AlertCenter` decides on them the same way. `sameQuake` (150 km, 90 s) merges the same quake
+  from both sources into one warning; once Google's alert is in, the feed's revisions are ignored,
+  so the warning doesn't swing between two estimates.
+- **What concerns the user.** A feed sends every earthquake, so the app estimates the intensity
+  (Allen, Wald & Worden 2012) at the user's location and at each watched place. III or more where
+  the user is, with the S-wave still to come (or passed less than a minute ago), is a warning;
+  at a watched place it is a notification.
+- **Fewer updates.** `FeedTracker` drops messages older than one already seen and passes a
+  revision on only when something visible changed, or every 5 s, since ShakePing may revise a
+  young event several times a second.
+- **Connection.** `FeedClient` (Java-WebSocket) runs in the listener service and reconnects
+  with a growing delay (5 s to 5 min), and at once when the network changes. It answers the
+  server's pings, and sends its own with Google's heartbeat alarms, at the interval learned for
+  the current network (see "Staying alive"); no answer within 30 s means the network dropped
+  the connection, and it reconnects. The watchdog job pings it too, in case Google's
+  connection is down. The
+  parser, tracker and client use no Android classes, for a future desktop version.
+- **Push.** If the server's `hello` lists `push`, it also gives its VAPID key. With push on,
+  EarthPing asks the UnifiedPush distributor for an endpoint bound to that key (the connector
+  library makes the encryption keys on the phone), then sends
+  `{"action":"register","device":…,"endpoint":…,"p256dh":…,"auth":…,"areas":[…],"world":…}`
+  over the WebSocket. Areas are the location and watched places, rounded to 0.1° with a 10 km
+  radius and `"mmi":3`. The server answers `registered` with an expiry. From then on the WebSocket
+  closes after 3 minutes without events (not while a warning is on or the app is on screen),
+  and reopens on a push, when the app comes on screen, when the places change, and a day before
+  the registration expires. A push carries the same message as the WebSocket and goes through
+  the same `FeedTracker`, so a quake seen both ways is handled once.
 
 ## Staying alive
 

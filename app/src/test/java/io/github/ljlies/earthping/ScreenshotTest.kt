@@ -57,7 +57,7 @@ class ScreenshotTest {
         val app = RuntimeEnvironment.getApplication()
         fun fixture(name: String) = java.util.Base64.getMimeDecoder().decode(javaClass.classLoader!!.getResourceAsStream(name).readBytes())
         for (f in listOf("crisis_hurricane_simon_rawdata.b64", "quake_panama_20261031_rawdata.b64")) {
-            io.github.ljlies.earthping.alert.AlertHistory.add(app, io.github.ljlies.earthping.alert.AlertDecoder.decodeBatch(fixture(f), "it").first(), null, local = true)
+            io.github.ljlies.earthping.alert.AlertHistory.add(app, io.github.ljlies.earthping.alert.AlertDecoder.decodeBatch(fixture(f), "it").first().toAlert(), null, local = true)
         }
         shoot("alerts-it-night", MainActivity::class.java)
     }
@@ -93,7 +93,7 @@ class ScreenshotTest {
         prefs()
         val app = RuntimeEnvironment.getApplication()
         val raw = java.util.Base64.getMimeDecoder().decode(javaClass.classLoader!!.getResourceAsStream("crisis_hurricane_simon_rawdata.b64").readBytes())
-        io.github.ljlies.earthping.alert.AlertHistory.add(app, io.github.ljlies.earthping.alert.AlertDecoder.decodeBatch(raw, "en").first(), null, local = true)
+        io.github.ljlies.earthping.alert.AlertHistory.add(app, io.github.ljlies.earthping.alert.AlertDecoder.decodeBatch(raw, "en").first().toAlert(), null, local = true)
         shoot("history-map-crisis", io.github.ljlies.earthping.ui.HistoryMapActivity::class.java)
     }
 

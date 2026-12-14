@@ -41,6 +41,20 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         click("test_speech") { startActivity(Intent(requireContext(), TestActivity::class.java).putExtra(TestActivity.EXTRA_SECTION, "speech")) }
         findPreference<androidx.preference.ListPreference>("siren_min_mmi")?.summaryProvider =
             Preference.SummaryProvider<androidx.preference.ListPreference> { p -> "${p.entry}\n${getString(R.string.siren_threshold_note)}" }
+        findPreference<androidx.preference.SwitchPreferenceCompat>("feed_push")?.setOnPreferenceChangeListener { pref, value ->
+            if (value == true) {
+                // Turned on only once a distributor is found; the switch flips when it is.
+                io.github.ljlies.earthping.push.PushSetup.enable(requireActivity()) { ok ->
+                    if (ok) (pref as androidx.preference.SwitchPreferenceCompat).isChecked = true
+                }
+                false
+            } else {
+                io.github.ljlies.earthping.push.PushSetup.disable(requireContext())
+                true
+            }
+        }
+        findPreference<androidx.preference.ListPreference>("feed_confidence")?.summaryProvider =
+            Preference.SummaryProvider<androidx.preference.ListPreference> { p -> "${p.entry}\n${getString(R.string.feed_confidence_note)}" }
         click("tts_settings") {
             open(Intent("com.android.settings.TTS_SETTINGS"))
         }
@@ -82,7 +96,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences, key: String?) {
         updateSummaries()
-        if (key in setOf("tts", "heartbeat_min", "manual_loc", "manual_lat", "manual_lon")) {
+        if (key in setOf("tts", "heartbeat_min", "manual_loc", "manual_lat", "manual_lon", "feed_server", "feed_push", "feed_world")) {
             ListenerService.refresh(requireContext())
         }
     }
@@ -101,6 +115,14 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
                 getString(R.string.location_manual_summary, prefs.manualLocationName ?: String.format(Locale.US, "%.4f, %.4f", m.lat, m.lon))
             } else getString(R.string.location_auto_summary)
         findPreference<Preference>("app_language")?.summary = currentAppLocaleName()
+        findPreference<Preference>("feed_server")?.summary = prefs.feedServer.ifBlank { null }?.let {
+            val status = io.github.ljlies.earthping.feed.FeedConnection.status
+            it + "\n" + when (status) {
+                null -> getString(R.string.feed_not_connected)
+                io.github.ljlies.earthping.feed.FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
+                else -> getString(R.string.feed_connected, status)
+            }
+        } ?: getString(R.string.feed_server_none)
         val missing = Perms.missing(requireContext())
         findPreference<Preference>("permissions")?.summary =
             if (missing.isEmpty()) getString(R.string.permissions_all_granted)

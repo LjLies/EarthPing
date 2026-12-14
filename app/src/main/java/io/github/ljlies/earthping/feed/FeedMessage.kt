@@ -1,0 +1,157 @@
+package io.github.ljlies.earthping.feed
+
+import io.github.ljlies.earthping.alert.Alert
+import io.github.ljlies.earthping.alert.Quake
+import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.geo.LatLng
+import org.json.JSONObject
+import java.time.Instant
+import java.time.format.DateTimeParseException
+
+/**
+ * One message of an earthquake feed in seismicportal.eu's WebSocket format, which ShakePing
+ * extends (its docs/realtime-events.md). SeismicPortal sends only [Event]s; ShakePing also sends
+ * [Cancel], [Final] and [Hello], and adds revision, confidence and magnitude range to events.
+ *
+ * No Android types here (org.json exists as a plain Java library too), so that a desktop
+ * EarthPing could share it.
+ */
+sealed class FeedMessage {
+    /** create, update, remove: an earthquake, new or revised. */
+    data class Event(val action: String, val alert: Alert) : FeedMessage()
+
+    /** The earthquake [id] was withdrawn: "retracted", or "merged" [into] another one. */
+    data class Cancel(val id: String, val revision: Int?, val reason: String, val into: String?) : FeedMessage()
+
+    /** The earthquake [id] ended and won't be revised again. */
+    data class Final(val id: String, val revision: Int?) : FeedMessage()
+
+    /**
+     * First message from a ShakePing server: its name, version, clock and extra features. With
+     * "push" among them, [vapid] is the key the server signs its pushes with.
+     */
+    data class Hello(val server: String, val version: String?, val timeMs: Long?, val features: List<String>,
+                     val vapid: String? = null) : FeedMessage()
+
+    /** Answer to our [FeedRequest.register]: accepted until [expiresMs], or refused with [error]. */
+    data class Registered(val device: String, val expiresMs: Long?, val error: String?, val reason: String?) : FeedMessage()
+}
+
+object FeedParser {
+    /**
+     * Parses one message from [source]. Returns null for anything it doesn't understand (other
+     * actions, malformed JSON, events without a position): a feed may grow new messages, and
+     * one bad message must never stop the others.
+     */
+    fun parse(text: String, source: Source): FeedMessage? = try {
+        parse(JSONObject(text), source)
+    } catch (e: org.json.JSONException) {
+        null
+    }
+
+    private fun parse(o: JSONObject, source: Source): FeedMessage? {
+        val action = o.optString("action")
+        return when (action) {
+            "create", "update", "remove" -> o.optJSONObject("data")?.let { event(it, source) }?.let { FeedMessage.Event(action, it) }
+            "cancel" -> o.optString("data").ifEmpty { null }?.let {
+                FeedMessage.Cancel(key(source, it), o.optIntOrNull("rev"), o.optString("reason", "retracted"),
+                    o.optString("into").ifEmpty { null }?.let { into -> key(source, into) })
+            }
+            "final" -> o.optString("data").ifEmpty { null }?.let { FeedMessage.Final(key(source, it), o.optIntOrNull("rev")) }
+            "hello" -> FeedMessage.Hello(o.optString("data"), o.optString("version").ifEmpty { null }, o.optLongOrNull("time"),
+                o.optJSONArray("features")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
+                o.optString("vapid").ifEmpty { null })
+            "registered" -> FeedMessage.Registered(o.optString("data"), o.optLongOrNull("expires"),
+                o.optString("error").ifEmpty { null }, o.optString("reason").ifEmpty { null })
+            else -> null
+        }
+    }
+
+    /** Ids are prefixed with the server, so that two feeds' events never share one. */
+    fun key(source: Source, id: String) = "${source.name}#$id"
+
+    /** A GeoJSON feature as an [Alert]. The properties win over the geometry when both are present. */
+    fun event(f: JSONObject, source: Source): Alert? {
+        val p = f.optJSONObject("properties") ?: return null
+        val coords = f.optJSONObject("geometry")?.optJSONArray("coordinates")
+        val lat = p.optDoubleOrNull("lat") ?: coords?.optDoubleOrNull(1) ?: return null
+        val lon = p.optDoubleOrNull("lon") ?: coords?.optDoubleOrNull(0) ?: return null
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+        // GeoJSON's third coordinate is the elevation, so negative for a depth.
+        val depth = p.optDoubleOrNull("depth") ?: coords?.optDoubleOrNull(2)?.let { -it }
+        val id = p.optString("unid").ifEmpty { f.optString("id") }.ifEmpty { return null }
+        val evtype = p.optString("evtype")
+        return Alert(
+            source = source,
+            id = key(source, id),
+            // seismicportal.eu marks other events too (explosions, quarry blasts): "ke" is a known earthquake
+            kind = if (evtype.isEmpty() || evtype == "earthquake" || evtype == "ke" || evtype == "se") Alert.Kind.EARTHQUAKE else Alert.Kind.OTHER,
+            quake = Quake(
+                magnitude = p.optDoubleOrNull("mag")?.let { Math.round(it * 10) / 10.0 },
+                epicenter = LatLng(lat, lon),
+                depthKm = depth?.coerceAtLeast(0.0),
+                originMs = p.optString("time").ifEmpty { null }?.let { time(it) },
+                waveSpeedMps = null, shakingDurationS = null, showMagnitude = true,
+            ),
+            // ShakePing sends milliseconds, seismicportal.eu an ISO time.
+            updatedMs = p.optLongOrNull("lastupdate") ?: p.optString("lastupdate").ifEmpty { null }?.let { time(it) },
+            revision = p.optIntOrNull("rev"),
+            confidence = p.optIntOrNull("confidence")?.coerceIn(1, 3),
+            magnitudeMin = p.optDoubleOrNull("mag_min"),
+            magnitudeMax = p.optDoubleOrNull("mag_max"),
+            magnitudeType = p.optString("magtype").ifEmpty { null },
+            isTestEvent = p.optBoolean("test", false),
+            regionName = p.optString("flynn_region").ifEmpty { null },
+        )
+    }
+
+    /** "2026-12-14T20:40:30.120Z", with or without the Z and fractions of a second. */
+    fun time(s: String): Long? = try {
+        Instant.parse(if (s.endsWith("Z") || s.contains('+')) s else s + "Z").toEpochMilli()
+    } catch (e: DateTimeParseException) {
+        null
+    }
+
+    private fun JSONObject.optDoubleOrNull(k: String): Double? =
+        if (has(k) && !isNull(k)) optDouble(k).takeIf { !it.isNaN() } else null
+    private fun JSONObject.optIntOrNull(k: String): Int? = optDoubleOrNull(k)?.toInt()
+    private fun JSONObject.optLongOrNull(k: String): Long? =
+        if (has(k) && !isNull(k) && get(k) is Number) getLong(k) else null
+    private fun org.json.JSONArray.optDoubleOrNull(i: Int): Double? = optDouble(i).takeIf { !it.isNaN() }
+}
+
+/** What the app sends to a ShakePing server (seismicportal.eu takes nothing). */
+object FeedRequest {
+    /** An area to be woken for: within [radiusKm] of a point, from an expected intensity or a magnitude. */
+    data class Area(val lat: Double, val lon: Double, val radiusKm: Double, val mmi: Int? = null, val magnitude: Double? = null)
+
+    /**
+     * Asks the server to push the first message of each earthquake that matches [areas], or reaches
+     * [worldMagnitude] anywhere, to [endpoint], encrypted for [p256dh] and [auth] (RFC 8291).
+     * Positions are rounded to 0.1° (about 10 km): the server needs no more.
+     */
+    fun register(device: String, endpoint: String, p256dh: String, auth: String, areas: List<Area>,
+                 worldMagnitude: Double?, minConfidence: Int): String = JSONObject().apply {
+        put("action", "register")
+        put("device", device)
+        put("endpoint", endpoint)
+        put("p256dh", p256dh)
+        put("auth", auth)
+        put("areas", org.json.JSONArray().apply {
+            areas.forEach { a ->
+                put(JSONObject().apply {
+                    put("lat", Math.round(a.lat * 10) / 10.0)
+                    put("lon", Math.round(a.lon * 10) / 10.0)
+                    put("r", a.radiusKm)
+                    a.mmi?.let { put("mmi", it) }
+                    a.magnitude?.let { put("mag", it) }
+                })
+            }
+        })
+        // "Every magnitude" is stored as -10; ShakePing accepts 0 to 10, and 0 already means every quake.
+        worldMagnitude?.let { put("world", it.coerceIn(0.0, 10.0)) }
+        put("min_confidence", minConfidence)
+    }.toString()
+
+    fun unregister(device: String): String = JSONObject().put("action", "unregister").put("device", device).toString()
+}
