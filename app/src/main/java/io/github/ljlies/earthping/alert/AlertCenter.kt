@@ -112,6 +112,13 @@ object AlertCenter {
 
     @Volatile var active: LocalQuake? = null
         private set
+    /**
+     * Warnings of the last 10 minutes that are not [active]: replaced by a warning for a
+     * different quake, or never shown because another warning expected stronger shaking. A
+     * feed's revisions and cancels of them update them here quietly, so that two quakes at
+     * once don't take the warning from each other on every revision.
+     */
+    private val others = ArrayList<LocalQuake>()
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
     fun addListener(l: () -> Unit) { listeners += l }
     fun removeListener(l: () -> Unit) { listeners -= l }
@@ -123,6 +130,8 @@ object AlertCenter {
         if (::app.isInitialized && app === ctx.applicationContext) return
         if (::app.isInitialized) speaker.shutdown()
         app = ctx.applicationContext
+        active = null
+        others.clear()
         prefs = Prefs(app)
         player = AlarmPlayer(app).also { it.warmUp() }
         speaker = Speaker(app) { speaking -> player.duck(speaking) }
@@ -325,6 +334,8 @@ object AlertCenter {
         }
         val q = LocalQuake(a, user, isTest, receivedAt, prefs.clockOffsetMs)
         q.sound = if (isTest && prefs.testQuiet) Prefs.SOUND_NONE else prefs.alarmSound
+        if (current != null && !current.withdrawn) others += current
+        others.remove(q)
         active = q
         AlertHistory.add(app, a, null, note = if (isTest) "Test" else null, local = true, distanceKm = q.distanceKm, at = user)
         val loud = shouldBeLoud(q)
@@ -364,6 +375,7 @@ object AlertCenter {
         if (magChanged) notes += String.format(Locale.US, "M%.1f → M%.1f", oldMag, newMag)
         if (distChanged) notes += "${Math.round(oldDist!!)} → ${Math.round(newDist!!)} km"
         if (mmiChanged) notes += "intensity ${Geo.roman(oldMmi!!)} → ${Geo.roman(newMmi!!)}"
+        if (timeChanged) notes += "shaking ${String.format(Locale.US, "%+d", Math.round((newS!! - oldS!!) / 1000.0))} s"
         EventLog.log("Revision ${q.revision} of ${a.id}: ${notes.joinToString(", ").ifEmpty { "no visible change" }}")
 
         val worse = (newMag != null && oldMag != null && newMag - oldMag >= 0.5) ||
@@ -781,6 +793,23 @@ object AlertCenter {
             revise(current, a)
             return
         }
+        others.removeAll { it === current || System.currentTimeMillis() - it.receivedAtMs > 10 * 60_000 }
+        val other = others.firstOrNull { !it.withdrawn && sameQuake(it, a) }
+        if (other != null) {
+            // A revision of a quake whose warning another quake has taken over.
+            other.otherIds += a.id
+            if (other.alert.source == Source.GOOGLE) return
+            other.feedEvents[a.id] = a
+            if (a.id != other.alert.id && !other.leaderGone) return
+            other.leaderGone = false
+            other.alert = a
+            if (!takesOver(other, current)) {
+                AlertHistory.add(app, a, null, local = true, distanceKm = other.distanceKm, event = other.eventId, at = other.user)
+                EventLog.log("Feed: ${a.id} M$mag revised quietly: the warning for ${current?.eventId} expects stronger shaking")
+                return
+            }
+            others.remove(other)
+        }
         fun mmiAt(p: LatLng) = Geo.estimateMmi(mag, Geo.hypocentralKm(Geo.distanceKm(p, epi), q.depthKm))
         val now = System.currentTimeMillis() + prefs.clockOffsetMs
         val user = prefs.effectiveLocation()
@@ -788,6 +817,15 @@ object AlertCenter {
             val sArrival = q.originMs + (Geo.hypocentralKm(Geo.distanceKm(user, epi), q.depthKm) / Geo.S_WAVE_KMS * 1000).toLong()
             if (sArrival > now - 60_000) {
                 EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(mmiAt(user))} here")
+                val candidate = LocalQuake(a, user, a.isTestEvent, System.currentTimeMillis(), prefs.clockOffsetMs)
+                if (other == null && !takesOver(candidate, current)) {
+                    // Another quake's warning expects stronger shaking: don't interrupt it.
+                    candidate.feedEvents[a.id] = a
+                    others += candidate
+                    AlertHistory.add(app, a, null, note = if (a.isTestEvent) "Test" else null, local = true, distanceKm = candidate.distanceKm, at = user)
+                    EventLog.log("Feed: ${a.id} kept quiet: the warning for ${current?.eventId} expects stronger shaking")
+                    return
+                }
                 localQuake(a, user, isTest = a.isTestEvent, System.currentTimeMillis())
                 active?.takeIf { it.alert.id == a.id }?.feedEvents?.put(a.id, a)
                 return
@@ -834,10 +872,40 @@ object AlertCenter {
             }
             return
         }
+        val other = others.firstOrNull { it.alert.id == id || id in it.otherIds }
+        if (other != null) {
+            // A quake whose warning another quake took over: updated quietly.
+            other.feedEvents.remove(id)
+            if (into != null) other.otherIds += into
+            if (other.alert.id != id || other.withdrawn) return
+            val next = (into?.let { other.feedEvents[it] }) ?: other.feedEvents.values.maxByOrNull { it.updatedMs ?: 0L }
+            when {
+                next != null -> other.alert = next
+                reason == "merged" -> other.leaderGone = true
+                else -> {
+                    other.withdrawn = true
+                    AlertHistory.annotate(app, other.eventId, "Withdrawn")
+                }
+            }
+            return
+        }
         if (feedNotified.remove(id)) {
             app.getSystemService(NotificationManager::class.java).cancel(otherNotificationId(id))
             if (reason != "merged") AlertHistory.annotate(app, id, "Withdrawn")
         }
+    }
+
+    /**
+     * Whether a warning for [q] should replace the warning for [current], a different quake:
+     * only if [q] is expected to shake harder here, or [current]'s shaking is over. Equal
+     * shaking keeps the warning already showing.
+     */
+    private fun takesOver(q: LocalQuake, current: LocalQuake?): Boolean {
+        if (current == null || current.withdrawn || System.currentTimeMillis() - current.receivedAtMs >= 10 * 60_000) return true
+        if ((current.sArrivalLocalMs ?: current.receivedAtMs) < System.currentTimeMillis() - 60_000) return true
+        val mine = q.effectiveMmi ?: return false
+        val theirs = current.effectiveMmi ?: return true
+        return Math.round(mine) > Math.round(theirs)
     }
 
     private fun withdraw(q: LocalQuake, source: Source) {

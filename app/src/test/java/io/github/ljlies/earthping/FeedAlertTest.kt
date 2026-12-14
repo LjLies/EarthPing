@@ -116,7 +116,8 @@ class FeedAlertTest {
         // 100 s apart at the same place: also separate
         val q2 = AlertCenter.active!!
         AlertCenter.onFeedEvent(event(1, 5.8, 3, far, id = "n2", ageS = 5 + 100))
-        assertTrue(AlertCenter.active !== q2)
+        assertFalse(AlertCenter.active!!.alert.id == "ljlbox:38002#n2" || "ljlbox:38002#n2" in q2.otherIds)
+        assertTrue(AlertHistory.list().any { it.id == "ljlbox:38002#n2" })
     }
 
     /** ShakePing's test earthquakes take the real path, marked as tests. */
@@ -152,6 +153,40 @@ class FeedAlertTest {
         // A real event at the same place is a new warning, never merged into a test
         AlertCenter.onFeedEvent(event(1, 5.5, 3, epi, id = "real"))
         assertTrue(AlertCenter.active !== q)
+        AlertCenter.silence()
+    }
+
+    /**
+     * Two quakes at once (LjL's test: a far M6.2 felt weakly, then a near M5.5 felt more):
+     * the stronger shaking leads, and the other's revisions don't take the warning back.
+     */
+    @Test fun twoQuakesDontTakeTurns() {
+        setUp()
+        val far = Geo.destination(user, 300.0, 250.0)
+        val near = Geo.destination(user, 90.0, 40.0)
+        AlertCenter.onFeedEvent(event(1, 6.0, 2, far, id = "far"))
+        val qFar = AlertCenter.active!!
+        assertEquals("ljlbox:38002#far", qFar.alert.id)
+        assertEquals(3L, Math.round(qFar.effectiveMmi!!))
+        AlertCenter.onFeedEvent(event(1, 5.5, 3, near, id = "near"))
+        val qNear = AlertCenter.active!!
+        assertTrue("stronger shaking here takes over", qNear !== qFar)
+        assertEquals("ljlbox:38002#near", qNear.alert.id)
+        // The far quake's revision updates it quietly
+        AlertCenter.onFeedEvent(event(2, 6.2, 2, far, id = "far"))
+        assertSame(qNear, AlertCenter.active)
+        assertEquals(6.2, qFar.magnitude!!, 1e-9)
+        // and its withdrawal doesn't touch the warning
+        AlertCenter.onFeedCancel("ljlbox:38002#far", "retracted", null, src)
+        assertFalse(qNear.withdrawn)
+        assertTrue(qFar.withdrawn)
+        // A new weaker quake meanwhile doesn't interrupt either
+        AlertCenter.onFeedEvent(event(1, 6.0, 2, Geo.destination(user, 200.0, 250.0), id = "other"))
+        assertSame(qNear, AlertCenter.active)
+        assertTrue(AlertHistory.list().any { it.id == "ljlbox:38002#other" })
+        // but a revision that makes it shake harder here than the warning does takes over
+        AlertCenter.onFeedEvent(event(2, 7.8, 2, Geo.destination(user, 200.0, 250.0), id = "other"))
+        assertEquals("ljlbox:38002#other", AlertCenter.active!!.alert.id)
         AlertCenter.silence()
     }
 }
