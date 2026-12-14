@@ -98,4 +98,20 @@ class FeedAlertTest {
         AlertCenter.onFeedCancel("ljlbox:38002#g1", "retracted", null, src)
         assertFalse(q.withdrawn)
     }
+
+    @Test fun crossSourceMatchIsNarrower() {
+        setUp()
+        val epi = Geo.destination(user, 270.0, 60.0)
+        AlertCenter.onFeedEvent(event(1, 5.8, 3, epi, id = "n1"))
+        val q = AlertCenter.active!!
+        // Google's epicentre 120 km away: inside Google's own 150 km, outside the 100 km across sources
+        val far = Geo.destination(epi, 0.0, 120.0)
+        val g = StayAliveTest.quake("google-far", 5.9, far.lat, far.lon, 10.0).let { it.copy(quake = it.quake!!.copy(originMs = q.originMs)) }
+        AlertCenter.deliverForScreenshot(g, user)
+        assertTrue("a separate warning", AlertCenter.active !== q)
+        // 70 s apart at the same place: also separate
+        val q2 = AlertCenter.active!!
+        AlertCenter.onFeedEvent(event(1, 5.8, 3, far, id = "n2", ageS = 5 + 70))
+        assertTrue(AlertCenter.active !== q2)
+    }
 }

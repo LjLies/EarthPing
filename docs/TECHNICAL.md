@@ -44,7 +44,7 @@ and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md
 443 is `wss://`.
 
 - **One alert model.** Google's alerts and feed events both become an `Alert` (`alert/Alert.kt`),
-  so `AlertCenter` decides on them the same way. `sameQuake` (150 km, 90 s) merges the same quake
+  so `AlertCenter` decides on them the same way. `sameQuake` (100 km and 60 s across sources; 150 km and 90 s between Google's own revisions) merges the same quake
   from both sources into one warning; once Google's alert is in, the feed's revisions are ignored,
   so the warning doesn't swing between two estimates.
 - **What concerns the user.** A feed sends every earthquake, so the app estimates the intensity

@@ -291,9 +291,11 @@ object AlertCenter {
     // ------------------------------------------------------------------ local earthquakes
 
     /**
-     * Whether [a] is about the same quake as the warning [q]: the same alert, or one within
-     * 150 km and 90 s of it. The second test is what merges the same quake from two sources
-     * (Google and an earthquake feed) into one warning.
+     * Whether [a] is about the same quake as the warning [q]: the same alert (or one already
+     * merged into it), or one close to it in place and time. Google's own revisions, which may
+     * come with new ids, keep the original 150 km and 90 s. Anything involving an earthquake
+     * feed (Google with a feed, or two feed events) must be within 100 km and 60 s: a feed sends
+     * every quake, so a wide window would more easily merge two different ones.
      */
     private fun sameQuake(q: LocalQuake, a: Alert): Boolean {
         if (q.alert.id == a.id || a.id in q.otherIds) return true
@@ -301,8 +303,11 @@ object AlertCenter {
         if (q.isTest || a.source == Source.TEST) return false
         val e1 = q.epicenter; val e2 = a.quake?.epicenter
         val o1 = q.originMs; val o2 = a.quake?.originMs
+        val googleOnly = q.alert.source == Source.GOOGLE && a.source == Source.GOOGLE
+        val maxKm = if (googleOnly) 150.0 else 100.0
+        val maxMs = if (googleOnly) 90_000L else 60_000L
         return e1 != null && e2 != null && o1 != null && o2 != null &&
-            Geo.distanceKm(e1, e2) < 150 && kotlin.math.abs(o1 - o2) < 90_000
+            Geo.distanceKm(e1, e2) < maxKm && kotlin.math.abs(o1 - o2) < maxMs
     }
 
     private fun localQuake(a: Alert, user: LatLng, isTest: Boolean, receivedAt: Long) {
