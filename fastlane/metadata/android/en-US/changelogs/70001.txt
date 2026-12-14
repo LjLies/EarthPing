@@ -1,6 +1,6 @@
-• Earthquake server (Settings): EarthPing can also connect to a ShakePing server or to www.seismicportal.eu, and warns of the earthquakes it reports as it does of Google's
-• "Full warning from" sets how sure a ShakePing server must be before a full warning; before that, a quiet notification
-• "Earthquakes anywhere": a notification for every earthquake the server reports from a chosen magnitude
-• Push notifications through a UnifiedPush distributor app let a ShakePing server wake EarthPing, so the connection can close between earthquakes
-• A warning the server withdraws stops, and EarthPing says it was withdrawn
-• An earthquake reported by both Google and the server gives one warning, with Google's estimates
+• Earthquake server (Settings): EarthPing also warns of the earthquakes reported by a ShakePing server or www.seismicportal.eu
+• "Full warning from": how sure a ShakePing server must be before a full warning
+• "Earthquakes anywhere": a notification from a chosen magnitude
+• UnifiedPush lets a ShakePing server wake EarthPing between earthquakes
+• A warning the server withdraws stops, and EarthPing says so
+• A quake reported by Google and the server gives one warning
