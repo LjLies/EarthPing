@@ -47,7 +47,23 @@ class OnboardingActivity : AppCompatActivity() {
         render()
     }
 
+    /**
+     * A permission granted from a computer (adb, as on a TV) sends the app no notice: the adb
+     * dialog calls this when it is closed. Redraws only on a change, since redrawing would move
+     * the remote's selection.
+     */
+    fun recheck() {
+        if (Perms.applicable(this).map { it.granted(this) } == shownStates) return
+        Notifications.ensureChannels(this)
+        render()
+        ListenerService.refresh(this)
+    }
+
+    /** What [render] last showed: which items were granted. */
+    private var shownStates: List<Boolean> = emptyList()
+
     private fun render() {
+        shownStates = Perms.applicable(this).map { it.granted(this) }
         val rows = findViewById<LinearLayout>(R.id.permissions)
         rows.removeAllViews()
         for (item in Perms.applicable(this)) {
