@@ -50,3 +50,10 @@ path = "app/src/main/assets/map/sprites/**"
 precedence = "override"
 SPDX-FileCopyrightText = ["2015-2018 Mapzen", "2019 Linux Foundation", "2019-2023 Protomaps LLC"]
 SPDX-License-Identifier = "MIT"
+
+# The notification chime: also used by QuakeSense, so released under CC0
+[[annotations]]
+path = "app/src/main/res/raw/notice_chime.wav"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 LjL"
+SPDX-License-Identifier = "CC0-1.0"
