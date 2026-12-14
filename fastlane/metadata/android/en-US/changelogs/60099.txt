@@ -1,0 +1,4 @@
+• Android TV and Google TV: EarthPing is used with the remote, and the warning fills the TV screen
+• On most TVs, alerts appear in real time only while the TV is on, not in standby
+• On a TV, the alarm and speech play at the TV's volume, and the programme pauses or quietens meanwhile
+• The permissions screen notices permissions granted with adb from a computer
