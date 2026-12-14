@@ -18,7 +18,7 @@ class StayAliveTest {
         fun quake(id: String, mag: Double, lat: Double, lon: Double, depth: Double) = io.github.ljlies.earthping.alert.GoogleAlert(
             id, null, null, null, io.github.ljlies.earthping.alert.GoogleAlert.Mode.LIVE, io.github.ljlies.earthping.alert.GoogleAlert.Type.EARTHQUAKE,
             emptyList(), emptyList(), emptyList(), null, null, null, null, null,
-            io.github.ljlies.earthping.alert.Quake(mag, io.github.ljlies.earthping.geo.LatLng(lat, lon), depth, 1_700_000_000_000, null, null, true))
+            io.github.ljlies.earthping.alert.Quake(mag, io.github.ljlies.earthping.geo.LatLng(lat, lon), depth, 1_700_000_000_000, null, null, true)).toAlert()
 
         /** A few alerts, one of them revised twice. */
         fun seedHistory(ctx: Context) {

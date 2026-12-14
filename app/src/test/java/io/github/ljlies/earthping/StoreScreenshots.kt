@@ -68,7 +68,7 @@ class StoreScreenshots {
         val now = System.currentTimeMillis()
         val a = recorded.copy(issuedMs = now - 2_000, updatedMs = now - 2_000, quake = recorded.quake!!.copy(originMs = now - 9_000))
         AlertCenter.init(app)
-        AlertCenter.deliverForScreenshot(a, user)
+        AlertCenter.deliverForScreenshot(a.toAlert(), user)
         ShadowLooper.idleMainLooper()
     }
 

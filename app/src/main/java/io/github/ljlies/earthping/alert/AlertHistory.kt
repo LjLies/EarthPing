@@ -78,19 +78,19 @@ object AlertHistory {
      * alert matters to the user, for the intensity estimate.
      */
     @Synchronized
-    fun add(ctx: Context, a: GoogleAlert, sub: Subscription?, note: String? = null, local: Boolean = false,
+    fun add(ctx: Context, a: Alert, sub: Subscription?, note: String? = null, local: Boolean = false,
             distanceKm: Double? = null, event: String? = null, at: LatLng? = null) {
         init(ctx)
         val kind = when {
             a.isEarthquake -> "earthquake"
-            a.type == GoogleAlert.Type.PUBLIC_ALERT -> "public alert"
-            a.type == GoogleAlert.Type.SOS_ALERT -> "SOS alert"
+            a.kind == Alert.Kind.PUBLIC_ALERT -> "public alert"
+            a.kind == Alert.Kind.SOS_ALERT -> "SOS alert"
             else -> "alert"
         }
         val q = a.quake
         val summary = q?.let {
             listOfNotNull(it.magnitude?.let { m -> String.format(java.util.Locale.US, "M%.1f", m) }, it.depthKm?.let { d -> "depth ${Math.round(d)} km" }).joinToString(" · ")
-        }?.ifEmpty { null } ?: listOfNotNull(a.title ?: a.legacyRegionName, a.areaText).joinToString(" · ").ifEmpty { a.id }
+        }?.ifEmpty { null } ?: listOfNotNull(a.title ?: a.regionName, a.areaText).joinToString(" · ").ifEmpty { a.id }
         val where = when {
             local || sub?.primary == true -> "my location"
             sub != null -> sub.place.name

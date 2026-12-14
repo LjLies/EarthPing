@@ -1,0 +1,90 @@
+package io.github.ljlies.earthping.alert
+
+import io.github.ljlies.earthping.geo.Geo
+import io.github.ljlies.earthping.geo.LatLng
+
+/**
+ * An alert from any source, in the form the alert logic works with (AlertCenter, LocalQuake,
+ * AlertHistory). Google's alerts ([GoogleAlert.toAlert]) and events from an earthquake feed such
+ * as ShakePing or SeismicPortal are all turned into this, so that the same quake reported by two
+ * sources becomes one warning, revised by whichever source is faster.
+ *
+ * No Android types in here, so that a desktop EarthPing could share it.
+ */
+data class Alert(
+    val source: Source,
+    /** Unique across sources: Google's own id, or the feed's event id prefixed with the server. */
+    val id: String,
+    val kind: Kind,
+    /** A test sent by the source itself (Google's test mode): recorded, never shown. */
+    val isSourceTest: Boolean = false,
+    val quake: Quake?,
+    val issuedMs: Long? = null,
+    val updatedMs: Long? = null,
+    /** Crisis alerts: when the alert ends. */
+    val expiresMs: Long? = null,
+    /** The source's own revision number, where it has one (feeds); higher is newer. */
+    val revision: Int? = null,
+    /**
+     * How well constrained the source says the estimate is: 1 a first guess, 2 usable, 3 well
+     * constrained. Null when the source doesn't say (Google, SeismicPortal).
+     */
+    val confidence: Int? = null,
+    /** The spread of the source's magnitude estimates, where it sends one. */
+    val magnitudeMin: Double? = null,
+    val magnitudeMax: Double? = null,
+    /** Intensity areas drawn by the source (Google's contours); intensity is otherwise estimated. */
+    val contours: List<Contour> = emptyList(),
+    /** A place name from the source: a feed's region, or a legacy Google alert's place. */
+    val regionName: String? = null,
+    /** What Google sent, for what only Google gives: S2 cells, alert areas and texts. */
+    val google: GoogleAlert? = null,
+) {
+    enum class Kind { EARTHQUAKE, PUBLIC_ALERT, SOS_ALERT, OTHER }
+
+    val isEarthquake get() = kind == Kind.EARTHQUAKE || quake != null
+
+    /** Google's headline, area text and issuer (other sources have none). */
+    val title get() = google?.title
+    val areaText get() = google?.areaText
+    val sender get() = google?.sender
+    val sourceName get() = google?.sourceName ?: source.name
+
+    /** Every vertex of every area, for "where is this" calculations. */
+    fun allRings(): List<List<LatLng>> =
+        contours.flatMap { c -> c.rings + c.circles.map { Geo.circle(it.center, it.radiusM / 1000.0, 36) } } +
+            google?.areaPolygons.orEmpty()
+
+    /** The area as rings, for drawing: polygons and contours, or else the outlines of Google's S2 cells. */
+    fun areaRings(): List<List<LatLng>> = allRings().ifEmpty { google?.cellRings().orEmpty() }
+
+    fun center(): LatLng? = quake?.epicenter ?: google?.center()
+}
+
+/** Where an alert came from. Feeds are told apart by [name] (their server's address). */
+data class Source(val type: Type, val name: String) {
+    enum class Type { GOOGLE, FEED, TEST }
+
+    companion object {
+        val GOOGLE = Source(Type.GOOGLE, "Google")
+        val TEST = Source(Type.TEST, "EarthPing test")
+    }
+}
+
+data class Circle(val center: LatLng, val radiusM: Double)
+
+/** level: 1 = MMI 5+ ("take action"), 2 = MMI 4, 3 = MMI 3 ("be aware"). */
+data class Contour(val level: Int, val rings: List<List<LatLng>>, val circles: List<Circle>) {
+    val mmi: Int get() = when (level) { 1 -> 5; 2 -> 4; 3 -> 3; else -> 3 }
+}
+
+data class Quake(
+    val magnitude: Double?,
+    val epicenter: LatLng?,
+    val depthKm: Double?,
+    val originMs: Long?,
+    /** Google only: the S-wave speed it used. */
+    val waveSpeedMps: Int?,
+    val shakingDurationS: Int?,
+    val showMagnitude: Boolean?,
+)

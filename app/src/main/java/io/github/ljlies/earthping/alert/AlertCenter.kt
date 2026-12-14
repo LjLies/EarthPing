@@ -29,7 +29,7 @@ import kotlin.random.Random
 
 /** An earthquake alert for the user's own location, as shown on screen and spoken. */
 class LocalQuake(
-    @Volatile var alert: GoogleAlert,
+    @Volatile var alert: Alert,
     val user: LatLng,
     val isTest: Boolean,
     val receivedAtMs: Long,
@@ -41,7 +41,7 @@ class LocalQuake(
     var sound = 0
     /** Playing the full-volume siren because the expected shaking is strong. */
     @Volatile var siren = false
-    /** Incremented on every revision received from Google (the UI redraws on change). */
+    /** Incremented on every revision received (the UI redraws on change). */
     @Volatile var revision = 0
     @Volatile var updatedAtMs = 0L
     /** The "earthquake nearby" chime was handled (it sounds once per quake). */
@@ -213,7 +213,7 @@ object AlertCenter {
                 msg.rawData != null -> AlertDecoder.decodeBatch(msg.rawData)
                 msg.appString("ea.msg") != null -> listOfNotNull(AlertDecoder.decodeLegacy(msg.appString("ea.msg")!!))
                 else -> emptyList()
-            }
+            }.map { it.toAlert() }
             EventLog.log("Push message from ${msg.from ?: "?"} (${msg.category ?: "?"}, pid=${msg.persistentId}): ${alerts.size} alert(s)")
             if (alerts.isEmpty()) return
             val digest = MessageDigest.getInstance("SHA-256").digest(msg.rawData ?: msg.appString("ea.msg")!!.toByteArray())
@@ -232,11 +232,12 @@ object AlertCenter {
     }
 
     /** Which subscription (own cell or a watched place) an alert was delivered for. */
-    fun match(a: GoogleAlert, from: String?, subs: List<Subscription>): Subscription? {
+    fun match(a: Alert, from: String?, subs: List<Subscription>): Subscription? {
         if (subs.isEmpty()) return null
         from?.let { f -> subs.firstOrNull { f.contains(it.topic) }?.let { return it } }
         val ordered = subs.sortedByDescending { it.primary }
-        ordered.firstOrNull { s -> a.cells.any { S2.related(it, s.token) } }?.let { return it }
+        val cells = a.google?.cells.orEmpty()
+        ordered.firstOrNull { s -> cells.any { S2.related(it, s.token) } }?.let { return it }
         val rings = a.allRings()
         ordered.firstOrNull { s -> rings.any { Geo.inside(s.place.latLng, it) } }?.let { return it }
         val center = a.center() ?: return ordered.first()
@@ -246,25 +247,27 @@ object AlertCenter {
         }
     }
 
-    private fun handle(a: GoogleAlert, from: String?, subs: List<Subscription>, receivedAt: Long) {
+    private fun handle(a: Alert, from: String?, subs: List<Subscription>, receivedAt: Long) {
         val sub = match(a, from, subs)
-        val label = a.quake?.let { "M${it.magnitude} at ${it.epicenter}" } ?: (a.title ?: a.legacyRegionName ?: a.type.name)
-        EventLog.log("Alert ${a.id} [${a.type}/${a.mode}] $label -> ${sub?.let { if (it.primary) "my location" else it.place.name } ?: "unknown"}")
-        if (!a.isEarthquake) {
+        val g = a.google
+        val label = a.quake?.let { "M${it.magnitude} at ${it.epicenter}" } ?: (a.title ?: a.regionName ?: a.kind.name)
+        val how = if (g != null) "${g.type}/${g.mode}" else "${a.kind}/${a.sourceName}"
+        EventLog.log("Alert ${a.id} [$how] $label -> ${sub?.let { if (it.primary) "my location" else it.place.name } ?: "unknown"}")
+        if (!a.isEarthquake && g != null) {
             // What else came with it: these alerts are rare enough that each one is worth a look.
             val area = listOfNotNull(
-                a.areaPolygons.takeIf { it.isNotEmpty() }?.let { p -> "${p.size} polygon(s), ${p.sumOf { it.size }} points" },
-                a.cells.takeIf { it.isNotEmpty() }?.let { "${it.size} cell(s)" },
+                g.areaPolygons.takeIf { it.isNotEmpty() }?.let { p -> "${p.size} polygon(s), ${p.sumOf { it.size }} points" },
+                g.cells.takeIf { it.isNotEmpty() }?.let { "${it.size} cell(s)" },
             ).joinToString(", ").ifEmpty { "no area" }
             val details = listOfNotNull(
                 area,
                 a.center()?.let { String.format(Locale.US, "centre %.3f, %.3f", it.lat, it.lon) },
                 a.expiresMs?.let { "until " + java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US).format(java.util.Date(it)) },
-                a.eventCode?.let { "event $it" }, a.sourceName?.let { "source $it" }, a.query,
+                g.eventCode?.let { "event $it" }, g.sourceName?.let { "source $it" }, g.query,
             )
             EventLog.log("  ${details.joinToString(" · ")}")
         }
-        if (a.mode == GoogleAlert.Mode.TEST) {
+        if (a.isSourceTest) {
             AlertHistory.add(app, a, sub, note = "Google test alert (not shown)")
             return
         }
@@ -281,17 +284,22 @@ object AlertCenter {
 
     // ------------------------------------------------------------------ local earthquakes
 
-    private fun sameQuake(q: LocalQuake, a: GoogleAlert): Boolean {
+    /**
+     * Whether [a] is about the same quake as the warning [q]: the same alert, or one within
+     * 150 km and 90 s of it. The second test is what merges the same quake from two sources
+     * (Google and an earthquake feed) into one warning.
+     */
+    private fun sameQuake(q: LocalQuake, a: Alert): Boolean {
         if (q.alert.id == a.id) return true
         // Tests only ever revise themselves, and real alerts never merge into a test.
-        if (q.isTest || a.id.startsWith("test-")) return false
+        if (q.isTest || a.source == Source.TEST) return false
         val e1 = q.epicenter; val e2 = a.quake?.epicenter
         val o1 = q.originMs; val o2 = a.quake?.originMs
         return e1 != null && e2 != null && o1 != null && o2 != null &&
             Geo.distanceKm(e1, e2) < 150 && kotlin.math.abs(o1 - o2) < 90_000
     }
 
-    private fun localQuake(a: GoogleAlert, user: LatLng, isTest: Boolean, receivedAt: Long) {
+    private fun localQuake(a: Alert, user: LatLng, isTest: Boolean, receivedAt: Long) {
         val current = active
         if (current != null && sameQuake(current, a) && System.currentTimeMillis() - current.receivedAtMs < 10 * 60_000) {
             revise(current, a)
@@ -314,7 +322,7 @@ object AlertCenter {
      * each revision on the same connection. Update everything shown, say what changed, and
      * escalate if the quake got worse.
      */
-    private fun revise(q: LocalQuake, a: GoogleAlert) {
+    private fun revise(q: LocalQuake, a: Alert) {
         val oldMag = q.magnitude
         val oldDist = q.distanceKm
         val oldMmi = q.effectiveMmi
@@ -652,7 +660,7 @@ object AlertCenter {
 
     // ------------------------------------------------------------------ watched places & crisis alerts
 
-    private fun watchedQuake(a: GoogleAlert, sub: Subscription?) {
+    private fun watchedQuake(a: Alert, sub: Subscription?) {
         val q = a.quake
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
@@ -668,7 +676,8 @@ object AlertCenter {
         notifyOther(a.id, Notifications.CH_WATCHED, title, text)
     }
 
-    private fun crisis(a: GoogleAlert, sub: Subscription?) {
+    /** Public and SOS alerts: only Google sends them. */
+    private fun crisis(a: Alert, sub: Subscription?) {
         val fingerprint = "${a.title}|${a.areaText}|${a.expiresMs}"
         val previous = crisisSeen.put(a.id, fingerprint)
         if (previous == fingerprint) return // periodic re-issue
@@ -682,7 +691,7 @@ object AlertCenter {
                 android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_MONTH))
         }
         // SOS alerts name no issuer, and their source is an internal name ("SOS_ALERT"): say what they are.
-        val issuer = a.sender ?: if (a.type == GoogleAlert.Type.SOS_ALERT) str(R.string.kind_sos_alert) else a.sourceName
+        val issuer = a.sender ?: if (a.kind == Alert.Kind.SOS_ALERT) str(R.string.kind_sos_alert) else a.google?.sourceName
         val text = listOfNotNull(listOfNotNull(a.areaText, issuer).joinToString(" · ").ifEmpty { null }, until).joinToString("\n")
         notifyOther(a.id, if (local) Notifications.CH_CRISIS else Notifications.CH_WATCHED_PUBLIC, title, text, silent = previous != null)
     }
@@ -710,10 +719,10 @@ object AlertCenter {
     // ------------------------------------------------------------------ test mode
 
     /** Tests: a real (recorded) alert delivered for the first watched place. */
-    internal fun deliverForWatchedTest(a: GoogleAlert) = watchedQuake(a, Places.subscriptions(app).first { !it.primary })
+    internal fun deliverForWatchedTest(a: Alert) = watchedQuake(a, Places.subscriptions(app).first { !it.primary })
 
     /** Store screenshots: a real (recorded) alert delivered as if it had just arrived. */
-    internal fun deliverForScreenshot(a: GoogleAlert, user: LatLng) = localQuake(a, user, isTest = false, System.currentTimeMillis())
+    internal fun deliverForScreenshot(a: Alert, user: LatLng) = localQuake(a, user, isTest = false, System.currentTimeMillis())
 
     /** Synthesizes an alert near the user whose S-wave arrives [Prefs.testLeadS] seconds from now. */
     fun fireTest() {
@@ -731,11 +740,9 @@ object AlertCenter {
                 Geo.radiusForMmi(mag, depth, mmi)?.takeIf { it > 1 }?.let { Contour(level, listOf(Geo.circle(epicenter, it)), emptyList()) }
             }
             val origin = now - (latencyS * 1000).toLong() + prefs.clockOffsetMs
-            val alert = GoogleAlert(
-                id = "test-$now", issuedMs = now, updatedMs = now, expiresMs = null,
-                mode = GoogleAlert.Mode.LIVE, type = GoogleAlert.Type.EARTHQUAKE,
-                cells = emptyList(), contours = contours, areaPolygons = emptyList(),
-                title = null, areaText = null, sender = null, sourceName = "EarthPing test", eventCode = null,
+            val alert = Alert(
+                source = Source.TEST, id = "test-$now", kind = Alert.Kind.EARTHQUAKE,
+                issuedMs = now, updatedMs = now, contours = contours,
                 quake = Quake(mag, epicenter, depth, origin, null, null, true),
             )
             EventLog.log("Firing test alert: M$mag, ${Math.round(epi)} km away, S-wave in $lead s")
