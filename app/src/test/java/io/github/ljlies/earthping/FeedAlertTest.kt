@@ -137,8 +137,19 @@ class FeedAlertTest {
         val again = (FeedParser.parse(text.replace("t1", "t2").replace(Instant.ofEpochMilli(0).toString(), ""), src) as FeedMessage.Event).alert
         AlertCenter.onFeedEvent(again)
         assertTrue(AlertCenter.active === q)
-        assertEquals(1, q.revision)
-        // A real event at the same place never merges into a test
+        assertEquals("the first event leads", a.id, q.alert.id)
+        // The duplicate's revisions don't alternate with the leader's
+        AlertCenter.onFeedEvent(again.copy(revision = 2, quake = again.quake!!.copy(magnitude = 6.3)))
+        assertEquals(5.5, q.magnitude!!, 1e-9)
+        // When the leader is withdrawn, the duplicate carries on the warning instead
+        AlertCenter.onFeedCancel(a.id, "retracted", null, src)
+        assertFalse(q.withdrawn)
+        assertEquals(again.id, q.alert.id)
+        assertEquals(6.3, q.magnitude!!, 1e-9)
+        // and only its own withdrawal ends it
+        AlertCenter.onFeedCancel(again.id, "retracted", null, src)
+        assertTrue(q.withdrawn)
+        // A real event at the same place is a new warning, never merged into a test
         AlertCenter.onFeedEvent(event(1, 5.5, 3, epi, id = "real"))
         assertTrue(AlertCenter.active !== q)
         AlertCenter.silence()

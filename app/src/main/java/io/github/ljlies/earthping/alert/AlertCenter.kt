@@ -56,6 +56,14 @@ class LocalQuake(
     val otherIds: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
     /** The source withdrew the warning (a feed's cancel): silent, and shown as withdrawn. */
     @Volatile var withdrawn = false
+    /**
+     * The latest of each feed event merged into this warning. A feed may detect one quake twice
+     * (ShakePing's duplicate detections): the first event leads, and the others are kept here
+     * to take over if it is withdrawn, instead of each revising the warning in turn.
+     */
+    val feedEvents: MutableMap<String, Alert> = java.util.concurrent.ConcurrentHashMap()
+    /** The leading feed event was merged away by its server: the next one to arrive leads. */
+    @Volatile var leaderGone = false
 
     val quake get() = alert.quake
     val epicenter get() = quake?.epicenter ?: alert.center()
@@ -764,6 +772,12 @@ object AlertCenter {
         if (current != null && !current.withdrawn && sameQuake(current, a) && System.currentTimeMillis() - current.receivedAtMs < 10 * 60_000) {
             current.otherIds += a.id
             if (current.alert.source == Source.GOOGLE) return
+            current.feedEvents[a.id] = a
+            if (a.id != current.alert.id && !current.leaderGone) {
+                // A duplicate of the quake being warned about: kept aside, not alternated with the leader.
+                return
+            }
+            current.leaderGone = false
             revise(current, a)
             return
         }
@@ -775,6 +789,7 @@ object AlertCenter {
             if (sArrival > now - 60_000) {
                 EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(mmiAt(user))} here")
                 localQuake(a, user, isTest = a.isTestEvent, System.currentTimeMillis())
+                active?.takeIf { it.alert.id == a.id }?.feedEvents?.put(a.id, a)
                 return
             }
         }
@@ -803,9 +818,20 @@ object AlertCenter {
         EventLog.log("Feed: $id cancelled ($reason${into?.let { " into $it" } ?: ""})")
         val q = active
         if (q != null && (q.alert.id == id || id in q.otherIds)) {
-            if (reason == "merged" && into != null) { q.otherIds += into; return }
-            // Only the source that leads the warning can withdraw it (not when Google confirmed it).
-            if (q.alert.id == id && !q.withdrawn) withdraw(q, source)
+            q.feedEvents.remove(id)
+            if (into != null) q.otherIds += into
+            // Only the event that leads the warning matters (and never when Google confirmed it).
+            if (q.alert.id != id || q.withdrawn) return
+            // Another detection of the same quake is still going: it carries on the warning.
+            val next = (into?.let { q.feedEvents[it] }) ?: q.feedEvents.values.maxByOrNull { it.updatedMs ?: 0L }
+            when {
+                next != null -> {
+                    EventLog.log("Warning ${q.eventId} carries on as ${next.id}")
+                    revise(q, next)
+                }
+                reason == "merged" -> q.leaderGone = true
+                else -> withdraw(q, source)
+            }
             return
         }
         if (feedNotified.remove(id)) {
