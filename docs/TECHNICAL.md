@@ -54,8 +54,12 @@ and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md
 - **Fewer updates.** `FeedTracker` drops messages older than one already seen and passes a
   revision on only when something visible changed, or every 5 s, since ShakePing may revise a
   young event several times a second.
-- **Connection.** `FeedClient` (OkHttp) runs in the listener service, pings every 30 s and
-  reconnects with a growing delay (5 s to 5 min), and at once when the network changes. The
+- **Connection.** `FeedClient` (Java-WebSocket) runs in the listener service and reconnects
+  with a growing delay (5 s to 5 min), and at once when the network changes. It answers the
+  server's pings, and sends its own with Google's heartbeat alarms, at the interval learned for
+  the current network (see "Staying alive"); no answer within 30 s means the network dropped
+  the connection, and it reconnects. The watchdog job pings it too, in case Google's
+  connection is down. The
   parser, tracker and client use no Android classes, for a future desktop version.
 - **Push.** If the server's `hello` lists `push`, it also gives its VAPID key. With push on,
   EarthPing asks the UnifiedPush distributor for an endpoint bound to that key (the connector

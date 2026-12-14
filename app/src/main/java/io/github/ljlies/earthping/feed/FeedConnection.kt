@@ -60,6 +60,21 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     @Synchronized
     fun onNetworkChanged() { client?.reconnect() }
 
+    /**
+     * Called with Google's heartbeat alarms (and the watchdog job), so the feed is pinged at the
+     * interval EarthPing has learned for this network, also in Doze. Mobile networks and home
+     * routers forget a silent connection after a while without telling either end; a ping that
+     * gets no answer shows it, and the client reconnects.
+     */
+    @Synchronized
+    fun heartbeat() {
+        val c = client ?: return
+        // Keep the processor up until the answer comes, as for Google's heartbeat.
+        ctx.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "earthping:feed-heartbeat")
+            .acquire(HEARTBEAT_ACK_TIMEOUT_MS + 5_000)
+        c.heartbeat(HEARTBEAT_ACK_TIMEOUT_MS)
+    }
+
     /** The user's location or watched places changed: tell the server, if push uses them. */
     @Synchronized
     fun onFiltersChanged() {
@@ -80,7 +95,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         val u = url ?: return
         EventLog.log("Feed: opening ($why)")
         lastActivity = SystemClock.elapsedRealtime()
-        client = FeedClient(u, this) { EventLog.log(it) }.also { it.start() }
+        client = FeedClient(u, this, clock = SystemClock::elapsedRealtime) { EventLog.log(it) }.also { it.start() }
     }
 
     @Synchronized
@@ -174,6 +189,8 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
     companion object {
         private const val IDLE_CHECK_MS = 60_000L
+        /** As for Google's heartbeat: a cellular radio may take seconds to wake. */
+        private const val HEARTBEAT_ACK_TIMEOUT_MS = 30_000L
         /** Close the socket after this long without events, when push is ready. */
         private const val IDLE_MS = 3 * 60_000L
         /** Reconnect to renew a push registration this long before it expires. */
