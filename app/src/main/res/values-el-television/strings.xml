@@ -6,4 +6,12 @@
     <string name="long_press_hint">Για να επιλέξετε σημείο στον χάρτη, επιλέξτε τον χάρτη και πατήστε OK, μετακινήστε τον με τα βέλη και πατήστε ξανά OK.</string>
     <string name="no_geocoder">Δεν υπάρχει υπηρεσία αναζήτησης τοποθεσιών σε αυτή τη συσκευή. Εισαγάγετε συντεταγμένες ή επιλέξτε ένα σημείο στον χάρτη.</string>
     <string name="location_hint">Αναζητήστε τοποθεσία, πληκτρολογήστε συντεταγμένες ή επιλέξτε ένα σημείο στον χάρτη.</string>
+    <!-- The siren plays at the TV's own volume there (AlarmPlayer) -->
+    <string-array name="sound_entries">
+        <item>Πλήρης ένταση (δυναμώνει την τηλεόραση)</item>
+        <item>Τρέχουσα ένταση της τηλεόρασης</item>
+        <item>Απαλά μπιπ</item>
+        <item>Χωρίς ήχο (μόνο ομιλία)</item>
+    </string-array>
+    <string name="test_tone_desc">%1$s · %2$s. Η προεπισκόπηση παίζει για λίγα δευτερόλεπτα στην τρέχουσα ένταση της τηλεόρασης.</string>
 </resources>

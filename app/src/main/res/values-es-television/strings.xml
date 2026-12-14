@@ -6,4 +6,12 @@
     <string name="long_press_hint">Para elegir un punto en el mapa, selecciona el mapa y pulsa OK, muévelo con las flechas y vuelve a pulsar OK.</string>
     <string name="no_geocoder">Este dispositivo no tiene un servicio de búsqueda de lugares. Escribe coordenadas o elige un punto en el mapa.</string>
     <string name="location_hint">Busca un lugar, escribe coordenadas o elige un punto en el mapa.</string>
+    <!-- The siren plays at the TV's own volume there (AlarmPlayer) -->
+    <string-array name="sound_entries">
+        <item>Volumen máximo (sube el volumen del televisor)</item>
+        <item>Volumen actual del televisor</item>
+        <item>Pitidos suaves</item>
+        <item>Sin sonido (solo voz)</item>
+    </string-array>
+    <string name="test_tone_desc">%1$s · %2$s. La muestra suena unos segundos con el volumen actual del televisor.</string>
 </resources>

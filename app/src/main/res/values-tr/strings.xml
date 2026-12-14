@@ -355,4 +355,6 @@
     <string name="perm_overlay_why_tv">Televizyonda uyarının izlediğiniz şeyin üzerinde görünmesini sağlayan budur.</string>
     <string name="perm_overlay_tv_steps">Bu televizyonda bu izin için bir ayarlar sayfası yok. İzin bir bilgisayardan adb ile verilebilir:\n\n%1$s\n\nİzin olmadan uyarı ekranda görünmeyebilir, ancak alarm ve sesli geri sayım yine de çalar.</string>
     <string name="set_location">Konumu ayarla</string>
+    <string name="perm_battery_why_tv">EarthPing\'i Android\'in arka planda çalışan uygulamalara koyduğu sınırlardan muaf tutar; böylece siz başka uygulamaları kullanırken dinlemeye devam eder.</string>
+    <string name="perm_battery_tv_steps">Televizyonlarda bunun için bir ayarlar sayfası yok. İzin bir bilgisayardan adb ile verilebilir:\n\n%1$s</string>
 </resources>

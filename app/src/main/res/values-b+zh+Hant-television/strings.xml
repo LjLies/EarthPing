@@ -6,4 +6,12 @@
     <string name="long_press_hint">要在地圖上選點，請選取地圖並按 OK，用方向鍵移動地圖，再按一次 OK。</string>
     <string name="no_geocoder">這部裝置沒有地點搜尋服務。請輸入座標或在地圖上選一個點。</string>
     <string name="location_hint">搜尋地點、輸入座標或在地圖上選一個點。</string>
+    <!-- The siren plays at the TV's own volume there (AlarmPlayer) -->
+    <string-array name="sound_entries">
+        <item>最大音量（調高電視音量）</item>
+        <item>目前的電視音量</item>
+        <item>輕柔嗶聲</item>
+        <item>無聲（僅語音）</item>
+    </string-array>
+    <string name="test_tone_desc">%1$s · %2$s。試聽會以目前的電視音量播放幾秒。</string>
 </resources>

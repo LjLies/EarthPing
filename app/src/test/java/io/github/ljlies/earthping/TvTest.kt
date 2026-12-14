@@ -75,6 +75,8 @@ class TvTest {
         assertTrue(Perms.items.first { it.key == "battery" }.applies(app))
         assertTrue(Perms.items.first { it.key == "location" }.isRequired(app))
         assertTrue(app.getString(R.string.long_press_hint).startsWith("Long-press"))
+        assertEquals(android.media.AudioAttributes.USAGE_ALARM, io.github.ljlies.earthping.alert.AlarmPlayer.usageFor(app))
+        assertEquals("Current alarm volume", app.resources.getStringArray(R.array.sound_entries)[1])
         fireTest()
         val a = Robolectric.buildActivity(AlertActivity::class.java).setup().get()
         // The phone layout: a 64dp header
@@ -85,8 +87,16 @@ class TvTest {
     fun tvPermissions() {
         beTv()
         assertTrue(Tv.isTv(app))
-        // No settings page for battery optimisation here (nothing resolves in this test): not listed.
-        assertFalse(Perms.items.first { it.key == "battery" }.applies(app))
+        // Battery: listed, only recommended, granted with adb (TVs show no dialog for it).
+        val battery = Perms.items.first { it.key == "battery" }
+        assertTrue(battery.applies(app))
+        assertFalse(battery.isRequired(app))
+        assertEquals(R.string.perm_battery_why_tv, battery.whyText(app))
+        // No settings page for exact alarms here (nothing resolves in this test): not listed.
+        assertFalse(Perms.items.first { it.key == "exact_alarms" }.applies(app))
+        // The siren and speech play as media, at the TV's volume.
+        assertEquals(android.media.AudioAttributes.USAGE_MEDIA, io.github.ljlies.earthping.alert.AlarmPlayer.usageFor(app))
+        assertTrue(app.resources.getStringArray(R.array.sound_entries)[1].contains("TV"))
         // Location can be set by hand on a TV.
         assertFalse(Perms.items.first { it.key == "location" }.isRequired(app))
         // The overlay permission stays listed, with the TV explanation.

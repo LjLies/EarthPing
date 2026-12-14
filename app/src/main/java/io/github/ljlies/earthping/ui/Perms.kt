@@ -51,6 +51,15 @@ object Perms {
         }
     }
 
+    /** TV: a permission without a settings page, granted from a computer with [command]. */
+    private fun adbSteps(a: Activity, title: Int, steps: Int, command: String) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
+            .setTitle(title)
+            .setMessage(a.getString(steps, command))
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
     private fun pkg(c: Context) = Uri.parse("package:${c.packageName}")
     @SuppressLint("BatteryLife")
     private fun batteryIntent(c: Context) = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg(c))
@@ -89,11 +98,15 @@ object Perms {
                     }
                 }
             }),
-        // A TV runs on mains power, where deep sleep doesn't apply: only recommended there.
+        // A TV runs on mains power, where deep sleep doesn't apply: only recommended there. TVs
+        // don't show Android's dialog for it (even where the page seems to exist): adb steps.
         PermItem("battery", R.string.perm_battery, R.string.perm_battery_why, required = true, requiredOnTv = false,
-            applies = { c -> onTvOnlyIf(c) { batteryIntent(c) } },
+            whyTv = R.string.perm_battery_why_tv,
             granted = { c -> c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) },
-            request = { a -> open(a, batteryIntent(a)) }),
+            request = { a ->
+                if (Tv.isTv(a)) adbSteps(a, R.string.perm_battery, R.string.perm_battery_tv_steps, "adb shell dumpsys deviceidle whitelist +${a.packageName}")
+                else open(a, batteryIntent(a))
+            }),
         PermItem("background_data", R.string.perm_data, R.string.perm_data_why, required = true,
             applies = { c -> onTvOnlyIf(c) { dataIntent(c) } },
             granted = { c -> c.getSystemService(ConnectivityManager::class.java).restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED },
@@ -127,11 +140,7 @@ object Perms {
             granted = { c -> Settings.canDrawOverlays(c) },
             request = { a ->
                 if (Tv.isTv(a) && !Tv.canOpen(a, overlayIntent(a))) {
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
-                        .setTitle(R.string.perm_overlay)
-                        .setMessage(a.getString(R.string.perm_overlay_tv_steps, "adb shell appops set ${a.packageName} SYSTEM_ALERT_WINDOW allow"))
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                    adbSteps(a, R.string.perm_overlay, R.string.perm_overlay_tv_steps, "adb shell appops set ${a.packageName} SYSTEM_ALERT_WINDOW allow")
                 } else open(a, overlayIntent(a))
             }),
         PermItem("exact_alarms", R.string.perm_alarms, R.string.perm_alarms_why, required = false,

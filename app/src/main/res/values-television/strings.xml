@@ -6,4 +6,12 @@
     <string name="long_press_hint">To pick a spot on the map, select the map and press OK, move it with the arrows, then press OK again.</string>
     <string name="no_geocoder">No place search service is available on this device. Enter coordinates or pick a spot on the map.</string>
     <string name="location_hint">Search for a place, type coordinates, or pick a spot on the map.</string>
+    <!-- The siren plays at the TV's own volume there (AlarmPlayer) -->
+    <string-array name="sound_entries">
+        <item>Full volume (raises the TV volume)</item>
+        <item>Current TV volume</item>
+        <item>Soft beeps</item>
+        <item>No sound (speech only)</item>
+    </string-array>
+    <string name="test_tone_desc">%1$s · %2$s. The preview plays for a few seconds at the TV\'s current volume.</string>
 </resources>

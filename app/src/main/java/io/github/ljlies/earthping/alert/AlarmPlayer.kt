@@ -10,15 +10,23 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import io.github.ljlies.earthping.EventLog
 import io.github.ljlies.earthping.Prefs
+import io.github.ljlies.earthping.ui.Tv
 import kotlin.math.PI
 import kotlin.math.sin
 
 /**
  * Plays a synthesized siren (or soft beeps) on the ALARM stream, optionally at full volume.
  * When allowed, it temporarily lifts Do Not Disturb and restores volume / DND afterwards.
+ *
+ * On a TV it plays as media instead, at the TV's own volume (the one the remote sets): TVs
+ * may give alarms no volume of their own, or send them to a speaker that isn't in use. It also
+ * takes the audio focus there, so the programme being watched pauses or quietens.
  */
 class AlarmPlayer(private val ctx: Context) {
     private val am = ctx.getSystemService(AudioManager::class.java)
+    private val tv = Tv.isTv(ctx)
+    private val stream = streamFor(ctx)
+    private var focus: android.media.AudioFocusRequest? = null
     private val nm = ctx.getSystemService(NotificationManager::class.java)
     private val vibrator = ctx.getSystemService(Vibrator::class.java)
     private var track: AudioTrack? = null
@@ -100,7 +108,7 @@ class AlarmPlayer(private val ctx: Context) {
 
     fun warmUp() { pcm.size; beeps.size; chime.size; updateChime.size }
 
-    private fun attrs() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+    private fun attrs() = AudioAttributes.Builder().setUsage(usageFor(ctx))
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
 
     /** Short tracks being played; referenced so they are not collected before they finish. */
@@ -162,9 +170,9 @@ class AlarmPlayer(private val ctx: Context) {
             Prefs.SOUND_BEEPS -> beeps
             else -> null
         }
+        if (tv) takeFocus()
         if (data != null) try {
-            val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+            val attrs = attrs()
             val t = AudioTrack.Builder()
                 .setAudioAttributes(attrs)
                 .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -205,7 +213,22 @@ class AlarmPlayer(private val ctx: Context) {
         }
         track = null
         try { vibrator?.cancel() } catch (_: Exception) {}
+        focus?.let { try { am.abandonAudioFocusRequest(it) } catch (_: Exception) {} }
+        focus = null
         restoreSilence()
+    }
+
+    /** TV: pause or quieten the programme being watched while the alarm and speech play. */
+    private fun takeFocus() {
+        if (focus != null) return
+        try {
+            val r = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attrs()).build()
+            am.requestAudioFocus(r)
+            focus = r
+        } catch (e: Exception) {
+            EventLog.log("Audio focus failed: $e")
+        }
     }
 
     val isPlaying: Boolean @Synchronized get() = started
@@ -213,8 +236,9 @@ class AlarmPlayer(private val ctx: Context) {
     private fun liftSilence(raiseVolume: Boolean) {
         try {
             if (raiseVolume && savedVolume == null) {
-                savedVolume = am.getStreamVolume(AudioManager.STREAM_ALARM)
-                am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
+                if (am.isVolumeFixed) EventLog.log("The volume is fixed on this device (set on the TV or amplifier): cannot raise it")
+                savedVolume = am.getStreamVolume(stream)
+                am.setStreamVolume(stream, am.getStreamMaxVolume(stream), 0)
             }
         } catch (e: Exception) {
             EventLog.log("Cannot raise alarm volume: $e")
@@ -240,6 +264,10 @@ class AlarmPlayer(private val ctx: Context) {
     }
 
     companion object {
+        /** What the siren and speech play as: alarms, or media on a TV (see the class comment). */
+        fun usageFor(ctx: Context) = if (Tv.isTv(ctx)) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_ALARM
+        fun streamFor(ctx: Context) = if (Tv.isTv(ctx)) AudioManager.STREAM_MUSIC else AudioManager.STREAM_ALARM
+
         /**
          * Whether Do Not Disturb, as it is now, silences alarm sounds (the siren and speech play
          * as alarms). Usually it doesn't: "Alarms only" and most priority setups let them through.
@@ -260,7 +288,7 @@ class AlarmPlayer(private val ctx: Context) {
     }
 
     private fun restoreSilence() {
-        savedVolume?.let { try { am.setStreamVolume(AudioManager.STREAM_ALARM, it, 0) } catch (_: Exception) {} }
+        savedVolume?.let { try { am.setStreamVolume(stream, it, 0) } catch (_: Exception) {} }
         savedVolume = null
         savedFilter?.let { try { nm.setInterruptionFilter(it) } catch (_: Exception) {} }
         savedFilter = null

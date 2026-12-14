@@ -359,4 +359,6 @@
     <string name="perm_overlay_why_tv">En un televisor, es lo que permite que el aviso aparezca sobre lo que estás viendo.</string>
     <string name="perm_overlay_tv_steps">Este televisor no tiene una página de ajustes para este permiso. Se puede conceder desde un ordenador, con adb:\n\n%1$s\n\nSin él, puede que el aviso no aparezca en pantalla, pero la alarma y la cuenta atrás hablada suenan igualmente.</string>
     <string name="set_location">Fijar ubicación</string>
+    <string name="perm_battery_why_tv">Exime a EarthPing de los límites de Android para las aplicaciones en segundo plano, para que siga escuchando mientras usas otras aplicaciones.</string>
+    <string name="perm_battery_tv_steps">Los televisores no tienen una página de ajustes para esto. Se puede conceder desde un ordenador, con adb:\n\n%1$s</string>
 </resources>

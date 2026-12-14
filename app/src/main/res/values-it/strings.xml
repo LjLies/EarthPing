@@ -371,4 +371,6 @@
     <string name="perm_overlay_why_tv">Su un televisore è ciò che permette all\'avviso di comparire sopra quello che stai guardando.</string>
     <string name="perm_overlay_tv_steps">Questo televisore non ha una pagina delle impostazioni per questo permesso. Si può concedere da un computer, con adb:\n\n%1$s\n\nSenza, l\'avviso potrebbe non comparire sullo schermo, ma l\'allarme e il conto alla rovescia parlato suonano comunque.</string>
     <string name="set_location">Imposta posizione</string>
+    <string name="perm_battery_why_tv">Esenta EarthPing dai limiti di Android sulle app che lavorano in background, così continua ad ascoltare mentre usi altre app.</string>
+    <string name="perm_battery_tv_steps">I televisori non hanno una pagina delle impostazioni per questo. Si può concedere da un computer, con adb:\n\n%1$s</string>
 </resources>
