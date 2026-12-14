@@ -146,6 +146,9 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
                 // A server that offers push tells us its key; one that doesn't gets no registration.
                 pushOffered = "push" in message.features && message.vapid != null
                 if (pushOffered) PushSetup.onServerKey(ctx, client.url, message.vapid!!)
+                // Register on every new connection, even if nothing changed: that is how the
+                // server knows the phone is connected and stops pushing it revisions.
+                lastRegister = null
                 sendRegister(client)
             }
             is FeedMessage.Registered -> if (message.error == null) {
