@@ -14,6 +14,7 @@ class App : Application() {
         if (moved.isNotEmpty()) EventLog.log("Moved to device storage, for alerts before the first unlock: ${moved.joinToString()}")
         installCrashHandler()
         AppVisibility.register(this)
+        io.github.ljlies.earthping.ui.Tv.register(this)
         val prefs = Prefs(this)
         prefs.migrate()
         if (Storage.unlocked(this)) Storage.removeOldMapCache(this)

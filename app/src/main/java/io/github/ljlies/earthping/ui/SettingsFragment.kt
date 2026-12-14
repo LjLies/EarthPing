@@ -105,11 +105,16 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
             else getString(R.string.permissions_missing_count, missing.size)
     }
 
-    /** Android 13+: the system's per-app language page. Older versions: an in-app choice. */
+    /**
+     * Android 13+: the system's per-app language page. Older versions, and devices without that
+     * page (Android TV): an in-app choice.
+     */
     private fun chooseAppLanguage() {
         if (Build.VERSION.SDK_INT >= 33) {
-            open(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${requireContext().packageName}")))
-            return
+            try {
+                startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${requireContext().packageName}")))
+                return
+            } catch (_: android.content.ActivityNotFoundException) {}
         }
         val tags = arrayOf("", "en", "it", "es", "tr", "el", "id", "zh-TW")
         val labels = arrayOf(getString(R.string.language_system), "English", "Italiano", "Español", "Türkçe", "Ελληνικά", "Bahasa Indonesia", "繁體中文")

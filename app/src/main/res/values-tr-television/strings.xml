@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV: the map is used with the remote, not with long presses (see MapRemote) -->
+<resources>
+    <string name="slot_empty_hint">Boş: otomatik bir yem kullanılır. Arayın, koordinat yazın veya haritada bir nokta seçin.</string>
+    <string name="slot_set_hint">Taşımak için haritada bir nokta seçin.</string>
+    <string name="long_press_hint">Haritada bir nokta seçmek için haritayı seçip OK tuşuna basın, oklarla kaydırın, sonra yeniden OK tuşuna basın.</string>
+    <string name="no_geocoder">Bu cihazda yer arama hizmeti yok. Koordinat girin veya haritada bir nokta seçin.</string>
+    <string name="location_hint">Bir yer arayın, koordinat yazın veya haritada bir nokta seçin.</string>
+</resources>

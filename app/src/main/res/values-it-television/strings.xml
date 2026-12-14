@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV: the map is used with the remote, not with long presses (see MapRemote) -->
+<resources>
+    <string name="slot_empty_hint">Vuoto: si usa un\'esca automatica. Cerca, inserisci le coordinate o scegli un punto sulla mappa.</string>
+    <string name="slot_set_hint">Scegli un punto sulla mappa per spostarlo.</string>
+    <string name="long_press_hint">Per scegliere un punto sulla mappa, seleziona la mappa e premi OK, spostala con le frecce, poi premi di nuovo OK.</string>
+    <string name="no_geocoder">Su questo dispositivo non c\'è un servizio di ricerca dei luoghi. Inserisci le coordinate o scegli un punto sulla mappa.</string>
+    <string name="location_hint">Cerca un luogo, inserisci le coordinate o scegli un punto sulla mappa.</string>
+</resources>

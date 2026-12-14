@@ -74,6 +74,9 @@ class StatusFragment : Fragment() {
         view.findViewById<View>(R.id.warning_button).setOnClickListener {
             startActivity(Intent(requireContext(), OnboardingActivity::class.java).putExtra(OnboardingActivity.EXTRA_REVIEW, true))
         }
+        view.findViewById<View>(R.id.warning_location).setOnClickListener {
+            startActivity(Intent(requireContext(), LocationActivity::class.java))
+        }
         view.findViewById<View>(R.id.history_map).setOnClickListener {
             startActivity(Intent(requireContext(), HistoryMapActivity::class.java))
         }
@@ -216,13 +219,14 @@ class StatusFragment : Fragment() {
         val noLocation = prefs.effectiveLocation() == null
         val warnCard = root.findViewById<MaterialCardView>(R.id.warning_card)
         root.findViewById<View>(R.id.warning_button).visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
+        root.findViewById<View>(R.id.warning_location).visibility = if (noLocation && Tv.isTv(ctx)) View.VISIBLE else View.GONE
         warnCard.visibility = if (noLocation || missing.isNotEmpty() || !enabled) View.VISIBLE else View.GONE
-        val serious = noLocation || missing.any { it.required } || !enabled
+        val serious = noLocation || missing.any { it.isRequired(ctx) } || !enabled
         warnCard.setCardBackgroundColor(ctx.getColor(if (serious) R.color.chip_error_bg else R.color.chip_warn_bg))
         root.findViewById<TextView>(R.id.warning_text).text = buildList {
             if (!enabled) add("• " + getString(R.string.alerts_off_item))
             if (noLocation) add(getString(R.string.no_location_yet))
-            missing.forEach { add("• " + getString(it.title) + if (it.required) " " + getString(R.string.required_tag) else "") }
+            missing.forEach { add("• " + getString(it.title) + if (it.isRequired(ctx)) " " + getString(R.string.required_tag) else "") }
         }.joinToString("\n")
 
         // Areas

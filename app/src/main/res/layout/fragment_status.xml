@@ -123,6 +123,18 @@
                     android:text="@string/fix_permissions"
                     android:textColor="@color/chip_error_fg"
                     app:strokeColor="@color/chip_error_fg" />
+
+                <!-- TV: the location is often set by hand there (no location provider) -->
+                <Button
+                    android:id="@+id/warning_location"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/set_location"
+                    android:textColor="@color/chip_error_fg"
+                    android:visibility="gone"
+                    app:strokeColor="@color/chip_error_fg" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

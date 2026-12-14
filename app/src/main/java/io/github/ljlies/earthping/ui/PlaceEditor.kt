@@ -26,7 +26,7 @@ import java.util.Locale
 
 /**
  * The place editor shared by Places and "My location": search (geocoding), name, coordinates
- * and a map where a long press sets the place. [onPick] receives a place found by search or
+ * and a map where a long press (on a TV: the remote, see [MapRemote]) sets the place. [onPick] receives a place found by search or
  * long press; the caller decides what to do with it (usually [show] it).
  */
 class PlaceEditor(
@@ -48,11 +48,13 @@ class PlaceEditor(
         }
         map.withMap { m ->
             m.addOnMapLongClickListener { p ->
-                val name = field(R.id.name).text?.toString()?.trim().orEmpty()
-                onPick(Place(name.ifEmpty { defaultName() }, p.latitude, p.longitude))
+                pickAt(p.latitude, p.longitude)
                 true
             }
         }
+        // TV: no long press; the remote moves the map and OK puts the place at the cross. (The
+        // hints that speak of long presses have TV versions in values-*-television.)
+        MapRemote.attach(map, root.findViewById(R.id.map)) { pickAt(it.lat, it.lon) }
         map.withStyle { s ->
             map.addIcon(s, MARKER_ICON, R.drawable.ic_marker_place, 36)
             s.addSource(GeoJsonSource(MARKERS))
@@ -64,6 +66,11 @@ class PlaceEditor(
         search.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEARCH) { geocode(search.text.toString()); true } else false
         }
+    }
+
+    private fun pickAt(lat: Double, lon: Double) {
+        val name = field(R.id.name).text?.toString()?.trim().orEmpty()
+        onPick(Place(name.ifEmpty { defaultName() }, lat, lon))
     }
 
     fun show(p: Place?, hint: String) {

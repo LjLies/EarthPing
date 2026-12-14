@@ -2,6 +2,7 @@ package io.github.ljlies.earthping.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -23,6 +24,11 @@ class MainActivity : AppCompatActivity() {
             return
         }
         setContentView(R.layout.activity_main)
+        if (Tv.isTv(this)) {
+            // Keep the panes clear of the edges a TV may cut off (48dp at the sides, 27dp at the
+            // top, counting their own 16dp). The navigation bar stays full width.
+            findViewById<View>(R.id.content).setPadding(Tv.dp(this, 32f), Tv.dp(this, 11f), Tv.dp(this, 32f), 0)
+        }
         val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         nav.setOnItemSelectedListener { item ->
             show(item.itemId)

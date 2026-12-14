@@ -24,6 +24,8 @@ class AlertActivity : AppCompatActivity() {
     private lateinit var countdownLabel: TextView
     private lateinit var map: QuakeMap
     private lateinit var stopBtn: Button
+    private lateinit var closeBtn: Button
+    private var tv = false
     private var shown: LocalQuake? = null
     private var shownAlertId: String? = null
     private var shownRevision = -1
@@ -40,14 +42,18 @@ class AlertActivity : AppCompatActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        setContentView(R.layout.activity_alert)
+        tv = Tv.isTv(this)
+        // A TV has its own layout, readable from across the room.
+        setContentView(if (tv) R.layout.activity_alert_tv else R.layout.activity_alert)
         header = findViewById(R.id.header)
         countdown = findViewById(R.id.countdown)
         countdownLabel = findViewById(R.id.countdown_label)
         info = findViewById(R.id.info)
         map = QuakeMap(this, findViewById(R.id.map), savedInstanceState)
         stopBtn = findViewById<Button>(R.id.stop).apply { setOnClickListener { AlertCenter.silence() } }
-        findViewById<Button>(R.id.close).setOnClickListener { AlertCenter.silence(); finish() }
+        closeBtn = findViewById<Button>(R.id.close).apply { setOnClickListener { AlertCenter.silence(); finish() } }
+        // Remote: OK at once stops the alarm.
+        if (tv) stopBtn.requestFocus()
     }
 
     override fun onStart() { super.onStart(); map.onStart() }
@@ -104,6 +110,8 @@ class AlertActivity : AppCompatActivity() {
         window.statusBarColor = headerColor
         flashIfChanged(info, AlertCenter.localText(q, this), R.color.alert_text_soft)
         stopBtn.isEnabled = AlertCenter.player.isPlaying
+        // Remote: once the alarm is stopped (its button disabled), keep a button selected.
+        if (tv && !stopBtn.isEnabled && currentFocus?.isEnabled != true) closeBtn.requestFocus()
 
         val now = q.now() // Google-clock time
         val s = q.sArrivalMs

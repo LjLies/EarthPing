@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV: the map is used with the remote, not with long presses (see MapRemote) -->
+<resources>
+    <string name="slot_empty_hint">Κενό: χρησιμοποιείται αυτόματο δόλωμα. Κάντε αναζήτηση, πληκτρολογήστε συντεταγμένες ή επιλέξτε ένα σημείο στον χάρτη.</string>
+    <string name="slot_set_hint">Επιλέξτε ένα σημείο στον χάρτη για να τη μετακινήσετε.</string>
+    <string name="long_press_hint">Για να επιλέξετε σημείο στον χάρτη, επιλέξτε τον χάρτη και πατήστε OK, μετακινήστε τον με τα βέλη και πατήστε ξανά OK.</string>
+    <string name="no_geocoder">Δεν υπάρχει υπηρεσία αναζήτησης τοποθεσιών σε αυτή τη συσκευή. Εισαγάγετε συντεταγμένες ή επιλέξτε ένα σημείο στον χάρτη.</string>
+    <string name="location_hint">Αναζητήστε τοποθεσία, πληκτρολογήστε συντεταγμένες ή επιλέξτε ένα σημείο στον χάρτη.</string>
+</resources>

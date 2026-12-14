@@ -25,7 +25,14 @@ class PermItem(
     val applies: (Context) -> Boolean = { true },
     val granted: (Context) -> Boolean,
     val request: (Activity) -> Unit,
-)
+    /** On a TV: required or only recommended. */
+    val requiredOnTv: Boolean = required,
+    /** On a TV: a different explanation. */
+    val whyTv: Int? = null,
+) {
+    fun isRequired(c: Context) = if (Tv.isTv(c)) requiredOnTv else required
+    fun whyText(c: Context) = if (Tv.isTv(c)) whyTv ?: why else why
+}
 
 object Perms {
     const val REQ_NOTIF = 1
@@ -44,13 +51,30 @@ object Perms {
         }
     }
 
+    private fun pkg(c: Context) = Uri.parse("package:${c.packageName}")
+    @SuppressLint("BatteryLife")
+    private fun batteryIntent(c: Context) = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg(c))
+    private fun dataIntent(c: Context) = Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, pkg(c))
+    private fun dndIntent() = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+    private fun channelIntent(c: Context) = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)
+        .putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.CH_QUAKE)
+    private fun overlayIntent(c: Context) = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg(c))
+
+    /**
+     * TVs leave out many of the phone's settings pages. There, an item whose page is missing
+     * isn't listed, since nothing could be done about it. Phones list every item as before.
+     */
+    private fun onTvOnlyIf(c: Context, intent: () -> Intent) = !Tv.isTv(c) || Tv.canOpen(c, intent())
+
     @SuppressLint("BatteryLife")
     val items: List<PermItem> = listOf(
         PermItem("notifications", R.string.perm_notif, R.string.perm_notif_why, required = true,
             applies = { _ -> Build.VERSION.SDK_INT >= 33 },
             granted = { c -> Build.VERSION.SDK_INT < 33 || has(c, Manifest.permission.POST_NOTIFICATIONS) },
             request = { a -> if (Build.VERSION.SDK_INT >= 33) a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF) }),
-        PermItem("location", R.string.perm_loc, R.string.perm_loc_why, required = true,
+        // TVs often have no location provider at all; the location can be set by hand instead.
+        PermItem("location", R.string.perm_loc, R.string.perm_loc_why, required = true, requiredOnTv = false,
             granted = { c -> has(c, Manifest.permission.ACCESS_COARSE_LOCATION) && has(c, Manifest.permission.ACCESS_FINE_LOCATION) },
             request = { a -> a.requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), REQ_LOC) }),
         PermItem("bg_location", R.string.perm_bgloc, R.string.perm_bgloc_why, required = false,
@@ -65,46 +89,58 @@ object Perms {
                     }
                 }
             }),
-        PermItem("battery", R.string.perm_battery, R.string.perm_battery_why, required = true,
+        // A TV runs on mains power, where deep sleep doesn't apply: only recommended there.
+        PermItem("battery", R.string.perm_battery, R.string.perm_battery_why, required = true, requiredOnTv = false,
+            applies = { c -> onTvOnlyIf(c) { batteryIntent(c) } },
             granted = { c -> c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName) },
-            request = { a -> open(a, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${a.packageName}"))) }),
+            request = { a -> open(a, batteryIntent(a)) }),
         PermItem("background_data", R.string.perm_data, R.string.perm_data_why, required = true,
+            applies = { c -> onTvOnlyIf(c) { dataIntent(c) } },
             granted = { c -> c.getSystemService(ConnectivityManager::class.java).restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED },
-            request = { a -> open(a, Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, Uri.parse("package:${a.packageName}"))) }),
+            request = { a -> open(a, dataIntent(a)) }),
         PermItem("dnd", R.string.perm_dnd, R.string.perm_dnd_why, required = false,
+            applies = { c -> onTvOnlyIf(c) { dndIntent() } },
             granted = { c -> c.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted },
-            request = { a -> open(a, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }),
+            request = { a -> open(a, dndIntent()) }),
         // The warning channel can only be told to override DND when it is created. If DND access
         // came later, the user switches it on in the channel's settings (the app can't).
         PermItem("dnd_channel", R.string.perm_dnd_channel, R.string.perm_dnd_channel_why, required = false,
-            applies = { c -> Notifications.quakeChannelMissesDndBypass(c) },
+            applies = { c -> Notifications.quakeChannelMissesDndBypass(c) && onTvOnlyIf(c) { channelIntent(c) } },
             granted = { c -> !Notifications.quakeChannelMissesDndBypass(c) },
             request = { a ->
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
                     .setTitle(R.string.perm_dnd_channel)
                     .setMessage(R.string.perm_dnd_channel_steps)
                     .setPositiveButton(R.string.open_settings) { _, _ ->
-                        open(a, Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, a.packageName)
-                            .putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.CH_QUAKE))
+                        open(a, channelIntent(a))
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()
             }),
         PermItem("fullscreen", R.string.perm_fullscreen, R.string.perm_fullscreen_why, required = false,
-            applies = { _ -> Build.VERSION.SDK_INT >= 34 },
+            applies = { c -> Build.VERSION.SDK_INT >= 34 && onTvOnlyIf(c) { Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg(c)) } },
             granted = { c -> Build.VERSION.SDK_INT < 34 || c.getSystemService(NotificationManager::class.java).canUseFullScreenIntent() },
             request = { a -> if (Build.VERSION.SDK_INT >= 34) open(a, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${a.packageName}"))) }),
-        PermItem("overlay", R.string.perm_overlay, R.string.perm_overlay_why, required = false,
+        // On a TV this is what brings the warning over the programme being watched, and many
+        // TVs have no settings page for it: then say how to grant it with adb.
+        PermItem("overlay", R.string.perm_overlay, R.string.perm_overlay_why, required = false, whyTv = R.string.perm_overlay_why_tv,
             granted = { c -> Settings.canDrawOverlays(c) },
-            request = { a -> open(a, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${a.packageName}"))) }),
+            request = { a ->
+                if (Tv.isTv(a) && !Tv.canOpen(a, overlayIntent(a))) {
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
+                        .setTitle(R.string.perm_overlay)
+                        .setMessage(a.getString(R.string.perm_overlay_tv_steps, "adb shell appops set ${a.packageName} SYSTEM_ALERT_WINDOW allow"))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                } else open(a, overlayIntent(a))
+            }),
         PermItem("exact_alarms", R.string.perm_alarms, R.string.perm_alarms_why, required = false,
-            applies = { _ -> Build.VERSION.SDK_INT >= 31 },
+            applies = { c -> Build.VERSION.SDK_INT >= 31 && onTvOnlyIf(c) { Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg(c)) } },
             granted = { c -> Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() },
             request = { a -> if (Build.VERSION.SDK_INT >= 31) open(a, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${a.packageName}"))) }),
     )
 
     fun applicable(c: Context) = items.filter { it.applies(c) }
     fun missing(c: Context) = applicable(c).filter { !it.granted(c) }
-    fun missingRequired(c: Context) = missing(c).filter { it.required }
+    fun missingRequired(c: Context) = missing(c).filter { it.isRequired(c) }
 }

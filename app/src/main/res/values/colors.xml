@@ -31,6 +31,10 @@
     <!-- A value that just changed (revision) -->
     <color name="alert_changed">#FFD54F</color>
 
+    <!-- TV: the ring around the selected control (Tv.FocusRing), on light and dark screens -->
+    <color name="focus_ring">#0B57D0</color>
+    <color name="focus_ring_dark">#FFFFFF</color>
+
     <color name="launcher_background">#A8322D</color>
     <!-- "Alerts are off": impossible to miss -->
     <color name="off_bg">#C62828</color>

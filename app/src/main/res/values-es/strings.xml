@@ -349,4 +349,14 @@
     <string name="dnd_blocked_title">Las alarmas de terremoto estaban silenciadas</string>
     <string name="dnd_blocked_text">No molestar silenció los sonidos de alarma de %1$s a %2$s, así que una alarma de terremoto no se habría oído.</string>
     <string name="place_not_saved">Cambio no guardado</string>
+
+    <!-- Android TV -->
+    <string name="zoom_in">Acercar</string>
+    <string name="zoom_out">Alejar</string>
+    <string name="map_remote_idle">Pulsa OK para mover el mapa</string>
+    <string name="map_remote_pick">Las flechas mueven el mapa · OK pone el lugar en la cruz · Atrás cancela</string>
+    <string name="map_remote_view">Las flechas mueven el mapa · OK o Atrás para terminar</string>
+    <string name="perm_overlay_why_tv">En un televisor, es lo que permite que el aviso aparezca sobre lo que estás viendo.</string>
+    <string name="perm_overlay_tv_steps">Este televisor no tiene una página de ajustes para este permiso. Se puede conceder desde un ordenador, con adb:\n\n%1$s\n\nSin él, puede que el aviso no aparezca en pantalla, pero la alarma y la cuenta atrás hablada suenan igualmente.</string>
+    <string name="set_location">Fijar ubicación</string>
 </resources>

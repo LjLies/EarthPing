@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV: the map is used with the remote, not with long presses (see MapRemote) -->
+<resources>
+    <string name="slot_empty_hint">Kosong: umpan otomatis digunakan. Cari, ketik koordinat, atau pilih titik di peta.</string>
+    <string name="slot_set_hint">Pilih titik di peta untuk memindahkannya.</string>
+    <string name="long_press_hint">Untuk memilih titik di peta, pilih peta lalu tekan OK, geser dengan tombol panah, lalu tekan OK lagi.</string>
+    <string name="no_geocoder">Tidak ada layanan pencarian tempat di perangkat ini. Masukkan koordinat atau pilih titik di peta.</string>
+    <string name="location_hint">Cari tempat, ketik koordinat, atau pilih titik di peta.</string>
+</resources>
