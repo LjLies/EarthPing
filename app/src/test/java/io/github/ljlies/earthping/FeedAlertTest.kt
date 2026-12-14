@@ -132,6 +132,15 @@ class FeedAlertTest {
         assertEquals(a.id, q.alert.id)
         assertTrue(q.isTest)
         assertEquals("Test", AlertHistory.list().first { it.id == a.id }.note)
+        // The same test sent again a few seconds later is a new event at the same place: it
+        // revises the same warning, as a duplicate detection of a real quake would
+        val again = (FeedParser.parse(text.replace("t1", "t2").replace(Instant.ofEpochMilli(0).toString(), ""), src) as FeedMessage.Event).alert
+        AlertCenter.onFeedEvent(again)
+        assertTrue(AlertCenter.active === q)
+        assertEquals(1, q.revision)
+        // A real event at the same place never merges into a test
+        AlertCenter.onFeedEvent(event(1, 5.5, 3, epi, id = "real"))
+        assertTrue(AlertCenter.active !== q)
         AlertCenter.silence()
     }
 }

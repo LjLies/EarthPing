@@ -297,8 +297,11 @@ object AlertCenter {
      */
     private fun sameQuake(q: LocalQuake, a: Alert): Boolean {
         if (q.alert.id == a.id || a.id in q.otherIds) return true
-        // Tests only ever revise themselves, and real alerts never merge into a test.
-        if (q.isTest || a.source == Source.TEST) return false
+        // EarthPing's own tests only ever revise themselves, and real alerts never merge into a
+        // test. A server's test earthquakes (ShakePing's SendTest) do merge among themselves,
+        // like real ones, so that a duplicate detection is tried out too.
+        if (q.alert.source == Source.TEST || a.source == Source.TEST) return false
+        if (q.isTest != a.isTestEvent) return false
         val e1 = q.epicenter; val e2 = a.quake?.epicenter
         val o1 = q.originMs; val o2 = a.quake?.originMs
         return e1 != null && e2 != null && o1 != null && o2 != null &&
