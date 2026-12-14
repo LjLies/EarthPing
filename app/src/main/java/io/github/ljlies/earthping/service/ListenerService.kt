@@ -132,6 +132,7 @@ class ListenerService : Service() {
         location.start()
         locationGranted = location.hasCoarse
         registerNetwork()
+        keepTvAwake()
         controller.start(Places.subscriptions(this).map { it.topic })
         WatchdogJob.schedule(this)
         ServiceStatus.addListener(statusListener)
@@ -389,6 +390,49 @@ class ListenerService : Service() {
         if (prefs.serviceEnabled) scheduleRestart(this, 2_000)
     }
 
+    private var tvWake: android.os.PowerManager.WakeLock? = null
+    private var tvWifi: android.net.wifi.WifiManager.WifiLock? = null
+    private var tvScreenLog: android.content.BroadcastReceiver? = null
+
+    /**
+     * TV only: a TV turned off with the remote often keeps Android in standby, where the
+     * processor sleeps and Wi-Fi may stop, so neither the push connection nor the alarms work
+     * until the screen comes back on. A TV runs on mains power: hold the processor and Wi-Fi
+     * awake while alerts are on. Some TVs suspend regardless; the log says when it happened.
+     */
+    @android.annotation.SuppressLint("WakelockTimeout")
+    private fun keepTvAwake() {
+        if (!io.github.ljlies.earthping.ui.Tv.isTv(this) || tvWake != null) return
+        // Never on battery power, even on a device that calls itself a TV.
+        val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val present = battery?.getBooleanExtra(android.os.BatteryManager.EXTRA_PRESENT, false) ?: false
+        val plugged = (battery?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        if (present && !plugged) { EventLog.log("TV on battery power: not keeping it awake"); return }
+        try {
+            tvWake = getSystemService(android.os.PowerManager::class.java)
+                .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "earthping:tv").apply { setReferenceCounted(false); acquire() }
+            @Suppress("DEPRECATION")
+            val mode = if (Build.VERSION.SDK_INT >= 29) android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                else android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            tvWifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+                ?.createWifiLock(mode, "earthping:tv")?.apply { setReferenceCounted(false); acquire() }
+            EventLog.log("TV: keeping the processor and Wi-Fi awake while alerts are on")
+            // The log then shows whether anything happened between screen off and on.
+            tvScreenLog = object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) { EventLog.log("TV: screen ${if (i.action == Intent.ACTION_SCREEN_ON) "on" else "off"}") }
+            }.also { registerReceiver(it, android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }) }
+        } catch (e: Exception) {
+            EventLog.log("TV: cannot keep awake: $e")
+        }
+    }
+
+    private fun releaseTvAwake() {
+        try { tvWake?.release() } catch (_: Exception) {}
+        try { tvWifi?.release() } catch (_: Exception) {}
+        tvScreenLog?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        tvWake = null; tvWifi = null; tvScreenLog = null
+    }
+
     override fun onDestroy() {
         if (!running) { super.onDestroy(); return }
         running = false
@@ -400,6 +444,7 @@ class ListenerService : Service() {
         location.stop()
         netCallback?.let { try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } catch (_: Exception) {} }
         controller.stop()
+        releaseTvAwake()
         EventLog.log("Service stopped")
         if (prefs.serviceEnabled) scheduleRestart(this, 5_000)
         super.onDestroy()
