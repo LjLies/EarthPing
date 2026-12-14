@@ -54,10 +54,10 @@ class OnboardingActivity : AppCompatActivity() {
             val ok = item.granted(this)
             val v = layoutInflater.inflate(R.layout.permission_row, rows, false)
             v.findViewById<TextView>(R.id.permission_title).setText(item.title)
-            v.findViewById<TextView>(R.id.permission_why).setText(item.why)
+            v.findViewById<TextView>(R.id.permission_why).setText(item.whyText(this@OnboardingActivity))
             val (label, bg, fg) = when {
                 ok -> Triple(R.string.perm_ok, R.color.chip_ok_bg, R.color.chip_ok_fg)
-                item.required -> Triple(R.string.perm_required, R.color.chip_error_bg, R.color.chip_error_fg)
+                item.isRequired(this@OnboardingActivity) -> Triple(R.string.perm_required, R.color.chip_error_bg, R.color.chip_error_fg)
                 else -> Triple(R.string.perm_recommended, R.color.chip_warn_bg, R.color.chip_warn_fg)
             }
             v.findViewById<TextView>(R.id.permission_status).apply {

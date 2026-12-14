@@ -341,4 +341,14 @@
     <string name="dnd_blocked_title">Alarm gempa dibisukan</string>
     <string name="dnd_blocked_text">Jangan Ganggu membisukan suara alarm dari %1$s sampai %2$s, jadi alarm gempa tidak akan terdengar.</string>
     <string name="place_not_saved">Perubahan tidak disimpan</string>
+
+    <!-- Android TV -->
+    <string name="zoom_in">Perbesar</string>
+    <string name="zoom_out">Perkecil</string>
+    <string name="map_remote_idle">Tekan OK untuk menggeser peta</string>
+    <string name="map_remote_pick">Tombol panah menggeser peta · OK menaruh tempat di tanda silang · Kembali membatalkan</string>
+    <string name="map_remote_view">Tombol panah menggeser peta · OK atau Kembali untuk selesai</string>
+    <string name="perm_overlay_why_tv">Di TV, inilah yang memungkinkan peringatan muncul di atas tayangan yang sedang Anda tonton.</string>
+    <string name="perm_overlay_tv_steps">TV ini tidak punya halaman setelan untuk izin ini. Izin dapat diberikan dari komputer, dengan adb:\n\n%1$s\n\nTanpa izin ini, peringatan mungkin tidak muncul di layar, tetapi alarm dan hitung mundur lisan tetap berbunyi.</string>
+    <string name="set_location">Atur lokasi</string>
 </resources>

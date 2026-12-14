@@ -403,4 +403,14 @@
     <string name="dnd_blocked_title">Earthquake alarms were silenced</string>
     <string name="dnd_blocked_text">Do Not Disturb silenced alarm sounds from %1$s to %2$s, so an earthquake alarm would not have been heard.</string>
     <string name="place_not_saved">Change not saved</string>
+
+    <!-- Android TV -->
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="map_remote_idle">Press OK to move the map</string>
+    <string name="map_remote_pick">Arrows move the map · OK puts the place at the cross · Back cancels</string>
+    <string name="map_remote_view">Arrows move the map · OK or Back to finish</string>
+    <string name="perm_overlay_why_tv">On a TV, this is what lets the warning appear over what you are watching.</string>
+    <string name="perm_overlay_tv_steps">This TV has no settings page for this permission. It can be given from a computer, with adb:\n\n%1$s\n\nWithout it, the warning may not appear on screen, but the alarm and the spoken countdown still play.</string>
+    <string name="set_location">Set location</string>
 </resources>

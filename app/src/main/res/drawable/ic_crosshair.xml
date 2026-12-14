@@ -1,0 +1,10 @@
+<!-- TV: the middle of a map moved with the remote (MapRemote) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp" android:height="40dp" android:viewportWidth="40" android:viewportHeight="40">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M20,3v12M20,25v12M3,20h12M25,20h12"/>
+    <path android:strokeColor="#FFB3261E" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M20,3v12M20,25v12M3,20h12M25,20h12"/>
+    <path android:fillColor="#FFB3261E" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5"
+        android:pathData="M20,17a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z"/>
+</vector>

@@ -345,4 +345,14 @@
     <string name="dnd_blocked_title">Deprem alarmları sessize alınmıştı</string>
     <string name="dnd_blocked_text">Rahatsız Etmeyin, alarm seslerini %1$s ile %2$s arasında sessize aldı; bir deprem alarmı duyulmazdı.</string>
     <string name="place_not_saved">Değişiklik kaydedilmedi</string>
+
+    <!-- Android TV -->
+    <string name="zoom_in">Yakınlaştır</string>
+    <string name="zoom_out">Uzaklaştır</string>
+    <string name="map_remote_idle">Haritayı kaydırmak için OK tuşuna basın</string>
+    <string name="map_remote_pick">Oklar haritayı kaydırır · OK yeri artıya koyar · Geri iptal eder</string>
+    <string name="map_remote_view">Oklar haritayı kaydırır · Bitirmek için OK veya Geri</string>
+    <string name="perm_overlay_why_tv">Televizyonda uyarının izlediğiniz şeyin üzerinde görünmesini sağlayan budur.</string>
+    <string name="perm_overlay_tv_steps">Bu televizyonda bu izin için bir ayarlar sayfası yok. İzin bir bilgisayardan adb ile verilebilir:\n\n%1$s\n\nİzin olmadan uyarı ekranda görünmeyebilir, ancak alarm ve sesli geri sayım yine de çalar.</string>
+    <string name="set_location">Konumu ayarla</string>
 </resources>

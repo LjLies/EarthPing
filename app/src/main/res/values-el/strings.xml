@@ -345,4 +345,14 @@
     <string name="dnd_blocked_title">Οι συναγερμοί σεισμού ήταν σε σίγαση</string>
     <string name="dnd_blocked_text">Το Μην ενοχλείτε έθεσε σε σίγαση τους ήχους συναγερμού από %1$s έως %2$s, οπότε ένας συναγερμός σεισμού δεν θα ακουγόταν.</string>
     <string name="place_not_saved">Η αλλαγή δεν αποθηκεύτηκε</string>
+
+    <!-- Android TV -->
+    <string name="zoom_in">Μεγέθυνση</string>
+    <string name="zoom_out">Σμίκρυνση</string>
+    <string name="map_remote_idle">Πατήστε OK για να μετακινήσετε τον χάρτη</string>
+    <string name="map_remote_pick">Τα βέλη μετακινούν τον χάρτη · Το OK βάζει την τοποθεσία στον σταυρό · Το Πίσω ακυρώνει</string>
+    <string name="map_remote_view">Τα βέλη μετακινούν τον χάρτη · OK ή Πίσω για τέλος</string>
+    <string name="perm_overlay_why_tv">Σε τηλεόραση, αυτό επιτρέπει στην προειδοποίηση να εμφανίζεται πάνω από ό,τι παρακολουθείτε.</string>
+    <string name="perm_overlay_tv_steps">Αυτή η τηλεόραση δεν έχει σελίδα ρυθμίσεων για αυτή την άδεια. Μπορεί να δοθεί από υπολογιστή, με το adb:\n\n%1$s\n\nΧωρίς αυτήν, η προειδοποίηση μπορεί να μην εμφανιστεί στην οθόνη, αλλά ο συναγερμός και η φωνητική αντίστροφη μέτρηση ακούγονται κανονικά.</string>
+    <string name="set_location">Ορισμός τοποθεσίας</string>
 </resources>

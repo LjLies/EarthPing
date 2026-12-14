@@ -22,6 +22,7 @@ import io.github.ljlies.earthping.geo.S2
 import io.github.ljlies.earthping.ui.AlertActivity
 import io.github.ljlies.earthping.ui.AppVisibility
 import io.github.ljlies.earthping.ui.MainActivity
+import io.github.ljlies.earthping.ui.Tv
 import java.security.MessageDigest
 import java.util.Locale
 import kotlin.random.Random
@@ -392,7 +393,23 @@ object AlertCenter {
             .setAutoCancel(true)
             .build())
         EventLog.log("Update notification posted")
+        tvToast(str(R.string.notif_update_title, localTitle(q)), localText(q))
         chimeIfSilenced()
+    }
+
+    /**
+     * TVs show no notification pop-ups (they only list notifications in a settings panel), so
+     * a discreet notice or an update would go unseen: there, also show it as a toast.
+     */
+    private fun tvToast(title: String, text: String) {
+        if (!Tv.isTv(app)) return
+        main.post {
+            try {
+                android.widget.Toast.makeText(app, if (text.isEmpty()) title else "$title\n$text", android.widget.Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                EventLog.log("TV toast failed: $e")
+            }
+        }
     }
 
     /** The full-screen warning reports whether it is on screen (no heads-up should cover it). */
@@ -531,9 +548,14 @@ object AlertCenter {
         val i = Intent(app, AlertActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         // Direct start works with "display over other apps" or while our UI is visible; the
         // full-screen intent on the notification is the other path (and covers the lock screen).
-        if (AppVisibility.visible || Settings.canDrawOverlays(app)) {
+        // TVs may show no full-screen notification at all, so there it is always tried: if
+        // Android blocks it, the loud notification follows anyway (see startLoud).
+        val overlay = Settings.canDrawOverlays(app)
+        val tv = Tv.isTv(app)
+        if (AppVisibility.visible || overlay || tv) {
             try {
                 app.startActivity(i)
+                if (tv && !overlay && !AppVisibility.visible) EventLog.log("TV: alert screen started without overlay permission; Android may block it")
                 return true
             } catch (e: Exception) {
                 EventLog.log("Cannot open alert screen: $e")
@@ -590,7 +612,7 @@ object AlertCenter {
             b.setOngoing(true)
         }
         nm.notify(Notifications.ID_LOCAL_QUAKE, b.build())
-        if (!q.loud && !q.noticeChimed) { q.noticeChimed = true; chimeIfSilenced() }
+        if (!q.loud && !q.noticeChimed) { q.noticeChimed = true; tvToast(localTitle(q), localText(q)); chimeIfSilenced() }
         if (channel != lastChannel) EventLog.log("Notification: ${if (q.loud) "loud" else "notice"} on $channel")
         lastChannel = channel
     }

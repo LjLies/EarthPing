@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV: the map is used with the remote, not with long presses (see MapRemote) -->
+<resources>
+    <string name="slot_empty_hint">空白：使用自動誘餌地點。可搜尋、輸入座標或在地圖上選一個點。</string>
+    <string name="slot_set_hint">在地圖上選一個點即可移動。</string>
+    <string name="long_press_hint">要在地圖上選點，請選取地圖並按 OK，用方向鍵移動地圖，再按一次 OK。</string>
+    <string name="no_geocoder">這部裝置沒有地點搜尋服務。請輸入座標或在地圖上選一個點。</string>
+    <string name="location_hint">搜尋地點、輸入座標或在地圖上選一個點。</string>
+</resources>

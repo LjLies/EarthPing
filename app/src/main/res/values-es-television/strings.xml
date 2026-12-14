@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV: the map is used with the remote, not with long presses (see MapRemote) -->
+<resources>
+    <string name="slot_empty_hint">Vacío: se usa un señuelo automático. Busca, escribe coordenadas o elige un punto en el mapa.</string>
+    <string name="slot_set_hint">Elige un punto en el mapa para moverlo.</string>
+    <string name="long_press_hint">Para elegir un punto en el mapa, selecciona el mapa y pulsa OK, muévelo con las flechas y vuelve a pulsar OK.</string>
+    <string name="no_geocoder">Este dispositivo no tiene un servicio de búsqueda de lugares. Escribe coordenadas o elige un punto en el mapa.</string>
+    <string name="location_hint">Busca un lugar, escribe coordenadas o elige un punto en el mapa.</string>
+</resources>

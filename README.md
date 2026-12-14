@@ -59,6 +59,37 @@ later is needed.
 - **Test mode.** Choose a delay, the seconds until shaking and a magnitude. EarthPing then
   stages a complete alert near you, so you can rehearse it, including with the screen locked.
 
+## On Android TV
+
+EarthPing installs on Android TV and Google TV and appears on the TV's home screen. Everything
+works with the remote:
+
+- The selected button or setting has a ring around it.
+- The warning screen is laid out for a TV: the countdown takes up most of its left half, so it
+  can be read from across the room. **OK** on the remote stops the alarm.
+- To pick a place on a map, select the map and press **OK**; the arrows then move it, with a
+  cross in the middle, and **OK** again puts the place at the cross (**Back** cancels). The
+  **+** and **−** buttons in the map's corner zoom, as do the channel and page keys.
+
+What is different on a TV:
+
+- **Location.** Most TVs have no location provider, so set your location by hand (Settings →
+  Location, or **Set location** on the main screen while no location is known). Location access
+  is not required there.
+- **The warning over what you are watching** needs the "display over other apps" permission.
+  Many TVs have no settings page for it; it can then be granted from a computer with
+  [adb](https://developer.android.com/tools/adb):
+  `adb shell appops set io.github.ljlies.earthping SYSTEM_ALERT_WINDOW allow`.
+  Without it, Android may keep the warning screen from appearing, but the alarm and the spoken
+  countdown still play.
+- **Notifications** don't pop up on a TV, so a discreet "earthquake nearby" notice and later
+  updates also appear briefly as a message at the bottom of the screen.
+- Settings pages that a TV doesn't have (battery optimisation, Do Not Disturb access and
+  similar) are left out of the permission list. Battery optimisation doesn't apply to a device
+  on mains power.
+- A TV in standby can neither show nor sound a warning. EarthPing on a TV is an addition to a
+  phone, not a replacement.
+
 ## Languages
 
 English, Italian, Spanish, Turkish, Greek, Indonesian and Traditional Chinese. The Spanish,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV: the map is used with the remote, not with long presses (see MapRemote) -->
+<resources>
+    <string name="slot_empty_hint">Empty: an automatic decoy is used. Search, type coordinates or pick a spot on the map.</string>
+    <string name="slot_set_hint">Pick a spot on the map to move it.</string>
+    <string name="long_press_hint">To pick a spot on the map, select the map and press OK, move it with the arrows, then press OK again.</string>
+    <string name="no_geocoder">No place search service is available on this device. Enter coordinates or pick a spot on the map.</string>
+    <string name="location_hint">Search for a place, type coordinates, or pick a spot on the map.</string>
+</resources>

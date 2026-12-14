@@ -67,6 +67,7 @@ class HistoryMapActivity : AppCompatActivity() {
                 true
             }
         }
+        MapRemote.attach(map, findViewById(R.id.map))
         // The list is newest first: "older" moves down it.
         findViewById<Button>(R.id.previous).setOnClickListener { if (selected < entries.size - 1) select(selected + 1, move = true) }
         findViewById<Button>(R.id.next).setOnClickListener { if (selected > 0) select(selected - 1, move = true) }
@@ -80,6 +81,8 @@ class HistoryMapActivity : AppCompatActivity() {
             select(if (entries.isEmpty()) -1 else 0, move = false)
             fitAll()
         }
+        // TV: start on the older/newer buttons rather than on the map.
+        if (Tv.isTv(this)) listOf(R.id.previous, R.id.next).map { findViewById<Button>(it) }.firstOrNull { it.isEnabled }?.requestFocus()
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }

@@ -361,4 +361,14 @@
     <string name="dnd_blocked_title">Gli allarmi terremoto erano silenziati</string>
     <string name="dnd_blocked_text">Non disturbare ha silenziato i suoni delle sveglie dalle %1$s alle %2$s: un allarme terremoto non si sarebbe sentito.</string>
     <string name="place_not_saved">Modifica non salvata</string>
+
+    <!-- Android TV -->
+    <string name="zoom_in">Ingrandisci</string>
+    <string name="zoom_out">Riduci</string>
+    <string name="map_remote_idle">Premi OK per spostare la mappa</string>
+    <string name="map_remote_pick">Le frecce spostano la mappa · OK mette il luogo sulla croce · Indietro annulla</string>
+    <string name="map_remote_view">Le frecce spostano la mappa · OK o Indietro per finire</string>
+    <string name="perm_overlay_why_tv">Su un televisore è ciò che permette all\'avviso di comparire sopra quello che stai guardando.</string>
+    <string name="perm_overlay_tv_steps">Questo televisore non ha una pagina delle impostazioni per questo permesso. Si può concedere da un computer, con adb:\n\n%1$s\n\nSenza, l\'avviso potrebbe non comparire sullo schermo, ma l\'allarme e il conto alla rovescia parlato suonano comunque.</string>
+    <string name="set_location">Imposta posizione</string>
 </resources>
