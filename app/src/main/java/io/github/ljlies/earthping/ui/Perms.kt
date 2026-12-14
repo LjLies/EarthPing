@@ -57,6 +57,8 @@ object Perms {
             .setTitle(title)
             .setMessage(a.getString(steps, command))
             .setPositiveButton(android.R.string.ok, null)
+            // Look again once it is closed: the grant sends the app no notice.
+            .setOnDismissListener { (a as? OnboardingActivity)?.recheck() }
             .show()
     }
 

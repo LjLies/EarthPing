@@ -45,39 +45,25 @@ class OnboardingActivity : AppCompatActivity() {
         // Creates the warning channel as soon as DND access is granted, so it can override DND.
         Notifications.ensureChannels(this)
         render()
-        main.postDelayed(recheck, 2000)
     }
 
-    override fun onPause() {
-        main.removeCallbacks(recheck)
-        super.onPause()
+    /**
+     * A permission granted from a computer (adb, as on a TV) sends the app no notice: the adb
+     * dialog calls this when it is closed. Redraws only on a change, since redrawing would move
+     * the remote's selection.
+     */
+    fun recheck() {
+        if (Perms.applicable(this).map { it.granted(this) } == shownStates) return
+        Notifications.ensureChannels(this)
+        render()
+        ListenerService.refresh(this)
     }
-
-    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** What [render] last showed: which items were granted. */
     private var shownStates: List<Boolean> = emptyList()
 
-    private fun states() = Perms.applicable(this).map { it.granted(this) }
-
-    /**
-     * A permission granted from a computer (adb, as on a TV) sends the app no notice: look again
-     * every couple of seconds, and redraw only when something changed (redrawing would move the
-     * remote's selection).
-     */
-    private val recheck = object : Runnable {
-        override fun run() {
-            if (states() != shownStates) {
-                Notifications.ensureChannels(this@OnboardingActivity)
-                render()
-                ListenerService.refresh(this@OnboardingActivity)
-            }
-            main.postDelayed(this, 2000)
-        }
-    }
-
     private fun render() {
-        shownStates = states()
+        shownStates = Perms.applicable(this).map { it.granted(this) }
         val rows = findViewById<LinearLayout>(R.id.permissions)
         rows.removeAllViews()
         for (item in Perms.applicable(this)) {
