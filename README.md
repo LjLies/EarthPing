@@ -68,6 +68,10 @@ later is needed.
   - seismicportal.eu publishes earthquakes a few minutes after they happen, too late for a
     warning: with it, you get notifications for watched places and "earthquakes anywhere".
   - The connection keeps the phone's radio busier than Google's alone, so it uses more battery.
+    With **push notifications**, a ShakePing server instead wakes EarthPing through a
+    [UnifiedPush](https://unifiedpush.org) distributor app of your choice (for example ntfy,
+    a microG-based one, or Conversations), and EarthPing closes its connection when no
+    earthquake is going on. This needs a distributor installed, and a server that offers push.
 - **History map.** Recent alerts are listed on the main screen and shown on a map, each with
   the latest magnitude, epicentre, depth and estimated intensity that Google sent for it.
 - **Test mode.** Choose a delay, the seconds until shaking and a magnitude. EarthPing then
@@ -123,8 +127,11 @@ language and speak in another.
   anonymous checkin. By default the checkin uses a generic device profile, not your phone's
   build fingerprint.
 - **Earthquake server:** if you add one, it sees your IP address while EarthPing is connected.
-  Nothing else is sent to it: every earthquake comes to the phone, which decides alone which
-  ones concern you.
+  Without push, nothing else is sent to it: every earthquake comes to the phone, which decides
+  alone which ones concern you. With push, EarthPing sends it your location and watched places
+  rounded to about 10 km, the worldwide magnitude if set, and your distributor's push address.
+  The push messages are encrypted for the phone, so the distributor's server sees only their
+  size and timing.
 - **Maps** are offline: the world map is inside the app, and nothing is downloaded to show it.
 - **Location** comes from the network location provider; GPS is used only rarely and briefly,
   when nothing else works. You can also set it by hand.

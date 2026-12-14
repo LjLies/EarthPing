@@ -57,6 +57,16 @@ and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md
 - **Connection.** `FeedClient` (OkHttp) runs in the listener service, pings every 30 s and
   reconnects with a growing delay (5 s to 5 min), and at once when the network changes. The
   parser, tracker and client use no Android classes, for a future desktop version.
+- **Push.** If the server's `hello` lists `push`, it also gives its VAPID key. With push on,
+  EarthPing asks the UnifiedPush distributor for an endpoint bound to that key (the connector
+  library makes the encryption keys on the phone), then sends
+  `{"action":"register","device":…,"endpoint":…,"p256dh":…,"auth":…,"areas":[…],"world":…}`
+  over the WebSocket. Areas are the location and watched places, rounded to 0.1° with a 10 km
+  radius and `"mmi":3`. The server answers `registered` with an expiry. From then on the WebSocket
+  closes after 3 minutes without events (not while a warning is on or the app is on screen),
+  and reopens on a push, when the app comes on screen, when the places change, and a day before
+  the registration expires. A push carries the same message as the WebSocket and goes through
+  the same `FeedTracker`, so a quake seen both ways is handled once.
 
 ## Staying alive
 
