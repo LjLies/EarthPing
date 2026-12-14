@@ -84,9 +84,13 @@ What is different on a TV:
   countdown still play.
 - **Notifications** don't pop up on a TV, so a discreet "earthquake nearby" notice and later
   updates also appear briefly as a message at the bottom of the screen.
-- Settings pages that a TV doesn't have (battery optimisation, Do Not Disturb access and
-  similar) are left out of the permission list. Battery optimisation doesn't apply to a device
-  on mains power.
+- **Sound.** The alarm and the spoken countdown play at the TV's own volume, and the programme
+  being watched pauses or quietens meanwhile. "Full volume" turns the TV's volume up to the
+  maximum during a real alert (the preview on the Tests page never does). If the volume is set
+  on an amplifier or soundbar instead of the TV, EarthPing can't change it.
+- **Unrestricted battery use** has no dialog on a TV. It is only recommended there, and can be
+  granted with `adb shell dumpsys deviceidle whitelist +io.github.ljlies.earthping`.
+- Settings that a TV doesn't have (Do Not Disturb access, silent mode and similar) are left out.
 - A TV in standby can neither show nor sound a warning. EarthPing on a TV is an addition to a
   phone, not a replacement.
 

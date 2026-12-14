@@ -6,4 +6,12 @@
     <string name="long_press_hint">Untuk memilih titik di peta, pilih peta lalu tekan OK, geser dengan tombol panah, lalu tekan OK lagi.</string>
     <string name="no_geocoder">Tidak ada layanan pencarian tempat di perangkat ini. Masukkan koordinat atau pilih titik di peta.</string>
     <string name="location_hint">Cari tempat, ketik koordinat, atau pilih titik di peta.</string>
+    <!-- The siren plays at the TV's own volume there (AlarmPlayer) -->
+    <string-array name="sound_entries">
+        <item>Volume penuh (menaikkan volume TV)</item>
+        <item>Volume TV saat ini</item>
+        <item>Bunyi bip lembut</item>
+        <item>Tanpa suara (hanya ucapan)</item>
+    </string-array>
+    <string name="test_tone_desc">%1$s · %2$s. Pratinjau diputar beberapa detik dengan volume TV saat ini.</string>
 </resources>

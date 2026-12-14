@@ -351,4 +351,6 @@
     <string name="perm_overlay_why_tv">Di TV, inilah yang memungkinkan peringatan muncul di atas tayangan yang sedang Anda tonton.</string>
     <string name="perm_overlay_tv_steps">TV ini tidak punya halaman setelan untuk izin ini. Izin dapat diberikan dari komputer, dengan adb:\n\n%1$s\n\nTanpa izin ini, peringatan mungkin tidak muncul di layar, tetapi alarm dan hitung mundur lisan tetap berbunyi.</string>
     <string name="set_location">Atur lokasi</string>
+    <string name="perm_battery_why_tv">Membebaskan EarthPing dari batasan Android untuk aplikasi yang bekerja di latar belakang, sehingga tetap mendengarkan saat Anda memakai aplikasi lain.</string>
+    <string name="perm_battery_tv_steps">TV tidak punya halaman setelan untuk ini. Izin dapat diberikan dari komputer, dengan adb:\n\n%1$s</string>
 </resources>

@@ -351,4 +351,6 @@
     <string name="perm_overlay_why_tv">在電視上，這能讓警報顯示在你正在觀看的內容上方。</string>
     <string name="perm_overlay_tv_steps">這台電視沒有這項權限的設定頁面。可以從電腦用 adb 授予：\n\n%1$s\n\n沒有這項權限時，警報可能不會出現在螢幕上，但警報音和語音倒數仍會播放。</string>
     <string name="set_location">設定位置</string>
+    <string name="perm_battery_why_tv">讓 EarthPing 不受 Android 對背景應用程式的限制，在你使用其他應用程式時也能持續接收。</string>
+    <string name="perm_battery_tv_steps">電視沒有這項設定的頁面。可以從電腦用 adb 授予：\n\n%1$s</string>
 </resources>

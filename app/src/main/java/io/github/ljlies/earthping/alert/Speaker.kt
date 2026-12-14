@@ -92,7 +92,7 @@ class Speaker(private val ctx: Context, private val onSpeaking: (Boolean) -> Uni
             return
         }
         engine = t.defaultEngine ?: engine
-        t.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+        t.setAudioAttributes(AudioAttributes.Builder().setUsage(AlarmPlayer.usageFor(ctx))
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = main.post { started(id) }.let { }

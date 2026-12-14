@@ -6,4 +6,12 @@
     <string name="long_press_hint">Haritada bir nokta seçmek için haritayı seçip OK tuşuna basın, oklarla kaydırın, sonra yeniden OK tuşuna basın.</string>
     <string name="no_geocoder">Bu cihazda yer arama hizmeti yok. Koordinat girin veya haritada bir nokta seçin.</string>
     <string name="location_hint">Bir yer arayın, koordinat yazın veya haritada bir nokta seçin.</string>
+    <!-- The siren plays at the TV's own volume there (AlarmPlayer) -->
+    <string-array name="sound_entries">
+        <item>Tam ses (televizyonun sesini açar)</item>
+        <item>Televizyonun mevcut ses düzeyi</item>
+        <item>Hafif bip sesleri</item>
+        <item>Ses yok (yalnızca konuşma)</item>
+    </string-array>
+    <string name="test_tone_desc">%1$s · %2$s. Önizleme, televizyonun mevcut ses düzeyinde birkaç saniye çalar.</string>
 </resources>

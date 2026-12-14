@@ -178,7 +178,7 @@ object AlertCenter {
     /** Tests page: the chime of the discreet "earthquake nearby" notification, as configured. */
     fun playNoticeChime() {
         try {
-            val usage = if (prefs.noticeSound == "chime_always") android.media.AudioAttributes.USAGE_ALARM
+            val usage = if (prefs.noticeSound == "chime_always") AlarmPlayer.usageFor(app)
                 else android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT
             android.media.MediaPlayer().apply {
                 setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(usage)

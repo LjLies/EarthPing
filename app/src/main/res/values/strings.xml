@@ -413,4 +413,6 @@
     <string name="perm_overlay_why_tv">On a TV, this is what lets the warning appear over what you are watching.</string>
     <string name="perm_overlay_tv_steps">This TV has no settings page for this permission. It can be given from a computer, with adb:\n\n%1$s\n\nWithout it, the warning may not appear on screen, but the alarm and the spoken countdown still play.</string>
     <string name="set_location">Set location</string>
+    <string name="perm_battery_why_tv">Exempts EarthPing from Android\'s limits on apps working in the background, so it keeps listening while you use other apps.</string>
+    <string name="perm_battery_tv_steps">TVs have no settings page for this. It can be given from a computer, with adb:\n\n%1$s</string>
 </resources>

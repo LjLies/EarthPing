@@ -51,6 +51,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         }
         click("diagnostics") { startActivity(Intent(requireContext(), LogActivity::class.java)) }
         click("source") { open(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url)))) }
+        // A TV has no silent mode or Do Not Disturb to override.
+        if (Tv.isTv(requireContext())) findPreference<Preference>("override_silence")?.isVisible = false
         findPreference<Preference>("about")?.summary = getString(R.string.about_summary, BuildConfig.VERSION_NAME)
         updateSummaries()
     }
