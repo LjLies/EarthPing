@@ -78,6 +78,10 @@ class FeedAlertTest {
         AlertCenter.onFeedEvent(event(1, 6.1, 3, LatLng(-33.4, -70.6), id = "chile"))
         val e = AlertHistory.list().first { it.id.endsWith("#chile") }
         assertEquals("Central Italy", e.where)
+        // "Every magnitude" (for testing): even a small distant quake is listed
+        p.raw.edit().putString("feed_world", "all").commit()
+        AlertCenter.onFeedEvent(event(1, 2.1, 1, LatLng(35.7, 139.7), id = "tiny"))
+        assertTrue(AlertHistory.list().any { it.id.endsWith("#tiny") })
     }
 
     @Test fun googleLeadsOnceItHasTheQuake() {

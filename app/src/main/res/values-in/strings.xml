@@ -380,6 +380,7 @@
     </string-array>
     <string-array name="feed_world_entries">
         <item>Mati</item>
+        <item>Semua magnitudo</item>
         <item>Magnitudo 5 ke atas</item>
         <item>Magnitudo 6 ke atas</item>
         <item>Magnitudo 7 ke atas</item>

@@ -442,6 +442,7 @@
     </string-array>
     <string-array name="feed_world_entries">
         <item>Off</item>
+        <item>Every magnitude</item>
         <item>Magnitude 5 and above</item>
         <item>Magnitude 6 and above</item>
         <item>Magnitude 7 and above</item>
@@ -453,6 +454,7 @@
     </string-array>
     <string-array name="feed_world_values" translatable="false">
         <item>0</item>
+        <item>all</item>
         <item>5</item>
         <item>6</item>
         <item>7</item>

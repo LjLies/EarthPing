@@ -388,6 +388,7 @@
     </string-array>
     <string-array name="feed_world_entries">
         <item>Desactivado</item>
+        <item>Cualquier magnitud</item>
         <item>Magnitud 5 o más</item>
         <item>Magnitud 6 o más</item>
         <item>Magnitud 7 o más</item>

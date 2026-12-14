@@ -384,6 +384,7 @@
     </string-array>
     <string-array name="feed_world_entries">
         <item>Ανενεργό</item>
+        <item>Οποιοδήποτε μέγεθος</item>
         <item>Μέγεθος 5 και άνω</item>
         <item>Μέγεθος 6 και άνω</item>
         <item>Μέγεθος 7 και άνω</item>

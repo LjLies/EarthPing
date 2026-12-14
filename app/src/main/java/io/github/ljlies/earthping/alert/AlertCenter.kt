@@ -776,7 +776,7 @@ object AlertCenter {
             }
         }
         val place = prefs.userDecoys.map { it to mmiAt(it.latLng) }.filter { Math.round(it.second) >= FEED_MIN_MMI }.maxByOrNull { it.second }?.first
-        val world = prefs.feedWorldMinMag.takeIf { it > 0 && mag >= it } != null
+        val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (place == null && !world) return
         val silent = !feedNotified.add(a.id)
         while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())

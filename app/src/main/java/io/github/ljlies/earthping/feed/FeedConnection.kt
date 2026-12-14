@@ -171,7 +171,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         val areas = (listOfNotNull(prefs.effectiveLocation()) + prefs.userDecoys.map { it.latLng })
             .map { FeedRequest.Area(it.lat, it.lon, 10.0, mmi = AlertCenter.FEED_MIN_MMI) }
         return FeedRequest.register(prefs.pushDevice, endpoint, p256dh, auth, areas,
-            prefs.feedWorldMinMag.takeIf { it > 0 }, minConfidence = 1)
+            prefs.feedWorldMinMag, minConfidence = 1)
     }
 
     private fun sendRegister(client: FeedClient) {

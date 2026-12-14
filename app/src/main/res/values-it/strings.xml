@@ -400,6 +400,7 @@
     </string-array>
     <string-array name="feed_world_entries">
         <item>No</item>
+        <item>Qualsiasi magnitudo</item>
         <item>Magnitudo 5 e oltre</item>
         <item>Magnitudo 6 e oltre</item>
         <item>Magnitudo 7 e oltre</item>

@@ -226,9 +226,12 @@ class Prefs(context: Context) {
         get() = p.getLong("push_until", 0)
         set(v) = p.edit().putLong("push_until", v).apply()
 
-    /** Notify about feed earthquakes anywhere from this magnitude; 0: off. */
-    val feedWorldMinMag: Double
-        get() = p.getString("feed_world", null)?.toDoubleOrNull() ?: 0.0
+    /** Notify about feed earthquakes anywhere from this magnitude; null: off. "all" (for testing) is every one. */
+    val feedWorldMinMag: Double?
+        get() = when (val v = p.getString("feed_world", null)) {
+            "all" -> -10.0
+            else -> v?.toDoubleOrNull()?.takeIf { it > 0 }
+        }
 
     var ttsEnabled: Boolean
         get() = p.getBoolean("tts", true)

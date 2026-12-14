@@ -380,6 +380,7 @@
     </string-array>
     <string-array name="feed_world_entries">
         <item>關閉</item>
+        <item>所有規模</item>
         <item>規模 5 以上</item>
         <item>規模 6 以上</item>
         <item>規模 7 以上</item>
