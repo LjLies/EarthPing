@@ -106,6 +106,10 @@ class FeedTest {
         assertEquals(3, area.getInt("mmi"))
         assertFalse(area.has("mag"))
         assertFalse("no worldwide threshold", r.has("world"))
+        // "Every magnitude" (stored as -10) goes out as 0, the lowest ShakePing accepts
+        val every = org.json.JSONObject(io.github.ljlies.earthping.feed.FeedRequest.register("dev1", "https://push.example.org/x", "pk", "au",
+            emptyList(), -10.0, 1))
+        assertEquals(0.0, every.getDouble("world"), 1e-9)
     }
 
     @Test fun addresses() {

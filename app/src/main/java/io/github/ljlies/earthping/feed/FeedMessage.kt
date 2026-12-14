@@ -148,7 +148,8 @@ object FeedRequest {
                 })
             }
         })
-        worldMagnitude?.let { put("world", it) }
+        // "Every magnitude" is stored as -10; ShakePing accepts 0 to 10, and 0 already means every quake.
+        worldMagnitude?.let { put("world", it.coerceIn(0.0, 10.0)) }
         put("min_confidence", minConfidence)
     }.toString()
 
