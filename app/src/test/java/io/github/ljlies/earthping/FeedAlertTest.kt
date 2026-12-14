@@ -118,4 +118,20 @@ class FeedAlertTest {
         AlertCenter.onFeedEvent(event(1, 5.8, 3, far, id = "n2", ageS = 5 + 100))
         assertTrue(AlertCenter.active !== q2)
     }
+
+    /** ShakePing's test earthquakes take the real path, marked as tests. */
+    @Test fun serverTestQuake() {
+        setUp()
+        val epi = Geo.destination(user, 45.0, 50.0)
+        val text = FeedTest.shakePing(1, 5.5, 3, epi.lat, epi.lon, "t1", Instant.ofEpochMilli(System.currentTimeMillis() - 3000).toString())
+            .replace("\"rev\": 1,", "\"rev\": 1, \"test\": true,")
+        val a = (FeedParser.parse(text, src) as FeedMessage.Event).alert
+        assertTrue(a.isTestEvent)
+        AlertCenter.onFeedEvent(a)
+        val q = AlertCenter.active!!
+        assertEquals(a.id, q.alert.id)
+        assertTrue(q.isTest)
+        assertEquals("Test", AlertHistory.list().first { it.id == a.id }.note)
+        AlertCenter.silence()
+    }
 }

@@ -100,6 +100,7 @@ object FeedParser {
             magnitudeMin = p.optDoubleOrNull("mag_min"),
             magnitudeMax = p.optDoubleOrNull("mag_max"),
             magnitudeType = p.optString("magtype").ifEmpty { null },
+            isTestEvent = p.optBoolean("test", false),
             regionName = p.optString("flynn_region").ifEmpty { null },
         )
     }

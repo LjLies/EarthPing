@@ -677,9 +677,9 @@ object AlertCenter {
         val q = a.quake
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
-        AlertHistory.add(app, a, sub, distanceKm = dist)
+        AlertHistory.add(app, a, sub, distanceKm = dist, note = if (a.isTestEvent) "Test" else null)
         if (place == null || Places.isAutoDecoy(place)) return
-        val title = str(R.string.notif_watched_quake, place.name, q?.magnitude?.let { "M${fmt1(it)}" } ?: "")
+        val title = testPrefix(a) + str(R.string.notif_watched_quake, place.name, q?.magnitude?.let { "M${fmt1(it)}" } ?: "")
         val text = buildString {
             dist?.let { append(str(R.string.km_from, km(it), place.name)) }
             if (q?.magnitude != null && dist != null) {
@@ -771,7 +771,7 @@ object AlertCenter {
             val sArrival = q.originMs + (Geo.hypocentralKm(Geo.distanceKm(user, epi), q.depthKm) / Geo.S_WAVE_KMS * 1000).toLong()
             if (sArrival > now - 60_000) {
                 EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(mmiAt(user))} here")
-                localQuake(a, user, isTest = false, System.currentTimeMillis())
+                localQuake(a, user, isTest = a.isTestEvent, System.currentTimeMillis())
                 return
             }
         }
@@ -783,8 +783,9 @@ object AlertCenter {
         if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
         if (place != null) { watchedQuake(a, Subscription(place, primary = false), silent); return }
         val region = a.regionName?.let { regionLabel(it) }
-        AlertHistory.add(app, a, null, distanceKm = user?.let { Geo.distanceKm(it, epi) }, where = region)
-        notifyOther(a.id, Notifications.CH_WATCHED, str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
+        AlertHistory.add(app, a, null, distanceKm = user?.let { Geo.distanceKm(it, epi) }, where = region,
+            note = if (a.isTestEvent) "Test" else null)
+        notifyOther(a.id, Notifications.CH_WATCHED, testPrefix(a) + str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
             listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
                 user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "), silent)
     }
@@ -824,6 +825,8 @@ object AlertCenter {
         if (wasLoud && prefs.ttsEnabled) speaker.announce(spoken().s(R.string.tts_withdrawn))
         changed()
     }
+
+    private fun testPrefix(a: Alert) = if (a.isTestEvent) str(R.string.test_prefix) + " " else ""
 
     /** seismicportal.eu writes regions in capitals ("CENTRAL ITALY"). */
     private fun regionLabel(r: String) = if (r != r.uppercase()) r else

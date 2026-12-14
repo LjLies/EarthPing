@@ -18,6 +18,11 @@ data class Alert(
     val kind: Kind,
     /** A test sent by the source itself (Google's test mode): recorded, never shown. */
     val isSourceTest: Boolean = false,
+    /**
+     * A test earthquake from a feed (ShakePing's SendTest, "test": true): handled like a real one,
+     * so the whole path is tried, but marked TEST on screen and in the history.
+     */
+    val isTestEvent: Boolean = false,
     val quake: Quake?,
     val issuedMs: Long? = null,
     val updatedMs: Long? = null,
