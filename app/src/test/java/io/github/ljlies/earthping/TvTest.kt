@@ -141,6 +141,21 @@ class TvTest {
         shoot("tv-settings", a)
     }
 
+    /** The main screen refreshes every second; unchanged rows must stay, or the remote's selection jumps. */
+    @Test @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi")
+    fun refreshKeepsRows() {
+        beTv()
+        prefs()
+        StayAliveTest.seedHistory(app)
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        ShadowLooper.idleMainLooper()
+        val history = a.findViewById<android.widget.LinearLayout>(R.id.history)
+        val first = history.getChildAt(0)
+        assertNotNull(first)
+        a.supportFragmentManager.fragments.filterIsInstance<io.github.ljlies.earthping.ui.StatusFragment>().first().refresh()
+        assertTrue(history.getChildAt(0) === first)
+    }
+
     @Test @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi")
     fun tvLauncher() {
         // Listed on the TV home screen, with a banner.

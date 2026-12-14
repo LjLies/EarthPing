@@ -126,16 +126,56 @@ class StatusFragment : Fragment() {
         androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(view, ColorStateList.valueOf(c.getColor(fg)))
     }
 
-    private fun row(parent: LinearLayout, icon: Int, title: String, detail: String?, chipText: String? = null, onClick: (() -> Unit)? = null) {
+    /** One row of a list; [onClick] is left out of equality, [clickKey] stands for it. */
+    private data class RowSpec(val icon: Int, val title: String, val detail: String?, val chipText: String?, val clickKey: String?) {
+        var onClick: (() -> Unit)? = null
+    }
+
+    /** Rows collected during [refresh], shown by [show]. */
+    private val pending = HashMap<LinearLayout, MutableList<RowSpec>>()
+
+    private fun row(parent: LinearLayout, icon: Int, title: String, detail: String?, chipText: String? = null,
+                    clickKey: String? = null, onClick: (() -> Unit)? = null) {
+        pending.getOrPut(parent) { ArrayList() } += RowSpec(icon, title, detail, chipText, clickKey).also { it.onClick = onClick }
+    }
+
+    /**
+     * Shows the rows collected for [parent], or [emptyText] when there are none. The list is
+     * redrawn every second: rebuild it only when something changed, or a row selected with a
+     * TV remote would lose the selection each time.
+     */
+    private fun show(parent: LinearLayout, emptyText: String? = null) {
+        val rows = pending.remove(parent).orEmpty()
+        val signature = listOf(rows, emptyText)
+        if (parent.getTag(R.id.rows_shown) == signature) return
+        parent.setTag(R.id.rows_shown, signature)
+        // Keep the selection on the same row if the list does change.
+        val focused = (0 until parent.childCount).firstOrNull { parent.getChildAt(it).hasFocus() }
+        parent.removeAllViews()
+        if (rows.isEmpty() && emptyText != null) {
+            val ctx = requireContext()
+            parent.addView(TextView(ctx).apply {
+                text = emptyText
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                setTextColor(ctx.getColor(R.color.on_surface_soft))
+                setPadding(0, 12, 0, 4)
+            })
+        }
+        rows.forEach { addRow(parent, it) }
+        focused?.let { i -> parent.getChildAt(i.coerceAtMost(parent.childCount - 1))?.takeIf { it.isFocusable }?.requestFocus() }
+    }
+
+    private fun addRow(parent: LinearLayout, r: RowSpec) {
         val v = layoutInflater.inflate(R.layout.row_two_line, parent, false)
-        v.findViewById<ImageView>(R.id.row_icon).setImageResource(icon)
-        v.findViewById<TextView>(R.id.row_title).text = title
-        v.findViewById<TextView>(R.id.row_detail).apply { text = detail; visibility = if (detail.isNullOrEmpty()) View.GONE else View.VISIBLE }
-        if (chipText != null) {
+        v.findViewById<ImageView>(R.id.row_icon).setImageResource(r.icon)
+        v.findViewById<TextView>(R.id.row_title).text = r.title
+        v.findViewById<TextView>(R.id.row_detail).apply { text = r.detail; visibility = if (r.detail.isNullOrEmpty()) View.GONE else View.VISIBLE }
+        if (r.chipText != null) {
             val c = v.findViewById<TextView>(R.id.row_chip)
             c.visibility = View.VISIBLE
-            chip(c, chipText, R.color.chip_neutral_bg, R.color.chip_neutral_fg)
+            chip(c, r.chipText, R.color.chip_neutral_bg, R.color.chip_neutral_fg)
         }
+        val onClick = r.onClick
         if (onClick != null) {
             val ripple = android.util.TypedValue()
             requireContext().theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
@@ -231,7 +271,6 @@ class StatusFragment : Fragment() {
 
         // Areas
         val areas = root.findViewById<LinearLayout>(R.id.areas)
-        areas.removeAllViews()
         val subs = Places.subscriptions(ctx)
         val me = prefs.effectiveLocation()
         val loc = prefs.lastLocation()
@@ -246,21 +285,13 @@ class StatusFragment : Fragment() {
         subs.filter { !it.primary && !Places.isAutoDecoy(it.place) }.forEach {
             row(areas, R.drawable.ic_pref_places, it.place.name, getString(R.string.watched_detail))
         }
+        show(areas)
 
         // History
         val history = root.findViewById<LinearLayout>(R.id.history)
-        history.removeAllViews()
         val entries = AlertHistory.list()
         root.findViewById<View>(R.id.clear_history).visibility = if (entries.isEmpty()) View.INVISIBLE else View.VISIBLE
         root.findViewById<View>(R.id.history_map).visibility = if (entries.any { it.position != null }) View.VISIBLE else View.GONE
-        if (entries.isEmpty()) {
-            history.addView(TextView(ctx).apply {
-                text = getString(R.string.no_alerts_yet)
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
-                setTextColor(ctx.getColor(R.color.on_surface_soft))
-                setPadding(0, 12, 0, 4)
-            })
-        }
         val df = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         entries.take(15).forEach { e ->
             val icon = if (e.kind == "earthquake") R.drawable.ic_pref_quake else R.drawable.ic_pref_storm
@@ -276,9 +307,10 @@ class StatusFragment : Fragment() {
                 if (e.revisions > 0) add(resources.getQuantityString(R.plurals.history_revisions, e.revisions, e.revisions))
                 e.note?.let { add(noteLabel(ctx, it)) }
             }.joinToString(" · ")
-            row(history, icon, title, detail, onClick = if (e.position == null) null else ({
+            row(history, icon, title, detail, clickKey = e.event.takeIf { e.position != null }, onClick = if (e.position == null) null else ({
                 startActivity(Intent(ctx, HistoryMapActivity::class.java).putExtra(HistoryMapActivity.EXTRA_EVENT, e.event))
             }))
         }
+        show(history, emptyText = getString(R.string.no_alerts_yet))
     }
 }
