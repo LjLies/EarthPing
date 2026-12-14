@@ -54,6 +54,20 @@ later is needed.
   automatic decoys, whose alerts are only logged.
 - **Other public alerts.** Google uses the same channel for floods, storms, fires and similar
   alerts ("crisis alerts"). You are notified about the ones for your area and your watched places.
+- **An earthquake server (optional).** In Settings → Earthquake server you can add a
+  [ShakePing](https://github.com/LjLies/ShakePing) server you run yourself (`name:port`), or
+  `www.seismicportal.eu`. EarthPing stays connected to it while alerts are on and works out
+  from each earthquake's magnitude and position whether you, or a watched place, should feel
+  it (intensity III or more). For you, it then warns as it does for Google's alerts; for a
+  watched place, it notifies. Google's alert and the server's for the same earthquake become
+  one warning, and once Google has sent one, Google's updates are the ones shown.
+  - ShakePing rates each estimate from a first guess to well constrained. "Full warning from"
+    sets which one sounds the alarm; earlier ones show a quiet notification. If ShakePing
+    later withdraws a detection, the warning stops and says so.
+  - "Earthquakes anywhere" notifies you of every earthquake above a magnitude, wherever it is.
+  - seismicportal.eu publishes earthquakes a few minutes after they happen, too late for a
+    warning: with it, you get notifications for watched places and "earthquakes anywhere".
+  - The connection keeps the phone's radio busier than Google's alone, so it uses more battery.
 - **History map.** Recent alerts are listed on the main screen and shown on a map, each with
   the latest magnitude, epicentre, depth and estimated intensity that Google sent for it.
 - **Test mode.** Choose a delay, the seconds until shaking and a magnitude. EarthPing then
@@ -108,6 +122,9 @@ language and speak in another.
 - **Sent to Google:** the topics, meaning your ~40 km cell mixed with three decoys, plus an
   anonymous checkin. By default the checkin uses a generic device profile, not your phone's
   build fingerprint.
+- **Earthquake server:** if you add one, it sees your IP address while EarthPing is connected.
+  Nothing else is sent to it: every earthquake comes to the phone, which decides alone which
+  ones concern you.
 - **Maps** are offline: the world map is inside the app, and nothing is downloaded to show it.
 - **Location** comes from the network location provider; GPS is used only rarely and briefly,
   when nothing else works. You can also set it by hand.

@@ -1,7 +1,7 @@
 # How EarthPing works
 
-The technical side: the protocol it speaks with Google, how it stays connected, and how it finds
-your location. For building and releasing, see [BUILDING.md](BUILDING.md).
+The technical side: the protocol it speaks with Google, earthquake feeds, how it stays
+connected, and how it finds your location. For building and releasing, see [BUILDING.md](BUILDING.md).
 
 ## How the protocol works
 
@@ -33,6 +33,30 @@ This is a summary of the protocol as worked out by the
 4. **Liveness.** EarthPing sends heartbeats from exact `AllowWhileIdle` alarms, so they keep
    working in Doze. A heartbeat with no answer within 30 s means the connection is dead.
    Received message ids are acknowledged, so Google doesn't send them again.
+
+## Earthquake feeds
+
+An earthquake server is read over a WebSocket in [seismicportal.eu's format](https://www.seismicportal.eu/realtime.html),
+which ShakePing extends with revision numbers, a confidence level (1 to 3), a magnitude range
+and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). One parser
+(`feed/FeedMessage.kt`) reads both. What the user types becomes the address in
+`feed/FeedAddress.kt`: `name:port` is `ws://name:port/realtime_events/v1`, a bare name or port
+443 is `wss://`.
+
+- **One alert model.** Google's alerts and feed events both become an `Alert` (`alert/Alert.kt`),
+  so `AlertCenter` decides on them the same way. `sameQuake` (150 km, 90 s) merges the same quake
+  from both sources into one warning; once Google's alert is in, the feed's revisions are ignored,
+  so the warning doesn't swing between two estimates.
+- **What concerns the user.** A feed sends every earthquake, so the app estimates the intensity
+  (Allen, Wald & Worden 2012) at the user's location and at each watched place. III or more where
+  the user is, with the S-wave still to come (or passed less than a minute ago), is a warning;
+  at a watched place it is a notification.
+- **Fewer updates.** `FeedTracker` drops messages older than one already seen and passes a
+  revision on only when something visible changed, or every 5 s, since ShakePing may revise a
+  young event several times a second.
+- **Connection.** `FeedClient` (OkHttp) runs in the listener service, pings every 30 s and
+  reconnects with a growing delay (5 s to 5 min), and at once when the network changes. The
+  parser, tracker and client use no Android classes, for a future desktop version.
 
 ## Staying alive
 
