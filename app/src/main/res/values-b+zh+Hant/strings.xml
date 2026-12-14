@@ -368,6 +368,11 @@
     <string name="warning_withdrawn">地震警報已撤回</string>
     <string name="tts_withdrawn">地震警報已撤回。</string>
     <string name="note_withdrawn">已撤回</string>
+    <string name="feed_push">推播通知（UnifiedPush）</string>
+    <string name="feed_push_summary">讓伺服器透過 UnifiedPush 分發器應用程式喚醒 EarthPing，使連線在地震之間可以關閉。僅限 ShakePing 伺服器。</string>
+    <string name="feed_push_no_distributor">未安裝 UnifiedPush 分發器。</string>
+    <string name="feed_push_choose">UnifiedPush 分發器</string>
+    <string name="feed_sleeping">已關閉；伺服器會以推播喚醒 EarthPing</string>
     <string-array name="feed_confidence_entries">
         <item>第一次估計（最快）</item>
         <item>可用的估計</item>

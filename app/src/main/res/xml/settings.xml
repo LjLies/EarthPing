@@ -114,6 +114,13 @@
             app:entries="@array/feed_confidence_entries"
             app:entryValues="@array/feed_confidence_values"
             app:defaultValue="2" />
+        <SwitchPreferenceCompat
+            app:key="feed_push"
+            app:dependency="feed_server"
+            app:icon="@drawable/ic_pref_heartbeat"
+            app:title="@string/feed_push"
+            app:summary="@string/feed_push_summary"
+            app:defaultValue="false" />
         <ListPreference
             app:key="feed_world"
             app:dependency="feed_server"

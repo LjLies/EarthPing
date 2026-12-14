@@ -372,6 +372,11 @@
     <string name="warning_withdrawn">Η προειδοποίηση σεισμού ανακλήθηκε</string>
     <string name="tts_withdrawn">Η προειδοποίηση σεισμού ανακλήθηκε.</string>
     <string name="note_withdrawn">ανακλήθηκε</string>
+    <string name="feed_push">Ειδοποιήσεις push (UnifiedPush)</string>
+    <string name="feed_push_summary">Επιτρέπει στον διακομιστή να ξυπνά το EarthPing μέσω μιας εφαρμογής διανομέα UnifiedPush, ώστε η σύνδεση να κλείνει ανάμεσα στους σεισμούς. Μόνο διακομιστές ShakePing.</string>
+    <string name="feed_push_no_distributor">Δεν υπάρχει εγκατεστημένος διανομέας UnifiedPush.</string>
+    <string name="feed_push_choose">Διανομέας UnifiedPush</string>
+    <string name="feed_sleeping">Κλειστή· ο διακομιστής θα ξυπνήσει το EarthPing με push</string>
     <string-array name="feed_confidence_entries">
         <item>Την πρώτη εκτίμηση (ταχύτερη)</item>
         <item>Μια αξιοποιήσιμη εκτίμηση</item>

@@ -89,6 +89,25 @@ class FeedTest {
         assertNull(FeedParser.parse("not json", src))
     }
 
+    @Test fun push() {
+        val hello = FeedParser.parse("""{"action": "hello", "data": "ShakePing", "features": ["eew", "push"], "vapid": "BKey"}""", src) as FeedMessage.Hello
+        assertEquals("BKey", hello.vapid)
+        assertEquals(FeedMessage.Registered("dev1", 1765741234567L, null, null),
+            FeedParser.parse("""{"action": "registered", "data": "dev1", "expires": 1765741234567}""", src))
+        assertEquals(FeedMessage.Registered("dev1", null, "too_many_devices", "full"),
+            FeedParser.parse("""{"action": "registered", "data": "dev1", "error": "too_many_devices", "reason": "full"}""", src))
+        val r = org.json.JSONObject(io.github.ljlies.earthping.feed.FeedRequest.register("dev1", "https://push.example.org/x", "pk", "au",
+            listOf(io.github.ljlies.earthping.feed.FeedRequest.Area(45.4642, 9.1900, 10.0, mmi = 3)), null, 1))
+        assertEquals("register", r.getString("action"))
+        assertEquals("dev1", r.getString("device"))
+        val area = r.getJSONArray("areas").getJSONObject(0)
+        assertEquals(45.5, area.getDouble("lat"), 1e-9) // rounded to 0.1°
+        assertEquals(9.2, area.getDouble("lon"), 1e-9)
+        assertEquals(3, area.getInt("mmi"))
+        assertFalse(area.has("mag"))
+        assertFalse("no worldwide threshold", r.has("world"))
+    }
+
     @Test fun addresses() {
         assertEquals("ws://ljlbox:38002/realtime_events/v1", FeedAddress.url("ljlbox:38002"))
         assertEquals("ws://192.168.1.5:38002/realtime_events/v1", FeedAddress.url(" 192.168.1.5:38002/ "))

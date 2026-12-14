@@ -388,6 +388,11 @@
     <string name="warning_withdrawn">Allerta terremoto ritirata</string>
     <string name="tts_withdrawn">L\'allerta terremoto è stata ritirata.</string>
     <string name="note_withdrawn">ritirata</string>
+    <string name="feed_push">Notifiche push (UnifiedPush)</string>
+    <string name="feed_push_summary">Permette al server di svegliare EarthPing tramite un\'app distributore UnifiedPush, così la connessione può chiudersi tra un terremoto e l\'altro. Solo server ShakePing.</string>
+    <string name="feed_push_no_distributor">Nessun distributore UnifiedPush installato.</string>
+    <string name="feed_push_choose">Distributore UnifiedPush</string>
+    <string name="feed_sleeping">Chiusa; il server sveglierà EarthPing con una notifica push</string>
     <string-array name="feed_confidence_entries">
         <item>La prima stima (più veloce)</item>
         <item>Una stima utilizzabile</item>

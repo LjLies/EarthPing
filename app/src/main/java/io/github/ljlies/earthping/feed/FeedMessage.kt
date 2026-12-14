@@ -26,8 +26,15 @@ sealed class FeedMessage {
     /** The earthquake [id] ended and won't be revised again. */
     data class Final(val id: String, val revision: Int?) : FeedMessage()
 
-    /** First message from a ShakePing server: its name, version, clock and extra features. */
-    data class Hello(val server: String, val version: String?, val timeMs: Long?, val features: List<String>) : FeedMessage()
+    /**
+     * First message from a ShakePing server: its name, version, clock and extra features. With
+     * "push" among them, [vapid] is the key the server signs its pushes with.
+     */
+    data class Hello(val server: String, val version: String?, val timeMs: Long?, val features: List<String>,
+                     val vapid: String? = null) : FeedMessage()
+
+    /** Answer to our [FeedRequest.register]: accepted until [expiresMs], or refused with [error]. */
+    data class Registered(val device: String, val expiresMs: Long?, val error: String?, val reason: String?) : FeedMessage()
 }
 
 object FeedParser {
@@ -52,7 +59,10 @@ object FeedParser {
             }
             "final" -> o.optString("data").ifEmpty { null }?.let { FeedMessage.Final(key(source, it), o.optIntOrNull("rev")) }
             "hello" -> FeedMessage.Hello(o.optString("data"), o.optString("version").ifEmpty { null }, o.optLongOrNull("time"),
-                o.optJSONArray("features")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty())
+                o.optJSONArray("features")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
+                o.optString("vapid").ifEmpty { null })
+            "registered" -> FeedMessage.Registered(o.optString("data"), o.optLongOrNull("expires"),
+                o.optString("error").ifEmpty { null }, o.optString("reason").ifEmpty { null })
             else -> null
         }
     }
@@ -107,4 +117,39 @@ object FeedParser {
     private fun JSONObject.optLongOrNull(k: String): Long? =
         if (has(k) && !isNull(k) && get(k) is Number) getLong(k) else null
     private fun org.json.JSONArray.optDoubleOrNull(i: Int): Double? = optDouble(i).takeIf { !it.isNaN() }
+}
+
+/** What the app sends to a ShakePing server (seismicportal.eu takes nothing). */
+object FeedRequest {
+    /** An area to be woken for: within [radiusKm] of a point, from an expected intensity or a magnitude. */
+    data class Area(val lat: Double, val lon: Double, val radiusKm: Double, val mmi: Int? = null, val magnitude: Double? = null)
+
+    /**
+     * Asks the server to push the first message of each earthquake that matches [areas], or reaches
+     * [worldMagnitude] anywhere, to [endpoint], encrypted for [p256dh] and [auth] (RFC 8291).
+     * Positions are rounded to 0.1° (about 10 km): the server needs no more.
+     */
+    fun register(device: String, endpoint: String, p256dh: String, auth: String, areas: List<Area>,
+                 worldMagnitude: Double?, minConfidence: Int): String = JSONObject().apply {
+        put("action", "register")
+        put("device", device)
+        put("endpoint", endpoint)
+        put("p256dh", p256dh)
+        put("auth", auth)
+        put("areas", org.json.JSONArray().apply {
+            areas.forEach { a ->
+                put(JSONObject().apply {
+                    put("lat", Math.round(a.lat * 10) / 10.0)
+                    put("lon", Math.round(a.lon * 10) / 10.0)
+                    put("r", a.radiusKm)
+                    a.mmi?.let { put("mmi", it) }
+                    a.magnitude?.let { put("mag", it) }
+                })
+            }
+        })
+        worldMagnitude?.let { put("world", it) }
+        put("min_confidence", minConfidence)
+    }.toString()
+
+    fun unregister(device: String): String = JSONObject().put("action", "unregister").put("device", device).toString()
 }

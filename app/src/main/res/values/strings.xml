@@ -430,6 +430,11 @@
     <string name="warning_withdrawn">Earthquake warning withdrawn</string>
     <string name="tts_withdrawn">The earthquake warning has been withdrawn.</string>
     <string name="note_withdrawn">withdrawn</string>
+    <string name="feed_push">Push notifications (UnifiedPush)</string>
+    <string name="feed_push_summary">Lets the server wake EarthPing through a UnifiedPush distributor app, so the connection can close between earthquakes. ShakePing servers only.</string>
+    <string name="feed_push_no_distributor">No UnifiedPush distributor is installed.</string>
+    <string name="feed_push_choose">UnifiedPush distributor</string>
+    <string name="feed_sleeping">Closed; the server will wake EarthPing by push</string>
     <string-array name="feed_confidence_entries">
         <item>The first estimate (fastest)</item>
         <item>A usable estimate</item>

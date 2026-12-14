@@ -28,7 +28,6 @@ class FeedClient(
     }
 
     val source = Source(Source.Type.FEED, FeedAddress.label(url))
-    val tracker = FeedTracker()
 
     /** The server said hello and lists "eew": it sends cancel and final, so remove can be ignored. */
     @Volatile var sendsCancel = false
@@ -50,6 +49,9 @@ class FeedClient(
     @Volatile private var stopped = false
 
     fun start() = timer.execute { connect() }
+
+    /** Sends a message to the server; false if not connected (it is not queued). */
+    fun send(text: String): Boolean = socket?.takeIf { connected }?.send(text) ?: false
 
     /** Drops the connection and opens a new one now (the network changed). */
     fun reconnect() = timer.execute {

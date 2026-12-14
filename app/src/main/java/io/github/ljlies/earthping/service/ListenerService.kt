@@ -336,6 +336,7 @@ class ListenerService : Service() {
         prefs.setLastLocation(l.latitude, l.longitude, src, System.currentTimeMillis())
         ServiceStatus.locationInfo = String.format(java.util.Locale.US, "%.3f, %.3f (%s)", l.latitude, l.longitude, src)
         refreshTopics(force = false)
+        feed.onFiltersChanged()
     }
 
     private fun refreshTopics(force: Boolean) {

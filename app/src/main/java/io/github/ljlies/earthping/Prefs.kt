@@ -192,6 +192,40 @@ class Prefs(context: Context) {
     val feedMinConfidence: Int
         get() = listInt("feed_confidence", 2).coerceIn(1, 3)
 
+    /** Let the feed's server wake the app through UnifiedPush. */
+    val feedPush: Boolean
+        get() = p.getBoolean("feed_push", false)
+
+    /** This install's id towards the server's push registry (random, made once). */
+    val pushDevice: String
+        get() = p.getString("push_device", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").also {
+            p.edit().putString("push_device", it).apply()
+        }
+
+    /** The UnifiedPush endpoint and its public keys (RFC 8291), from the distributor. */
+    var pushEndpoint: String?
+        get() = p.getString("push_endpoint", null)
+        set(v) = p.edit().putString("push_endpoint", v).apply()
+    var pushP256dh: String?
+        get() = p.getString("push_p256dh", null)
+        set(v) = p.edit().putString("push_p256dh", v).apply()
+    var pushAuth: String?
+        get() = p.getString("push_auth", null)
+        set(v) = p.edit().putString("push_auth", v).apply()
+
+    /** "<server address> <VAPID key>" from the server's last hello. */
+    var feedVapid: String?
+        get() = p.getString("feed_vapid", null)
+        set(v) = p.edit().putString("feed_vapid", v).apply()
+
+    /** The server (address) that accepted our push registration, and until when. */
+    var pushRegisteredServer: String?
+        get() = p.getString("push_server", null)
+        set(v) = p.edit().putString("push_server", v).apply()
+    var pushRegisteredUntil: Long
+        get() = p.getLong("push_until", 0)
+        set(v) = p.edit().putLong("push_until", v).apply()
+
     /** Notify about feed earthquakes anywhere from this magnitude; 0: off. */
     val feedWorldMinMag: Double
         get() = p.getString("feed_world", null)?.toDoubleOrNull() ?: 0.0

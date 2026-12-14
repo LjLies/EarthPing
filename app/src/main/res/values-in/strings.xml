@@ -368,6 +368,11 @@
     <string name="warning_withdrawn">Peringatan gempa dibatalkan</string>
     <string name="tts_withdrawn">Peringatan gempa telah dibatalkan.</string>
     <string name="note_withdrawn">dibatalkan</string>
+    <string name="feed_push">Notifikasi push (UnifiedPush)</string>
+    <string name="feed_push_summary">Memungkinkan server membangunkan EarthPing melalui aplikasi distributor UnifiedPush, sehingga koneksi dapat ditutup di antara gempa. Hanya server ShakePing.</string>
+    <string name="feed_push_no_distributor">Tidak ada distributor UnifiedPush yang terpasang.</string>
+    <string name="feed_push_choose">Distributor UnifiedPush</string>
+    <string name="feed_sleeping">Ditutup; server akan membangunkan EarthPing lewat push</string>
     <string-array name="feed_confidence_entries">
         <item>Perkiraan pertama (tercepat)</item>
         <item>Perkiraan yang dapat dipakai</item>

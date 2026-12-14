@@ -119,6 +119,9 @@ dependencies {
     // WebSocket client for earthquake feeds (ShakePing, seismicportal.eu); Apache-2.0. Plain JVM,
     // so a desktop EarthPing could use the same feed code. 4.x, because OkHttp 5 needs compileSdk 37.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // UnifiedPush, so an earthquake server can wake the app through any distributor; Apache-2.0.
+    // It decrypts the messages (RFC 8291) with Tink (Apache-2.0).
+    implementation("org.unifiedpush.android:connector:3.3.6")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

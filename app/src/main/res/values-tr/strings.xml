@@ -372,6 +372,11 @@
     <string name="warning_withdrawn">Deprem uyarısı geri çekildi</string>
     <string name="tts_withdrawn">Deprem uyarısı geri çekildi.</string>
     <string name="note_withdrawn">geri çekildi</string>
+    <string name="feed_push">Anlık bildirimler (UnifiedPush)</string>
+    <string name="feed_push_summary">Sunucunun EarthPing\'i bir UnifiedPush dağıtıcı uygulamasıyla uyandırmasını sağlar; böylece bağlantı depremler arasında kapanabilir. Yalnızca ShakePing sunucuları.</string>
+    <string name="feed_push_no_distributor">Yüklü bir UnifiedPush dağıtıcısı yok.</string>
+    <string name="feed_push_choose">UnifiedPush dağıtıcısı</string>
+    <string name="feed_sleeping">Kapalı; sunucu EarthPing\'i anlık bildirimle uyandıracak</string>
     <string-array name="feed_confidence_entries">
         <item>İlk tahmin (en hızlı)</item>
         <item>Kullanılabilir bir tahmin</item>
