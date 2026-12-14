@@ -116,6 +116,9 @@ dependencies {
     // The OpenGL ES build: the default one draws with Vulkan and requires it, which older devices
     // (e.g. the Nexus 7) don't have.
     implementation("org.maplibre.gl:android-sdk-opengl:13.7.1")
+    // WebSocket client for earthquake feeds (ShakePing, seismicportal.eu); Apache-2.0. Plain JVM,
+    // so a desktop EarthPing could use the same feed code. 4.x, because OkHttp 5 needs compileSdk 37.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

@@ -415,4 +415,41 @@
     <string name="set_location">Set location</string>
     <string name="perm_battery_why_tv">Exempts EarthPing from Android\'s limits on apps working in the background, so it keeps listening while you use other apps.</string>
     <string name="perm_battery_tv_steps">TVs have no settings page for this. It can be given from a computer, with adb:\n\n%1$s</string>
+
+    <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
+    <string name="cat_feed">Earthquake server</string>
+    <string name="feed_server">Server</string>
+    <string name="feed_server_none">None. A ShakePing server, or www.seismicportal.eu</string>
+    <string name="feed_server_dialog">The address of a ShakePing server (name:port), or www.seismicportal.eu. EarthPing stays connected to it while alerts are on, and warns of its earthquakes as it does of Google\'s.</string>
+    <string name="feed_connected">Connected to %s</string>
+    <string name="feed_not_connected">Not connected</string>
+    <string name="feed_confidence">Full warning from</string>
+    <string name="feed_confidence_note">Before that, a quiet notification. Only ShakePing servers rate their estimates.</string>
+    <string name="feed_world">Earthquakes anywhere</string>
+    <string name="notif_world_quake">%1$s earthquake: %2$s</string>
+    <string name="warning_withdrawn">Earthquake warning withdrawn</string>
+    <string name="tts_withdrawn">The earthquake warning has been withdrawn.</string>
+    <string name="note_withdrawn">withdrawn</string>
+    <string-array name="feed_confidence_entries">
+        <item>The first estimate (fastest)</item>
+        <item>A usable estimate</item>
+        <item>A well-constrained estimate (fewest false alarms)</item>
+    </string-array>
+    <string-array name="feed_world_entries">
+        <item>Off</item>
+        <item>Magnitude 5 and above</item>
+        <item>Magnitude 6 and above</item>
+        <item>Magnitude 7 and above</item>
+    </string-array>
+    <string-array name="feed_confidence_values" translatable="false">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </string-array>
+    <string-array name="feed_world_values" translatable="false">
+        <item>0</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
 </resources>

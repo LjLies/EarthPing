@@ -52,6 +52,10 @@ class LocalQuake(
     @Volatile var pictureRendering = false
     /** The first alert's id: revisions may come with other ids. */
     val eventId = alert.id
+    /** Ids of the other alerts merged into this warning (earlier ones, other sources', merged feed events). */
+    val otherIds: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+    /** The source withdrew the warning (a feed's cancel): silent, and shown as withdrawn. */
+    @Volatile var withdrawn = false
 
     val quake get() = alert.quake
     val epicenter get() = quake?.epicenter ?: alert.center()
@@ -86,6 +90,8 @@ class LocalQuake(
  * level of alarm. Must be [init]ed with a context before use.
  */
 object AlertCenter {
+    /** Feeds: the least expected shaking that counts as "near" (Google's alert areas start here too). */
+    const val FEED_MIN_MMI = 3
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -290,7 +296,7 @@ object AlertCenter {
      * (Google and an earthquake feed) into one warning.
      */
     private fun sameQuake(q: LocalQuake, a: Alert): Boolean {
-        if (q.alert.id == a.id) return true
+        if (q.alert.id == a.id || a.id in q.otherIds) return true
         // Tests only ever revise themselves, and real alerts never merge into a test.
         if (q.isTest || a.source == Source.TEST) return false
         val e1 = q.epicenter; val e2 = a.quake?.epicenter
@@ -301,7 +307,8 @@ object AlertCenter {
 
     private fun localQuake(a: Alert, user: LatLng, isTest: Boolean, receivedAt: Long) {
         val current = active
-        if (current != null && sameQuake(current, a) && System.currentTimeMillis() - current.receivedAtMs < 10 * 60_000) {
+        // A withdrawn warning is not revised: another source confirming the quake starts a new one.
+        if (current != null && !current.withdrawn && sameQuake(current, a) && System.currentTimeMillis() - current.receivedAtMs < 10 * 60_000) {
             revise(current, a)
             return
         }
@@ -312,7 +319,8 @@ object AlertCenter {
         val loud = shouldBeLoud(q)
         EventLog.log("Decision for ${a.id}: estimated intensity ${q.estimatedMmi?.let { String.format(Locale.US, "%.1f", it) } ?: "?"}" +
             ", inside contour ${q.contourMmi ?: "none"}, loud threshold ${prefs.loudMinMmi.takeIf { it > 0 } ?: "any"}" +
-            ", siren threshold ${prefs.sirenMinMmi.takeIf { it > 0 } ?: "never"} → ${if (loud) "LOUD" else "notice"}")
+            ", siren threshold ${prefs.sirenMinMmi.takeIf { it > 0 } ?: "never"}" +
+            (a.confidence?.let { ", confidence $it (loud from ${prefs.feedMinConfidence})" } ?: "") + " → ${if (loud) "LOUD" else "notice"}")
         if (loud) startLoud(q) else postLocalNotification(q)
         changed()
     }
@@ -327,6 +335,7 @@ object AlertCenter {
         val oldDist = q.distanceKm
         val oldMmi = q.effectiveMmi
         val oldS = q.sArrivalLocalMs
+        if (a.id != q.alert.id) q.otherIds += q.alert.id
         q.alert = a
         q.revision++
         q.updatedAtMs = System.currentTimeMillis()
@@ -473,6 +482,9 @@ object AlertCenter {
     }
 
     private fun shouldBeLoud(q: LocalQuake): Boolean {
+        // Feeds that rate their estimates (ShakePing): a quiet notice until the estimate is as
+        // good as the user asked for. Google and seismicportal.eu don't rate theirs.
+        q.alert.confidence?.let { if (it < prefs.feedMinConfidence) return false }
         val min = prefs.loudMinMmi
         if (min <= 0) return true
         val mmi = q.effectiveMmi ?: return true
@@ -576,6 +588,7 @@ object AlertCenter {
 
     /** Title for the notification or screen; [ctx] decides the language (an activity may differ). */
     fun localTitle(q: LocalQuake, ctx: Context = app): String {
+        if (q.withdrawn) return ctx.getString(R.string.warning_withdrawn)
         val mag = q.magnitude?.let { " M${fmt1(it)}" } ?: ""
         return (if (q.isTest) ctx.getString(R.string.test_prefix) + " " else "") + ctx.getString(R.string.notif_quake_title, mag)
     }
@@ -660,7 +673,7 @@ object AlertCenter {
 
     // ------------------------------------------------------------------ watched places & crisis alerts
 
-    private fun watchedQuake(a: Alert, sub: Subscription?) {
+    private fun watchedQuake(a: Alert, sub: Subscription?, silent: Boolean = false) {
         val q = a.quake
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
@@ -673,7 +686,7 @@ object AlertCenter {
                 append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.estimateMmi(q.magnitude, Geo.hypocentralKm(dist, q.depthKm)))))
             }
         }
-        notifyOther(a.id, Notifications.CH_WATCHED, title, text)
+        notifyOther(a.id, Notifications.CH_WATCHED, title, text, silent)
     }
 
     /** Public and SOS alerts: only Google sends them. */
@@ -699,7 +712,7 @@ object AlertCenter {
     private fun notifyOther(id: String, channel: String, title: String, text: String, silent: Boolean = false) {
         val nm = app.getSystemService(NotificationManager::class.java)
         // Opens this alert on the alert map, with the main screen behind it for Back.
-        val notificationId = 1000 + (id.hashCode() and 0xFFFFF)
+        val notificationId = otherNotificationId(id)
         val open = android.app.TaskStackBuilder.create(app)
             .addNextIntent(Intent(app, MainActivity::class.java))
             .addNextIntent(Intent(app, io.github.ljlies.earthping.ui.HistoryMapActivity::class.java)
@@ -715,6 +728,106 @@ object AlertCenter {
             .setOnlyAlertOnce(silent)
             .build())
     }
+
+    private fun otherNotificationId(id: String) = 1000 + (id.hashCode() and 0xFFFFF)
+
+    // ------------------------------------------------------------------ earthquake feeds
+
+    /** Feed events already notified for a watched place or worldwide: revisions update quietly. */
+    private val feedNotified = LinkedHashSet<String>()
+
+    /**
+     * An earthquake from a feed (ShakePing, seismicportal.eu), new or revised. Google sends an
+     * alert only where it expects shaking, but a feed sends every earthquake everywhere, so the
+     * app decides here what concerns the user:
+     *
+     * - a warning, as for Google's alerts, when shaking of [FEED_MIN_MMI] or more is expected at
+     *   the user's location and the S-wave is still coming (or passed less than a minute ago);
+     * - otherwise a notification when that shaking is expected at a watched place, or when the
+     *   magnitude reaches the "earthquakes anywhere" threshold in Settings.
+     *
+     * The same quake from Google and a feed is one warning (sameQuake). Once Google has sent it,
+     * Google's revisions lead and the feed's are ignored, so that the warning doesn't swing
+     * between two sources' estimates.
+     */
+    @Synchronized
+    fun onFeedEvent(a: Alert) {
+        val q = a.quake ?: return
+        val epi = q.epicenter ?: return
+        val mag = q.magnitude ?: return
+        if (!a.isEarthquake) return
+        val current = active
+        // After a withdrawal, a new detection at the same place is a new warning.
+        if (current != null && !current.withdrawn && sameQuake(current, a) && System.currentTimeMillis() - current.receivedAtMs < 10 * 60_000) {
+            current.otherIds += a.id
+            if (current.alert.source == Source.GOOGLE) return
+            revise(current, a)
+            return
+        }
+        fun mmiAt(p: LatLng) = Geo.estimateMmi(mag, Geo.hypocentralKm(Geo.distanceKm(p, epi), q.depthKm))
+        val now = System.currentTimeMillis() + prefs.clockOffsetMs
+        val user = prefs.effectiveLocation()
+        if (user != null && Math.round(mmiAt(user)) >= FEED_MIN_MMI && q.originMs != null) {
+            val sArrival = q.originMs + (Geo.hypocentralKm(Geo.distanceKm(user, epi), q.depthKm) / Geo.S_WAVE_KMS * 1000).toLong()
+            if (sArrival > now - 60_000) {
+                EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(mmiAt(user))} here")
+                localQuake(a, user, isTest = false, System.currentTimeMillis())
+                return
+            }
+        }
+        val place = prefs.userDecoys.map { it to mmiAt(it.latLng) }.filter { Math.round(it.second) >= FEED_MIN_MMI }.maxByOrNull { it.second }?.first
+        val world = prefs.feedWorldMinMag.takeIf { it > 0 && mag >= it } != null
+        if (place == null && !world) return
+        val silent = !feedNotified.add(a.id)
+        while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())
+        if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
+        if (place != null) { watchedQuake(a, Subscription(place, primary = false), silent); return }
+        val region = a.regionName?.let { regionLabel(it) }
+        AlertHistory.add(app, a, null, distanceKm = user?.let { Geo.distanceKm(it, epi) }, where = region)
+        notifyOther(a.id, Notifications.CH_WATCHED, str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
+            listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
+                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "), silent)
+    }
+
+    /**
+     * A feed withdrew an earthquake. "retracted": the detection didn't hold up, so a warning
+     * based on it stops and says so. "merged": it carries on as the event [into], whose
+     * revisions then update the same warning.
+     */
+    @Synchronized
+    fun onFeedCancel(id: String, reason: String, into: String?, source: Source) {
+        EventLog.log("Feed: $id cancelled ($reason${into?.let { " into $it" } ?: ""})")
+        val q = active
+        if (q != null && (q.alert.id == id || id in q.otherIds)) {
+            if (reason == "merged" && into != null) { q.otherIds += into; return }
+            // Only the source that leads the warning can withdraw it (not when Google confirmed it).
+            if (q.alert.id == id && !q.withdrawn) withdraw(q, source)
+            return
+        }
+        if (feedNotified.remove(id)) {
+            app.getSystemService(NotificationManager::class.java).cancel(otherNotificationId(id))
+            if (reason != "merged") AlertHistory.annotate(app, id, "Withdrawn")
+        }
+    }
+
+    private fun withdraw(q: LocalQuake, source: Source) {
+        EventLog.log("Warning ${q.eventId} withdrawn by ${source.name}")
+        val wasLoud = q.loud && !q.dismissed
+        q.withdrawn = true
+        q.dismissed = true
+        main.removeCallbacksAndMessages(SIREN_TOKEN)
+        player.stop()
+        speaker.stop()
+        AlertHistory.annotate(app, q.eventId, "Withdrawn")
+        app.getSystemService(NotificationManager::class.java).cancel(Notifications.ID_LOCAL_QUAKE)
+        postUpdateNotification(q)
+        if (wasLoud && prefs.ttsEnabled) speaker.announce(spoken().s(R.string.tts_withdrawn))
+        changed()
+    }
+
+    /** seismicportal.eu writes regions in capitals ("CENTRAL ITALY"). */
+    private fun regionLabel(r: String) = if (r != r.uppercase()) r else
+        r.lowercase(Locale.ROOT).split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.ROOT) } }
 
     // ------------------------------------------------------------------ test mode
 

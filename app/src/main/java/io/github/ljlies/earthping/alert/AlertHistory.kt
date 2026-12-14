@@ -32,6 +32,8 @@ data class HistoryEntry(
     val expiresMs: Long? = null,
     /** Crisis alerts: the area, as rings of points, to draw on the map. */
     val area: List<List<LatLng>>? = null,
+    /** Where the alert came from, when not Google: an earthquake feed's server. */
+    val source: String? = null,
 ) {
     val position: LatLng? get() = if (lat != null && lon != null) LatLng(lat, lon) else null
     val isEarthquake get() = kind == "earthquake"
@@ -67,7 +69,7 @@ object AlertHistory {
                         d("m"), d("d"), o.optString("n").ifEmpty { null },
                         event = o.optString("e").ifEmpty { id }, lat = d("lat"), lon = d("lon"), depthKm = d("z"),
                         originMs = l("o"), mmi = d("i"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"),
-                        area = o.optJSONArray("a")?.let { readArea(it) })
+                        area = o.optJSONArray("a")?.let { readArea(it) }, source = o.optString("src").ifEmpty { null })
                 }
             }
         } catch (_: Exception) {}
@@ -79,7 +81,7 @@ object AlertHistory {
      */
     @Synchronized
     fun add(ctx: Context, a: Alert, sub: Subscription?, note: String? = null, local: Boolean = false,
-            distanceKm: Double? = null, event: String? = null, at: LatLng? = null) {
+            distanceKm: Double? = null, event: String? = null, at: LatLng? = null, where: String? = null) {
         init(ctx)
         val kind = when {
             a.isEarthquake -> "earthquake"
@@ -94,7 +96,7 @@ object AlertHistory {
         val where = when {
             local || sub?.primary == true -> "my location"
             sub != null -> sub.place.name
-            else -> "?"
+            else -> where ?: "?"
         }
         val center = a.center()
         val place = at ?: sub?.place?.latLng
@@ -105,19 +107,30 @@ object AlertHistory {
         val fresh = HistoryEntry(now, a.id, kind, summary, where, q?.magnitude, distanceKm, note,
             event = key, lat = center?.lat, lon = center?.lon, depthKm = q?.depthKm, originMs = q?.originMs, mmi = mmi,
             expiresMs = a.expiresMs.takeIf { !a.isEarthquake },
-            area = a.areaRings().takeIf { !a.isEarthquake && it.isNotEmpty() })
+            area = a.areaRings().takeIf { !a.isEarthquake && it.isNotEmpty() },
+            source = a.source.name.takeIf { a.source.type == Source.Type.FEED })
         val i = entries.indexOfFirst { it.event == key && now - it.timeMs < 24 * 3600_000L }
         if (i >= 0) {
             val old = entries[i]
             entries[i] = fresh.copy(timeMs = old.timeMs, note = old.note, where = old.where.takeIf { it != "?" } ?: where,
                 distanceKm = distanceKm ?: old.distanceKm, mmi = mmi ?: old.mmi,
                 lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon, expiresMs = fresh.expiresMs ?: old.expiresMs,
-                area = fresh.area ?: old.area,
+                area = fresh.area ?: old.area, source = fresh.source ?: old.source,
                 revisions = old.revisions + 1, updatedMs = now)
         } else {
             entries.add(0, fresh)
         }
         while (entries.size > MAX) entries.removeAt(entries.size - 1)
+        save()
+    }
+
+    /** Adds a note ("Withdrawn") to the entry of [event], if there is one. */
+    @Synchronized
+    fun annotate(ctx: Context, event: String, note: String) {
+        init(ctx)
+        val i = entries.indexOfFirst { it.event == event || it.id == event }
+        if (i < 0) return
+        entries[i] = entries[i].copy(note = note)
         save()
     }
 
@@ -156,6 +169,7 @@ object AlertHistory {
                     if (e.revisions > 0) put("r", e.revisions); e.updatedMs?.let { put("u", it) }
                     e.expiresMs?.let { put("x", it) }
                     e.area?.let { put("a", writeArea(it)) }
+                    e.source?.let { put("src", it) }
                 })
             }
             file.writeText(arr.toString())

@@ -353,4 +353,30 @@
     <string name="set_location">Atur lokasi</string>
     <string name="perm_battery_why_tv">Membebaskan EarthPing dari batasan Android untuk aplikasi yang bekerja di latar belakang, sehingga tetap mendengarkan saat Anda memakai aplikasi lain.</string>
     <string name="perm_battery_tv_steps">TV tidak punya halaman setelan untuk ini. Izin dapat diberikan dari komputer, dengan adb:\n\n%1$s</string>
+
+    <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
+    <string name="cat_feed">Server gempa</string>
+    <string name="feed_server">Server</string>
+    <string name="feed_server_none">Tidak ada. Server ShakePing, atau www.seismicportal.eu</string>
+    <string name="feed_server_dialog">Alamat server ShakePing (nama:port), atau www.seismicportal.eu. EarthPing tetap terhubung selama peringatan aktif, dan memperingatkan gempanya seperti gempa dari Google.</string>
+    <string name="feed_connected">Terhubung ke %s</string>
+    <string name="feed_not_connected">Tidak terhubung</string>
+    <string name="feed_confidence">Peringatan penuh mulai</string>
+    <string name="feed_confidence_note">Sebelumnya, notifikasi senyap. Hanya server ShakePing yang menilai perkiraannya.</string>
+    <string name="feed_world">Gempa di mana saja</string>
+    <string name="notif_world_quake">Gempa %1$s: %2$s</string>
+    <string name="warning_withdrawn">Peringatan gempa dibatalkan</string>
+    <string name="tts_withdrawn">Peringatan gempa telah dibatalkan.</string>
+    <string name="note_withdrawn">dibatalkan</string>
+    <string-array name="feed_confidence_entries">
+        <item>Perkiraan pertama (tercepat)</item>
+        <item>Perkiraan yang dapat dipakai</item>
+        <item>Perkiraan yang terbatasi dengan baik (paling sedikit alarm palsu)</item>
+    </string-array>
+    <string-array name="feed_world_entries">
+        <item>Mati</item>
+        <item>Magnitudo 5 ke atas</item>
+        <item>Magnitudo 6 ke atas</item>
+        <item>Magnitudo 7 ke atas</item>
+    </string-array>
 </resources>

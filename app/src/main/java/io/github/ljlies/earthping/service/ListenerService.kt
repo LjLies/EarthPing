@@ -96,6 +96,8 @@ class ListenerService : Service() {
 
     lateinit var controller: ConnectionController
         private set
+    /** The earthquake feed set in Settings (ShakePing, seismicportal.eu), if any. */
+    private lateinit var feed: io.github.ljlies.earthping.feed.FeedConnection
     private var dndWatch: DndWatch? = null
     private lateinit var prefs: Prefs
     private lateinit var location: LocationTracker
@@ -128,12 +130,14 @@ class ListenerService : Service() {
         AlertCenter.init(this)
         dndWatch = DndWatch(this).also { it.start() }
         controller = ConnectionController(this) { AlertCenter.onDataMessage(it) }
+        feed = io.github.ljlies.earthping.feed.FeedConnection(this)
         location = LocationTracker(this) { onLocation(it) }
         location.start()
         locationGranted = location.hasCoarse
         registerNetwork()
         keepTvAwake()
         controller.start(Places.subscriptions(this).map { it.topic })
+        feed.update()
         WatchdogJob.schedule(this)
         ServiceStatus.addListener(statusListener)
         updateNotification()
@@ -241,6 +245,7 @@ class ListenerService : Service() {
                 if (!AlertCenter.speaker.available) AlertCenter.speaker.warmUp()
                 if (location.hasCoarse != locationGranted) { locationGranted = location.hasCoarse; location.restart() }
                 refreshTopics(force = true)
+                feed.update()
                 goForeground()
             }
             else -> controller.onAlarm(ConnectionController.ACTION_RECONNECT)
@@ -365,6 +370,8 @@ class ListenerService : Service() {
                     else -> "other"
                 }
                 controller.onNetwork(available = true, changed = previous != null && previous != network, kind = kind)
+                // A new network: the feed's old connection is dead or soon will be.
+                if (previous != null && previous != network) feed.onNetworkChanged()
             }
 
             override fun onLost(network: Network) {
@@ -444,6 +451,7 @@ class ListenerService : Service() {
         location.stop()
         netCallback?.let { try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } catch (_: Exception) {} }
         controller.stop()
+        feed.stop()
         releaseTvAwake()
         EventLog.log("Service stopped")
         if (prefs.serviceEnabled) scheduleRestart(this, 5_000)

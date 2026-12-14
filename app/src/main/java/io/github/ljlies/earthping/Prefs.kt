@@ -183,6 +183,19 @@ class Prefs(context: Context) {
         get() = listInt("loud_min_mmi", 0)
         set(v) = putListInt("loud_min_mmi", v)
 
+    /** Earthquake feed: a ShakePing server or seismicportal.eu, as typed (FeedAddress reads it). Empty: none. */
+    var feedServer: String
+        get() = p.getString("feed_server", "") ?: ""
+        set(v) = p.edit().putString("feed_server", v).apply()
+
+    /** Feeds that rate their estimates (1 first guess … 3 well constrained): the least for a loud warning. */
+    val feedMinConfidence: Int
+        get() = listInt("feed_confidence", 2).coerceIn(1, 3)
+
+    /** Notify about feed earthquakes anywhere from this magnitude; 0: off. */
+    val feedWorldMinMag: Double
+        get() = p.getString("feed_world", null)?.toDoubleOrNull() ?: 0.0
+
     var ttsEnabled: Boolean
         get() = p.getBoolean("tts", true)
         set(v) = p.edit().putBoolean("tts", v).apply()

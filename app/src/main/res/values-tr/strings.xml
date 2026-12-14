@@ -357,4 +357,30 @@
     <string name="set_location">Konumu ayarla</string>
     <string name="perm_battery_why_tv">EarthPing\'i Android\'in arka planda çalışan uygulamalara koyduğu sınırlardan muaf tutar; böylece siz başka uygulamaları kullanırken dinlemeye devam eder.</string>
     <string name="perm_battery_tv_steps">Televizyonlarda bunun için bir ayarlar sayfası yok. İzin bir bilgisayardan adb ile verilebilir:\n\n%1$s</string>
+
+    <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
+    <string name="cat_feed">Deprem sunucusu</string>
+    <string name="feed_server">Sunucu</string>
+    <string name="feed_server_none">Yok. Bir ShakePing sunucusu veya www.seismicportal.eu</string>
+    <string name="feed_server_dialog">Bir ShakePing sunucusunun adresi (ad:bağlantı noktası) veya www.seismicportal.eu. Uyarılar açıkken EarthPing ona bağlı kalır ve onun depremleri için Google\'ınkiler gibi uyarır.</string>
+    <string name="feed_connected">%s sunucusuna bağlı</string>
+    <string name="feed_not_connected">Bağlı değil</string>
+    <string name="feed_confidence">Tam uyarı için</string>
+    <string name="feed_confidence_note">Öncesinde sessiz bir bildirim. Tahminlerini yalnızca ShakePing sunucuları derecelendirir.</string>
+    <string name="feed_world">Her yerdeki depremler</string>
+    <string name="notif_world_quake">%1$s deprem: %2$s</string>
+    <string name="warning_withdrawn">Deprem uyarısı geri çekildi</string>
+    <string name="tts_withdrawn">Deprem uyarısı geri çekildi.</string>
+    <string name="note_withdrawn">geri çekildi</string>
+    <string-array name="feed_confidence_entries">
+        <item>İlk tahmin (en hızlı)</item>
+        <item>Kullanılabilir bir tahmin</item>
+        <item>İyi belirlenmiş bir tahmin (en az yanlış alarm)</item>
+    </string-array>
+    <string-array name="feed_world_entries">
+        <item>Kapalı</item>
+        <item>Büyüklük 5 ve üzeri</item>
+        <item>Büyüklük 6 ve üzeri</item>
+        <item>Büyüklük 7 ve üzeri</item>
+    </string-array>
 </resources>

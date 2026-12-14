@@ -33,6 +33,8 @@ data class Alert(
     /** The spread of the source's magnitude estimates, where it sends one. */
     val magnitudeMin: Double? = null,
     val magnitudeMax: Double? = null,
+    /** The source's magnitude type ("mb", "gqm" for ShakePing's own), where it says. */
+    val magnitudeType: String? = null,
     /** Intensity areas drawn by the source (Google's contours); intensity is otherwise estimated. */
     val contours: List<Contour> = emptyList(),
     /** A place name from the source: a feed's region, or a legacy Google alert's place. */

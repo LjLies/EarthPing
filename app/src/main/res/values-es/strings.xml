@@ -361,4 +361,30 @@
     <string name="set_location">Fijar ubicación</string>
     <string name="perm_battery_why_tv">Exime a EarthPing de los límites de Android para las aplicaciones en segundo plano, para que siga escuchando mientras usas otras aplicaciones.</string>
     <string name="perm_battery_tv_steps">Los televisores no tienen una página de ajustes para esto. Se puede conceder desde un ordenador, con adb:\n\n%1$s</string>
+
+    <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
+    <string name="cat_feed">Servidor de terremotos</string>
+    <string name="feed_server">Servidor</string>
+    <string name="feed_server_none">Ninguno. Un servidor ShakePing, o www.seismicportal.eu</string>
+    <string name="feed_server_dialog">La dirección de un servidor ShakePing (nombre:puerto), o www.seismicportal.eu. EarthPing se mantiene conectado mientras las alertas están activadas y avisa de sus terremotos igual que de los de Google.</string>
+    <string name="feed_connected">Conectado a %s</string>
+    <string name="feed_not_connected">No conectado</string>
+    <string name="feed_confidence">Alerta completa desde</string>
+    <string name="feed_confidence_note">Antes, una notificación discreta. Solo los servidores ShakePing califican sus estimaciones.</string>
+    <string name="feed_world">Terremotos en cualquier lugar</string>
+    <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
+    <string name="warning_withdrawn">Alerta de terremoto retirada</string>
+    <string name="tts_withdrawn">La alerta de terremoto ha sido retirada.</string>
+    <string name="note_withdrawn">retirada</string>
+    <string-array name="feed_confidence_entries">
+        <item>La primera estimación (más rápida)</item>
+        <item>Una estimación utilizable</item>
+        <item>Una estimación bien acotada (menos falsas alarmas)</item>
+    </string-array>
+    <string-array name="feed_world_entries">
+        <item>Desactivado</item>
+        <item>Magnitud 5 o más</item>
+        <item>Magnitud 6 o más</item>
+        <item>Magnitud 7 o más</item>
+    </string-array>
 </resources>
