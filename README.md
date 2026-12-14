@@ -138,3 +138,6 @@ GCM client.
 ## Licence
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+The alert sounds are also released under CC0: `notice_chime.wav`, and the siren, chimes and
+beeps that `AlarmPlayer.kt` synthesizes.
