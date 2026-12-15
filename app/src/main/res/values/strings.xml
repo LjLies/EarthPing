@@ -252,7 +252,7 @@
     <string name="welcome_title">Earthquake warnings, seconds ahead</string>
     <string name="welcome_body">EarthPing receives the earthquake alerts Google broadcasts for Android phones, directly and without Google Play Services or a Google account, and warns you before the strong shaking arrives. It also relays other public alerts for your area.\n\nTo be fast and reliable it has to stay connected in the background, know roughly where you are, and be allowed to sound an alarm even in silent mode.</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_body">Only your coarse area (a cell about 40 km wide, mixed with three other places) is sent to Google\'s push server, with an anonymous device identity. Nothing is sent anywhere else, and there are no analytics.</string>
+    <string name="privacy_body">Only your coarse area (a cell about 40 km wide, mixed with three other places) is sent to Google\'s push server, with an anonymous device identity. Nothing is sent anywhere else unless you add an earthquake server in the settings, and there are no analytics.</string>
     <string name="permissions_intro">Allow what is required to continue. The recommended items make warnings faster and harder to miss.</string>
     <string name="perm_ok">Allowed</string>
     <string name="perm_required">Required</string>

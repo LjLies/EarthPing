@@ -213,7 +213,7 @@
     <string name="welcome_title">Deprem uyarıları, saniyeler önceden</string>
     <string name="welcome_body">EarthPing, Google\'ın Android telefonlar için yayınladığı deprem uyarılarını Google Play Hizmetleri veya Google hesabı olmadan doğrudan alır ve kuvvetli sarsıntı gelmeden önce sizi uyarır. Bölgenizdeki diğer kamu uyarılarını da iletir.\n\nHızlı ve güvenilir olması için arka planda bağlı kalması, yaklaşık nerede olduğunuzu bilmesi ve sessiz modda bile alarm çalabilmesi gerekir.</string>
     <string name="privacy_title">Gizlilik</string>
-    <string name="privacy_body">Google\'ın push sunucusuna yalnızca yaklaşık bölgeniz (başka üç yerle karıştırılmış, yaklaşık 40 km genişliğinde bir hücre) anonim bir cihaz kimliğiyle gönderilir. Başka hiçbir yere bir şey gönderilmez ve analiz yoktur.</string>
+    <string name="privacy_body">Google\'ın push sunucusuna yalnızca yaklaşık bölgeniz (başka üç yerle karıştırılmış, yaklaşık 40 km genişliğinde bir hücre) anonim bir cihaz kimliğiyle gönderilir. Ayarlardan bir deprem sunucusu eklemediğiniz sürece başka hiçbir yere bir şey gönderilmez ve analiz yoktur.</string>
     <string name="permissions_intro">Devam etmek için zorunlu olanlara izin verin. Önerilen öğeler uyarıları daha hızlı ve kaçırılması daha zor hale getirir.</string>
     <string name="perm_ok">İzin verildi</string>
     <string name="perm_required">Zorunlu</string>

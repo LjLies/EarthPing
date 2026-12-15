@@ -211,7 +211,7 @@
     <string name="welcome_title">地震警報，提前數秒</string>
     <string name="welcome_body">EarthPing 直接接收 Google 為 Android 手機廣播的地震警報，不需要 Google Play 服務或 Google 帳戶，並在強烈搖晃抵達前警告你。它也會轉送你所在地區的其他公共警報。\n\n為了快速可靠，它必須在背景保持連線、大致知道你的位置，並且即使在靜音模式下也能響起警報音。</string>
     <string name="privacy_title">隱私權</string>
-    <string name="privacy_body">只有你的大略區域（約 40 公里寬的區塊，並與另外三個地點混在一起）會以匿名裝置身分傳送到 Google 的推播伺服器。不會傳送到其他任何地方，也沒有任何分析追蹤。</string>
+    <string name="privacy_body">只有你的大略區域（約 40 公里寬的區塊，並與另外三個地點混在一起）會以匿名裝置身分傳送到 Google 的推播伺服器。除非你在設定中加入地震伺服器，否則不會傳送到其他任何地方，也沒有任何分析追蹤。</string>
     <string name="permissions_intro">允許必要項目即可繼續。建議項目能讓警報更快、更不容易錯過。</string>
     <string name="perm_ok">已允許</string>
     <string name="perm_required">必要</string>

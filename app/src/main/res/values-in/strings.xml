@@ -211,7 +211,7 @@
     <string name="welcome_title">Peringatan gempa, beberapa detik lebih awal</string>
     <string name="welcome_body">EarthPing menerima peringatan gempa yang disiarkan Google untuk ponsel Android, secara langsung dan tanpa Layanan Google Play atau akun Google, lalu memperingatkan Anda sebelum guncangan kuat tiba. Aplikasi ini juga meneruskan peringatan publik lain untuk daerah Anda.\n\nAgar cepat dan andal, aplikasi ini harus tetap terhubung di latar belakang, mengetahui kira-kira di mana Anda berada, dan diizinkan membunyikan alarm bahkan dalam mode senyap.</string>
     <string name="privacy_title">Privasi</string>
-    <string name="privacy_body">Hanya area kasar Anda (sel selebar sekitar 40 km, dicampur dengan tiga tempat lain) yang dikirim ke server push Google, dengan identitas perangkat anonim. Tidak ada yang dikirim ke tempat lain, dan tidak ada analitik.</string>
+    <string name="privacy_body">Hanya area kasar Anda (sel selebar sekitar 40 km, dicampur dengan tiga tempat lain) yang dikirim ke server push Google, dengan identitas perangkat anonim. Tidak ada yang dikirim ke tempat lain kecuali Anda menambahkan server gempa di pengaturan, dan tidak ada analitik.</string>
     <string name="permissions_intro">Izinkan yang wajib untuk melanjutkan. Item yang disarankan membuat peringatan lebih cepat dan sulit terlewat.</string>
     <string name="perm_ok">Diizinkan</string>
     <string name="perm_required">Wajib</string>
