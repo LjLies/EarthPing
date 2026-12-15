@@ -13,6 +13,6 @@
 
 <p>EarthPing also runs on Android TV and is used there with the remote; the warning fills the TV screen. On most TVs the location has to be set by hand, and the warning can only appear over what you are watching once the "display over other apps" permission is granted, which many TVs only allow through adb from a computer. A TV in standby cannot show or sound a warning.</p>
 
-<p>Privacy: only a coarse area (an S2 cell about 40 km wide, mixed with three other places) is sent to Google's push server, with an anonymous device identity. Nothing else is collected or sent anywhere.</p>
+<p>Privacy: only a coarse area (an S2 cell about 40 km wide, mixed with three other places) is sent to Google's push server, with an anonymous device identity. Nothing else is collected, and nothing is sent anywhere else unless you add an earthquake server in the settings.</p>
 
 <p><b>Not an official warning system.</b> EarthPing is unofficial and relies on a Google service that can change or stop at any time. Keep your phone's official emergency alerts enabled.</p>

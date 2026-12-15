@@ -215,7 +215,7 @@
     <string name="welcome_title">Alertas de terremoto, segundos antes</string>
     <string name="welcome_body">EarthPing recibe las alertas de terremoto que Google difunde para los teléfonos Android, directamente y sin Google Play Services ni cuenta de Google, y te avisa antes de que lleguen las sacudidas fuertes. También transmite otras alertas públicas para tu zona.\n\nPara ser rápida y fiable tiene que permanecer conectada en segundo plano, saber aproximadamente dónde estás y poder hacer sonar una alarma incluso en modo silencio.</string>
     <string name="privacy_title">Privacidad</string>
-    <string name="privacy_body">Solo tu zona aproximada (una celda de unos 40 km, mezclada con otros tres lugares) se envía al servidor push de Google, con una identidad de dispositivo anónima. No se envía nada a ningún otro sitio y no hay analíticas.</string>
+    <string name="privacy_body">Solo tu zona aproximada (una celda de unos 40 km, mezclada con otros tres lugares) se envía al servidor push de Google, con una identidad de dispositivo anónima. No se envía nada a ningún otro sitio, salvo que añadas un servidor de terremotos en los ajustes, y no hay analíticas.</string>
     <string name="permissions_intro">Permite lo obligatorio para continuar. Los elementos recomendados hacen que los avisos sean más rápidos y difíciles de perder.</string>
     <string name="perm_ok">Permitido</string>
     <string name="perm_required">Obligatorio</string>
