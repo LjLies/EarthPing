@@ -67,8 +67,8 @@ reproduce the release APK.
 - Every push and pull request is built and tested. The debug APK, and the release APK when the
   signing secrets are available, are kept as workflow artifacts.
 - A release is published for a new version in one of two ways:
-  - Actions → Build → Run workflow, with "Publish a release" ticked: on `main` for a release, on
-    any branch for a pre-release;
+  - Actions → Build → Run workflow, with "Publish a release" ticked: on `main` or a `release/*`
+    branch for a release, on any branch for a pre-release;
   - pushing a tag `v<versionName>`.
 
   Either way the version needs a changelog in
@@ -91,6 +91,9 @@ where `n` is the beta number for `-betaN`, and 99 for a release.
 | `0.5.0-beta2` | 50002       |
 | `0.5.0`       | 50099       |
 | `0.5.1`       | 50199       |
+
+A fix to an older version is made on main first, then cherry-picked onto a `release/<major>.<minor>.x`
+branch started from that version's tag (`release/0.6.x` from `v0.6.0`), and published from there.
 
 The publish step refuses a versionCode that doesn't match. Versions before 0.4.5 used a plain
 counter (up to 16, `0.5.0-beta1`).

@@ -6,8 +6,9 @@
 # Every push and pull request is built and tested, with the APKs kept as workflow artifacts; a
 # manual run (Actions → Build → Run workflow, on any branch) does the same for testing.
 # A release v<versionName> (e.g. v0.4.4) is published either by pushing that tag, or by a manual
-# run with "Publish a release" ticked, which creates the tag itself: on main for a release, on any
-# branch for a pre-release. A versionName with a hyphen (0.5.0-beta1) is published as a
+# run with "Publish a release" ticked, which creates the tag itself: on main or a release/* branch
+# (e.g. release/0.6.x, for a fix to an older version) for a release, on any branch for a
+# pre-release. A versionName with a hyphen (0.5.0-beta1) is published as a
 # pre-release, which F-Droid clients don't suggest by default.
 name: Build
 on:
@@ -18,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish a release of this version (main only, except pre-releases)
+        description: Publish a release of this version (main or release/* only, except pre-releases)
         type: boolean
         default: false
 # contents: write to publish releases
@@ -150,8 +151,8 @@ jobs:
           tag=v$version
           prerelease=
           case "$version" in *-*) prerelease=--prerelease ;; esac
-          if [ "$GITHUB_REF_TYPE" != tag ] && [ -z "$prerelease" ] && [ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]; then
-            echo "::error::Releases are published from $DEFAULT_BRANCH; only a pre-release (a versionName with a hyphen) can come from $GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" != tag ] && [ -z "$prerelease" ] && [ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ] && [[ "$GITHUB_REF_NAME" != release/* ]]; then
+            echo "::error::Releases are published from $DEFAULT_BRANCH or a release/* branch; only a pre-release (a versionName with a hyphen) can come from $GITHUB_REF_NAME"
             exit 1
           fi
           # versionCode = major × 1000000 + minor × 10000 + patch × 100 + (N for -betaN, 99 for a
