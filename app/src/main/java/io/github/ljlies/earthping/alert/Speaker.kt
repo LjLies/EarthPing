@@ -23,9 +23,15 @@ import java.util.Locale
  * - Numbers are started early by the engine's measured latency, and are queued rather than
  *   cut off, so slow engines don't skip them.
  */
-class Speaker(private val ctx: Context, private val onSpeaking: (Boolean) -> Unit) {
+class Speaker(
+    private val ctx: Context,
+    private val newEngine: (Context, TextToSpeech.OnInitListener) -> TextToSpeech = ::TextToSpeech,
+    private val onSpeaking: (Boolean) -> Unit,
+) {
     private var tts: TextToSpeech? = null
     private var engine: String? = null
+    /** Binding [engine] threw: don't try it again until the user picks another engine. */
+    private var bindFailed = false
     @Volatile private var ready = false
     private val main = Handler(Looper.getMainLooper())
     private val pending = ArrayList<() -> Unit>()
@@ -69,6 +75,7 @@ class Speaker(private val ctx: Context, private val onSpeaking: (Boolean) -> Uni
     private fun ensureEngine() {
         val want = systemEngine()
         if (tts != null && (want == null || want == engine)) return
+        if (tts == null && bindFailed && want == engine) return
         tts?.let {
             EventLog.log("Text-to-speech engine changed ($engine → $want): reconnecting")
             try { it.shutdown() } catch (_: Exception) {}
@@ -77,7 +84,18 @@ class Speaker(private val ctx: Context, private val onSpeaking: (Boolean) -> Uni
         applied = null
         engine = want
         val created = arrayOfNulls<TextToSpeech>(1)
-        val t = TextToSpeech(ctx.applicationContext) { status -> main.post { onInit(created[0], status) } }
+        // The constructor binds the engine's service, and that can throw: some ROMs refuse the
+        // bind with a SecurityException (issue #34), which would otherwise crash the app on start.
+        val t = try {
+            newEngine(ctx.applicationContext) { status -> main.post { onInit(created[0], status) } }
+        } catch (e: Exception) {
+            EventLog.log("Text-to-speech engine ${want ?: "default"} can't be used: $e")
+            tts = null
+            bindFailed = true
+            pending.clear()
+            return
+        }
+        bindFailed = false
         created[0] = t
         tts = t
     }
@@ -180,6 +198,7 @@ class Speaker(private val ctx: Context, private val onSpeaking: (Boolean) -> Uni
 
     private fun whenReady(block: () -> Unit) {
         ensureEngine()
+        if (tts == null) return // no engine can be bound: nothing is spoken
         if (ready) block() else {
             pending += block
             if (pending.size > 20) pending.removeAt(0)
