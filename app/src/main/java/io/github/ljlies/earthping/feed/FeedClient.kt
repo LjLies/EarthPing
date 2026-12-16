@@ -156,8 +156,15 @@ class FeedClient(
         s.connect()
     }
 
-    private fun lost(s: WebSocketClient, why: String) = timer.execute {
-        if (s !== ws || stopped) return@execute
+    private fun lost(s: WebSocketClient, why: String) {
+        // After stop() the socket's own close still calls back here, once the timer has shut
+        // down: there is nothing left to do, and timer.execute would throw.
+        if (stopped) return
+        timer.execute { lostOnTimer(s, why) }
+    }
+
+    private fun lostOnTimer(s: WebSocketClient, why: String) {
+        if (s !== ws || stopped) return
         ws = null
         selfPing?.cancel(false)
         val wasConnected = connected

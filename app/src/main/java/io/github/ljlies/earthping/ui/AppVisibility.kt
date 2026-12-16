@@ -11,7 +11,13 @@ object AppVisibility {
 
     fun register(app: android.app.Application) {
         app.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
-            override fun onActivityStarted(a: Activity) { started++; visible = started > 0 }
+            override fun onActivityStarted(a: Activity) {
+                started++
+                val wasVisible = visible
+                visible = started > 0
+                // A feed closed while waiting for a push opens now, not at its next once-a-minute check.
+                if (visible && !wasVisible) io.github.ljlies.earthping.feed.FeedConnection.instance?.onAppVisible()
+            }
             override fun onActivityStopped(a: Activity) { started--; visible = started > 0 }
             override fun onActivityCreated(a: Activity, b: Bundle?) {}
             override fun onActivityResumed(a: Activity) {}
