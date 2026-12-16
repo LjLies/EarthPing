@@ -57,6 +57,12 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         if (url != null && client == null) startClient(why)
     }
 
+    /** The app came on screen: a WebSocket closed while waiting for a push opens again. */
+    @Synchronized
+    fun onAppVisible() {
+        if (url != null && client == null) startClient("app on screen")
+    }
+
     @Synchronized
     fun onNetworkChanged() { client?.reconnect() }
 
