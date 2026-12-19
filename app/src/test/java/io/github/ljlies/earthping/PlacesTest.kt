@@ -60,14 +60,14 @@ class PlacesTest {
         val save = add.findViewById<Button>(R.id.save)
         assertFalse(save.isEnabled)
         add.findViewById<EditText>(R.id.name).setText("Tonosí")
-        add.findViewById<EditText>(R.id.lat).setText("7.41")
+        add.findViewById<EditText>(R.id.lat).setText("7.4123456")
         add.findViewById<EditText>(R.id.lon).setText("-80.45")
         assertTrue(save.isEnabled)
         save.performClick()
         controller.resume()
         assertEquals(4, list.childCount)
         val added = prefs.watchedPlaces.last()
-        assertEquals("Tonosí", added.place.name)
+        assertEquals(Place("Tonosí", 7.4123456, -80.45), added.place)
         assertFalse(list.getChildAt(3).findViewById<Button>(R.id.move_down).isEnabled)
         list.getChildAt(3).findViewById<Button>(R.id.move_up).performClick()
         assertEquals(added, prefs.watchedPlaces[2])
@@ -78,6 +78,20 @@ class PlacesTest {
         edit.findViewById<Button>(R.id.save).performClick()
         assertEquals(added.copy(place = added.place.copy(name = "Panama")), prefs.watchedPlaces[2])
         assertFalse(prefs.manualLocationEnabled)
+    }
+
+    @Test fun removalRequiresConfirmation() {
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        a.findViewById<Button>(R.id.remove_place).performClick()
+        assertEquals(entry, prefs.watchedPlaces.single())
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertTrue(prefs.watchedPlaces.isEmpty())
     }
 
     @Test fun cancelDiscardsChanges() {

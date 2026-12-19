@@ -77,8 +77,9 @@ class PlaceEditor(
         // The search box belongs to the place being edited: start each one empty.
         field(R.id.search).setText("")
         field(R.id.name).setText(p?.name ?: "")
-        field(R.id.lat).setText(p?.let { String.format(Locale.US, "%.4f", it.lat) } ?: "")
-        field(R.id.lon).setText(p?.let { String.format(Locale.US, "%.4f", it.lon) } ?: "")
+        // Preserve the saved coordinates when changing only a name. Decimal inputs reject exponents.
+        field(R.id.lat).setText(p?.lat?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
+        field(R.id.lon).setText(p?.lon?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
         root.findViewById<TextView>(R.id.slot_hint).text = hint
         p?.let { map.moveTo(LatLng(it.lat, it.lon), animateMs = 600) }
     }

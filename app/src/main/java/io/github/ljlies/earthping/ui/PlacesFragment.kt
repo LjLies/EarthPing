@@ -13,6 +13,7 @@ import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.WatchedPlace
+import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedRequest
 import io.github.ljlies.earthping.service.ListenerService
 import java.util.Locale
@@ -46,6 +47,12 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         render()
     }
 
+    // MainActivity hides tabs without pausing them. Feed settings may have changed.
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && isResumed) render()
+    }
+
     private fun render(focusId: String? = null, control: Int = R.id.edit_place) {
         val list = requireView().findViewById<LinearLayout>(R.id.watched_list)
         list.removeAllViews()
@@ -53,6 +60,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         val me = prefs.effectiveLocation()
         val cells = Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries.map { it.place })
             .map { it.token }.toSet()
+        val hasFeed = FeedAddress.url(prefs.feedServer) != null
         val push = FeedRequest.pushPoints(me, entries.map { it.place.latLng }).toSet()
         entries.forEachIndexed { index, entry ->
             val row = layoutInflater.inflate(R.layout.row_place, list, false)
@@ -61,8 +69,8 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             row.findViewById<TextView>(R.id.row_title).text = point.name
             val note = when {
                 point.token in cells -> null
-                prefs.feedServer.isBlank() -> R.string.no_place_source
-                prefs.feedPush && FeedRequest.pushPoints(point.latLng, emptyList()).first() !in push -> R.string.live_only
+                !hasFeed -> R.string.no_place_source
+                prefs.feedPush && FeedRequest.pushPoint(point.latLng) !in push -> R.string.live_only
                 else -> R.string.feed_only
             }
             row.findViewById<TextView>(R.id.row_detail).text = listOfNotNull(

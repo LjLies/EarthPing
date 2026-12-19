@@ -124,11 +124,12 @@ object FeedParser {
 object FeedRequest {
     private const val MAX_PUSH_AREAS = 20
 
+    fun pushPoint(point: LatLng) =
+        LatLng(Math.round(point.lat * 10) / 10.0, Math.round(point.lon * 10) / 10.0)
+
     /** Deduplicate after rounding, keeping the primary point first and saved priority thereafter. */
     fun pushPoints(primary: LatLng?, watched: List<LatLng>): List<LatLng> =
-        (listOfNotNull(primary) + watched).map {
-            LatLng(Math.round(it.lat * 10) / 10.0, Math.round(it.lon * 10) / 10.0)
-        }.distinct().take(MAX_PUSH_AREAS)
+        (listOfNotNull(primary) + watched).map(::pushPoint).distinct().take(MAX_PUSH_AREAS)
 
     /** An area to be woken for: within [radiusKm] of a point, from an expected intensity or a magnitude. */
     data class Area(val lat: Double, val lon: Double, val radiusKm: Double, val mmi: Int? = null, val magnitude: Double? = null)
