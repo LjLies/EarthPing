@@ -480,4 +480,30 @@
         <item>6</item>
         <item>7</item>
     </string-array>
+    <string name="sources">Sources</string>
+    <string name="source_settings">Earthquake sources and notifications</string>
+    <string-array name="source_modes">
+        <item>Automatic</item>
+        <item>Always enabled</item>
+        <item>Disabled</item>
+    </string-array>
+    <string name="source_area">Recommended for watched areas</string>
+    <string name="source_world">Recommended for earthquakes anywhere</string>
+    <string name="source_needs_server">Enter a valid server address for this source</string>
+    <string name="source_unapproved">Not enabled</string>
+    <string name="source_standby">Waiting for a relevant watch or worldwide threshold</string>
+    <string name="source_disable">Disable %s? You may lose warnings or reports from this source.</string>
+    <string name="source_disclosure">Connect to %s? The server sees your network address. Live delivery receives the full stream without sending your location. Keeping this connection open can increase battery use.
+
+Automatic keeps early warning sources available and uses a report feed when a watched area or worldwide threshold needs it.</string>
+    <string name="source_insecure">This connection is unencrypted. Others on the network could see or change messages.</string>
+    <string name="source_reports">This source provides reports only. It cannot start a personal countdown.</string>
+    <string name="source_replace">Only one earthquake feed can run alongside Google. This replaces %s and turns off its push registration.</string>
+    <string name="prefer_push">Prefer push delivery</string>
+    <string name="source_push_summary">Use UnifiedPush when the configured feed supports it. Otherwise a live connection stays open.</string>
+    <string name="source_push_consent">Allow %s to send via your UnifiedPush distributor? It receives a device identifier, push endpoint, rounded locations, radii, thresholds and your worldwide magnitude setting. No decoys are added. Live delivery may resume if push becomes unavailable.</string>
+    <string name="source_push_stop">Switch to live delivery? Keeping the connection open can increase battery use.</string>
+    <string name="review_sources">Review earthquake sources</string>
+    <string name="review_summary">An additional source could provide more reports. Review coverage and battery use before connecting.</string>
+    <string name="source_no_active">No active earthquake source</string>
 </resources>

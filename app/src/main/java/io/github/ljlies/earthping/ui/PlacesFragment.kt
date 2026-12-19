@@ -17,7 +17,7 @@ import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.WatchedPlace
-import io.github.ljlies.earthping.feed.FeedAddress
+import io.github.ljlies.earthping.provider.SourcePolicy
 import io.github.ljlies.earthping.feed.planPush
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.service.ListenerService
@@ -66,9 +66,10 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         requireView().findViewById<View>(R.id.drag_hint).visibility =
             if (tv || entries.size < 2) View.GONE else View.VISIBLE
         val me = prefs.effectiveLocation()
-        val cells = Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries)
-            .map { it.token }.toSet()
-        val hasFeed = FeedAddress.url(prefs.feedServer) != null
+        val policy = SourcePolicy(prefs)
+        val cells = if (policy.googleEnabled) Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries)
+            .map { it.token }.toSet() else emptySet()
+        val hasFeed = policy.activeServer != null
         val push = planPush(me, entries)
         entries.forEachIndexed { index, entry ->
             val row = rows[entry.id] ?: layoutInflater.inflate(R.layout.row_place, list, false)

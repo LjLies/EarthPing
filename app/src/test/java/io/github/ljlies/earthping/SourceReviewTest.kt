@@ -1,0 +1,93 @@
+package io.github.ljlies.earthping
+
+import android.app.NotificationManager
+import android.content.DialogInterface
+import androidx.appcompat.app.AlertDialog
+import androidx.preference.Preference
+import io.github.ljlies.earthping.alert.Notifications
+import io.github.ljlies.earthping.provider.*
+import io.github.ljlies.earthping.service.SourceReview
+import io.github.ljlies.earthping.ui.SourcesActivity
+import io.github.ljlies.earthping.ui.SourcesFragment
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SourceReviewTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val prefs = Prefs(app).apply {
+        onboardingDone = true
+        disclaimerShown = true
+        serviceEnabled = false
+    }
+
+    @Test fun migratedFeedStaysActiveAndIsNeverReplacedAutomatically() {
+        for (address in listOf("localhost:38002", "seismicportal.eu")) {
+            prefs.feedServer = address
+            val policy = SourcePolicy(prefs)
+            assertEquals(SourceMode.ALWAYS, policy.mode(policy.selected!!))
+            assertEquals(policy.server, policy.activeServer)
+            prefs.raw.edit().putString("feed_world", "all").apply()
+            assertTrue(SourcePolicy(prefs).pending.isEmpty())
+        }
+    }
+
+    @Test fun areaNeedsAndTravelRecomputeWithoutAuthorisingAConnection() {
+        val places = List(4) { WatchedPlace(Place("Watch $it", it * 5.0, 0.0)) }
+        prefs.watchedPlaces = places
+        prefs.manualLocationEnabled = true
+        prefs.manualLocation = places.first().place.latLng
+        assertNull(SourcePolicy(prefs).reason)
+        prefs.manualLocation = Place("Away", -30.0, 0.0).latLng
+        assertEquals(Reason.AREA, SourcePolicy(prefs).reason)
+        prefs.watchedPlaces = listOf(places.first().copy(radiusKm = 50))
+        assertEquals(listOf(SeismicPortalProvider), SourcePolicy(prefs).pending)
+        assertNull(SourcePolicy(prefs).activeServer)
+        prefs.raw.edit().putString("source_mode_seismicportal", "DISABLED").apply()
+        assertTrue(SourcePolicy(prefs).pending.isEmpty())
+    }
+
+    @Test fun reviewRequiresConfirmationAndAutomaticStopsWhenNoLongerRelevant() {
+        prefs.raw.edit().putString("feed_world", "5").apply()
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        val row = fragment.findPreference<Preference>("seismicportal")!!
+        fun accept() {
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        }
+        row.performClick()
+        accept()
+        assertEquals("", prefs.feedServer)
+        accept()
+        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeServer)
+        prefs.raw.edit().putString("feed_world", "0").apply()
+        assertNull(SourcePolicy(prefs).activeServer)
+        prefs.raw.edit().putString("feed_world", "all").apply()
+        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeServer)
+        assertFalse(prefs.feedPush)
+    }
+
+    @Test fun notificationDoesNotExposePlacesAndDismissalNeverApproves() {
+        prefs.serviceEnabled = true
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Private", 40.0, 10.0), radiusKm = 50))
+        Notifications.ensureChannels(app)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        SourceReview.refresh(app)
+        val notification = nm.activeNotifications.single { it.notification.channelId == Notifications.CH_REVIEW }
+        assertFalse(notification.notification.extras.toString().contains("Private"))
+        nm.cancel(notification.id)
+        SourceReview.refresh(app)
+        assertTrue(nm.activeNotifications.none { it.notification.channelId == Notifications.CH_REVIEW })
+        assertNull(SourcePolicy(prefs).activeServer)
+        assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
+    }
+}

@@ -9,7 +9,10 @@ import io.github.ljlies.earthping.EventLog
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.provider.SourcePolicy
+import io.github.ljlies.earthping.provider.Transport
 import io.github.ljlies.earthping.push.PushSetup
+import io.github.ljlies.earthping.service.ServiceStatus
 import io.github.ljlies.earthping.ui.AppVisibility
 
 /**
@@ -35,9 +38,10 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     @Synchronized
     fun update() {
         instance = this
-        val newUrl = FeedAddress.url(prefs.feedServer)
+        val newUrl = SourcePolicy(prefs).activeServer
         if (newUrl != url) {
             stopClient()
+            pushOffered = false
             url = newUrl
             lastRegister = null
             if (newUrl != null) startClient("settings")
@@ -140,24 +144,30 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         }
     }
 
+    @Synchronized
     override fun onState(client: FeedClient, connected: Boolean) {
         if (client !== this.client) return
         status = if (connected) client.source.name else null
+        ServiceStatus.changed()
         if (connected) lastActivity = SystemClock.elapsedRealtime()
     }
 
+    @Synchronized
     override fun onMessage(client: FeedClient, message: FeedMessage) {
+        if (client !== this.client) return
+        val pushCapable = client.source.provider?.delivery?.containsKey(Transport.UNIFIED_PUSH) == true
         when (message) {
             is FeedMessage.Hello -> {
                 // A server that offers push tells us its key; one that doesn't gets no registration.
-                pushOffered = "push" in message.features && message.vapid != null
+                pushOffered = pushCapable && "push" in message.features && message.vapid != null
                 if (pushOffered) PushSetup.onServerKey(ctx, client.url, message.vapid!!)
                 // Register on every new connection, even if nothing changed: that is how the
                 // server knows the phone is connected and stops pushing it revisions.
                 lastRegister = null
                 sendRegister(client)
             }
-            is FeedMessage.Registered -> if (message.error == null) {
+            is FeedMessage.Registered -> if (!pushOffered || !prefs.feedPush || lastRegister == null) return
+            else if (message.error == null) {
                 prefs.pushRegisteredServer = client.url
                 prefs.pushRegisteredUntil = message.expiresMs ?: (System.currentTimeMillis() + 7 * 24 * 3600_000L)
                 EventLog.log("Feed: push registration accepted until ${java.util.Date(prefs.pushRegisteredUntil)}")
@@ -172,7 +182,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
     /** The register message for the current endpoint and filters, or null when push isn't set up. */
     private fun registerMessage(): String? {
-        if (!prefs.feedPush || !pushOffered) return null
+        if (!prefs.feedPush || !pushOffered || url != FeedAddress.url(prefs.feedServer)) return null
         val endpoint = prefs.pushEndpoint ?: return null
         val p256dh = prefs.pushP256dh ?: return null
         val auth = prefs.pushAuth ?: return null
@@ -223,8 +233,12 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
         /** A message that came by push: handled like the WebSocket's, then the WebSocket opens for revisions. */
         fun onPush(ctx: Context, text: String) {
-            val url = FeedAddress.url(Prefs(ctx).feedServer) ?: return
+            val prefs = Prefs(ctx)
+            if (!prefs.serviceEnabled || !prefs.feedPush) return
+            val url = SourcePolicy(prefs).activeServer ?: return
+            if (prefs.pushRegisteredServer != url) return
             val source = FeedAddress.source(url)
+            if (source.provider?.delivery?.containsKey(Transport.UNIFIED_PUSH) != true) return
             val m = FeedParser.parse(text, source)
             EventLog.log("Push from ${source.name}: ${m?.javaClass?.simpleName ?: "not understood"}")
             if (m == null) return
