@@ -12,6 +12,14 @@ priority order. Support dragging and Move up/down with a TV remote. A place has 
 name, centre, radius (zero for a point) and notification criteria. Reordering preserves its ID.
 Use one map editor with a radius control. Watched matches give ordinary notifications.
 
+Offer two independent rules, **Shaking in this area** (minimum Mercalli intensity)
+and **Epicentres in this area** (minimum magnitude). Either can trigger a notification.
+My location always uses shaking for personal warnings. For watched places default to
+accepting reports and offer **Require early warning**. This is a coverage requirement.
+If only reports are available, keep delivering useful reports and show “Reports only,
+early warning unavailable”. A catalogue cannot fulfil this requirement. Even an EEW
+provider cannot guarantee positive lead time for a particular earthquake.
+
 Show saved places even when coverage is unavailable. When Tokyo is both home and watched,
 show both roles even if they share one subscription. Show effective coverage per place, e.g.
 “Entire area”, “Centre only”, “While connected”, “Waiting for permission” or “No free slots”.
@@ -53,6 +61,22 @@ registrations on revocation. Never interrupt an active warning merely because a 
 
 ## Matching a circle
 
+Declare the meaning of each remote filter separately from its shape. A circle might
+select epicentres, expected shaking anywhere inside it, or an agency-defined warning
+area. ShakePing uses magnitude for the first and intensity for the second. If both rules
+are requested, use a remote union when supported. Otherwise prefer one broader request
+and local filtering. Surface any unsupported rule. Never silently turn OR into AND.
+
+For an epicentre-only subscription serving a shaking rule, add the estimated reach of
+the requested intensity to the watched radius before translating geometry. For example,
+if MMI IV starts at 3.5 after rounding, solve for 3.5. Use a conservative envelope over
+plausible magnitudes and depths for the source, accounting for finite rupture, model
+uncertainty and position rounding. Do not use the minimum event magnitude as the maximum
+scenario. Prefer the whole stream when feasible. If the reach is unbounded, the model
+is out of range or the provider caps the request, treat the result as partial coverage.
+The 2,000 km upper bound in Geo.radiusForMmi is a drawing limit. Extrapolating the median
+crustal model to great earthquakes and teleseismic distances cannot establish safety.
+
 A point provider gets the centre only. Never spend multiple slots approximating a circle.
 A rectangle provider gets one enclosing spherical bounding box, rounded outwards. Account for
 poles and longitude wrap. If wrap is unsupported, use a legal enclosing box or report the
@@ -76,12 +100,52 @@ The research CSV can be converted offline. Example fragment for one product:
 {"version":1,"product":"jma_eew","default":"unknown","overlap":[227,228],"fringe":[229]}
 ```
 
-Preserve overlap, fringe, catalogue, unverified and missing evidence separately, including
-historical evidence and provenance. Catalogue availability says nothing about early warnings.
-Overlap is stronger evidence than fringe, not a guarantee. Keep these details out of the
-ordinary UI. Use an offline coordinate index, intersecting actual circles with regions.
-The research already includes leeway. Do not automatically add another ring of neighbours.
-Coverage informs recommendations only. Never discard an incoming warning on F-E grounds.
+Use **1995 F-E geographic numbers** (1–757), with the ObsPy 1.5.1 crosswalk.
+Record whether a layer describes possible origins, warned destinations or unspecified
+scope. Preserve upstream feeds separately, including the five Wolfx columns. Union them
+only to decide whether their shared connection is useful.
+
+- Overlap means a whole-degree cell touches mapped land. Fringe includes a one-degree
+  buffer and selected offshore Japanese regions. Both are inferences. Neither verifies
+  service at an address. Do not add a second arbitrary buffer.
+- Track current official lists, historical candidates, provider claims and observed
+  evidence separately. AEA's 578 current candidates become 604 with historical additions.
+- Unverified indicates potential worldwide reach for self-hosted ShakePing. Catalogue
+  indicates worldwide report scope for SeismicPortal with no local completeness or timing
+  guarantee. Missing evidence is unknown. Keep these distinctions internal.
+
+For an origin rule intersect the actual circle with the offline cells. For shaking, search
+the expanded origin envelope above, including cells touched at edges, across the date line
+and offshore. Union the results with relevant destination coverage. Preserve uncertain
+candidates as backups. A provider with overlapping origin cells need not deliver warnings
+to that destination. Never use these hints to suppress a received warning.
+
+### Tokyo regression examples
+
+A review of EEW-REGIONS.csv against ObsPy 1.5.1 (longitude first) found:
+
+| Coordinates (lon, lat) | Geographic ID | Wolfx JMA evidence |
+| --- | --- | --- |
+| 139.764, 35.677 | 230 | overlap |
+| 142.369, 38.322 | 228 | overlap |
+| 144, 37 | 229 | fringe |
+| 153.221, 54.892 | 663 | unknown |
+
+For a reproducible broad search, enumerate all 64,800 whole-degree cell centres, group
+by F-E ID and take the minimum great-circle distance to Tokyo. This samples 754 IDs.
+IDs 172, 299 and 550 have no centre in this scan. Retain the full 757-entry index.
+The nearest cell centres for the Sea of Okhotsk (663) and Philippine Sea (241) are
+about 1,267 and 1,282 km away. Both lack a JMA entry. A 1,300 km test envelope must
+include both as potential origins without asserting JMA service. This is a regression
+fixture, not a recommended cutoff. Production intersection must include cell edges.
+
+### Other hazards
+
+Separate hazard from delivery and urgency. Keep Google's existing public alerts.
+A future tsunami product should match authoritative warning zones, coastal segments
+or affected polygons against destinations. Distant ocean-basin sources can matter.
+Never apply a shaking radius, earthquake origin shortlist or EEW requirement to tsunami
+warnings. Keep updates, cancellations and attribution scoped to the hazard and issuer.
 
 A plugin can publish a replacement snapshot at runtime, e.g. from a ShakePing handshake.
 Include instance, product, origin, revision and expiry. Validate schema, bounds, conflicting
@@ -107,17 +171,25 @@ sources continue while a decision is pending.
 
 ## Allocating scarce slots
 
-1. Filter by product, mode, configuration and consent. Reserve My location first on each
-   applicable source. Count distinct wire keys, retaining every associated place ID.
-2. Within each product, give watched places their first useful source in list order before
-   adding redundant coverage. Include free matches and whole streams. Compare coverage
-   certainty first. Unknown or fringe coverage must never displace a confirmed match.
-3. Use capacity-aware matching. Allow reassignment to an equally good alternative to avoid
-   starving a later place. Preserve higher-priority places and their coverage quality.
-   Among equivalent plans prefer full geometry, then measured reliability and latency,
-   then stable assignments and IDs. Keep defaults until measurements are representative.
-4. Use remaining capacity for backups in priority order, then let adapters add decoys.
-   Report actual allocated and acknowledged coverage separately.
+1. Check consent, product, matching semantics and availability. Reserve My location
+   on **every** relevant eligible warning source before allocating watched places.
+   Include complementary sources. Reports alone never satisfy personal EEW.
+   Count distinct wire keys and retain every associated place ID.
+2. Process watched places in user order. Seek a first suitable source before redundant
+   subscriptions. Treat an explicit EEW requirement as a constraint. Preserve the best
+   coverage quality attainable for higher-priority places. Use global matching with
+   reassignment among equivalent choices. Confirmed relevant coverage outranks inferred
+   overlap, fringe and unknown. A higher speed score cannot reverse that ordering.
+3. Among comparable plans use a published, precomputed priority per product and delivery
+   mode combining measured reliability, lead time and typical energy cost. On device
+   adjust only for local conditions such as repeated disconnects, unavailable push or
+   frequent retries. Use sustained failures and recovery with a cooldown. Seek a stable
+   backup before dropping intermittent coverage. Quiet periods are not evidence of
+   missed earthquakes. Never infer general agency reliability from one phone.
+4. Prefer retaining equivalent assignments, then break ties by stable provider, instance
+   and place IDs. Identical inputs including prior assignments and connection health must
+   produce identical plans regardless of iteration order. Allocate backups in priority
+   order, then decoys. Show acknowledged coverage separately from planned coverage.
 
 For example, A and B have one free slot each. Both cover Tokyo equally well but only A covers
 Schinias. Assign Tokyo to B and Schinias to A even if A is faster. If B's Tokyo coverage is
