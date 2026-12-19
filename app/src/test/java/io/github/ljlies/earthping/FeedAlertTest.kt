@@ -73,6 +73,23 @@ class FeedAlertTest {
         assertSame(before, AlertCenter.active)
     }
 
+    @Test fun rapidReportMatchesWatchButCannotStartOrRevisePersonalWarning() {
+        val prefs = setUp()
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Home", user.lat, user.lon)))
+        val portal = FeedAddress.source(io.github.ljlies.earthping.provider.SeismicPortalProvider.URL)
+        val report = event(1, 6.0, 3, user).copy(source = portal, id = "portal#1")
+        val before = AlertCenter.active
+        AlertCenter.onFeedEvent(report)
+        assertSame(before, AlertCenter.active)
+        assertEquals("Home", AlertHistory.list().single().where)
+        AlertCenter.onFeedEvent(event(1, 5.5, 2, user))
+        val warning = AlertCenter.active!!
+        val original = warning.alert
+        AlertCenter.onFeedEvent(report.copy(revision = 2))
+        assertSame(original, warning.alert)
+        assertFalse(report.id in warning.otherIds)
+    }
+
     @Test fun nearbyQuakeWarnsFromTheChosenConfidence() {
         setUp()
         val epi = Geo.destination(user, 90.0, 80.0)

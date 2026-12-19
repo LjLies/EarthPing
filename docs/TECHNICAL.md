@@ -51,7 +51,9 @@ for a bare name or port 443. An empty field leaves the feed off.
   so the warning doesn't swing between two estimates.
 - **What concerns the user.** A feed sends every earthquake, so the app estimates the intensity
   (Allen, Wald & Worden 2012) at the user's location. III or more there, with the S-wave
-  still to come (or passed less than a minute ago), is a warning. A watched circle matches
+  still to come (or passed less than a minute ago), qualifies for a personal warning
+  from early warning sources. A report-only feed such as SeismicPortal gives an ordinary
+  notification instead and cannot take over an active warning. A watched circle matches
   if the rounded MMI at its nearest point reaches the selected intensity or an epicentre
   inside it reaches the selected magnitude. Only enabled rules count. The nearest point
   uses the surface distance minus the radius, floored at zero, before accounting for depth.
