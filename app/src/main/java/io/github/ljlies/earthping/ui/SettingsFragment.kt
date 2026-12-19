@@ -22,6 +22,7 @@ import io.github.ljlies.earthping.BuildConfig
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertCenter
+import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.service.ListenerService
 
@@ -36,6 +37,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         prefs = Prefs(requireContext())
         AlertCenter.init(requireContext())
 
+        FeedAddress.editor.suggested?.let { suggestion ->
+            findPreference<androidx.preference.EditTextPreference>("feed_server")
+                ?.setOnBindEditTextListener { field -> field.hint = suggestion }
+        }
         click("test_alarm") { startActivity(Intent(requireContext(), TestActivity::class.java).putExtra(TestActivity.EXTRA_SECTION, "tone")) }
         click("test_speech") { startActivity(Intent(requireContext(), TestActivity::class.java).putExtra(TestActivity.EXTRA_SECTION, "speech")) }
         findPreference<androidx.preference.ListPreference>("siren_min_mmi")?.summaryProvider =

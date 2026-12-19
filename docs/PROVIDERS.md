@@ -32,6 +32,68 @@ instance. Automatic responds to travel and all saved places. Always enabled bypa
 recommendations. Neither mode bypasses consent, missing configuration or capacity. Disabled wins
 over recommendations. Keep a source needed by a watched place when the user travels.
 
+### Source settings and server addresses
+
+List sources from the registry. Show the selected mode and effective state separately,
+including missing configuration, pending consent, connection and push availability.
+Open a source for its mode, endpoint when editable, coverage, attribution and disclosures.
+Show why it was recommended, including a worldwide request even when all local places
+already have good coverage. Keep the consent review accessible from Places and Sources.
+
+The plugin declares its endpoint. Managed transports such as Google MCS handle their
+own connection details. A fixed feed supplies a URL such as SeismicPortal's. Neither
+needs a textbox. An editable feed supplies a parser and optionally a suggested address.
+ShakePing accepts a host, host and port, or URL and currently suggests no server.
+A suggestion is a hint. Never use it when the field is empty, probe it, overwrite an
+existing address on upgrade or infer consent from its presence. A future Sources
+editor should offer an explicit action to copy a suggestion into the draft.
+
+Keep one configurable instance per provider in the first Sources UI. The current
+legacy server field still selects only one WebSocket feed in total. Keep instance IDs
+separate from provider IDs. A changed recipient requires fresh consent and isolation
+of push credentials, pending callbacks and coverage. Before allowing multiple servers
+for the same plugin, move the single connection, push registration and revision tracker
+to instance ownership. Two servers may relay the same originating agency.
+
+### Shared alert preferences
+
+- **Full warning from** sets a common confidence preference for personal warnings.
+  A plugin maps rated estimates to the common levels. An unrated warning does not
+  wait for a confidence update. Preserve quiet early estimates and let escalation
+  cross the alarm threshold. Keep loudness, siren and interruption controls in Settings.
+  A future personal information threshold must be independent of the alarm threshold
+  so a quiet-notice preference cannot prevent a personal warning.
+- **Prefer push delivery** expresses a preference where supported. Check the actual
+  distributor, server capability, registration acknowledgement and expiry. Enabling
+  push never grants permission to share a location with a new recipient.
+- **Earthquakes anywhere** sets one magnitude threshold. Match it locally on every
+  applicable report independently of personal and watched matches. On a whole stream
+  no remote filter is needed. ShakePing push also sends the threshold in the separate
+  `world` field. Turning it off removes that field without dropping area filters.
+  A point subscription alone cannot fulfil worldwide coverage. A regional feed can
+  contribute reports without providing complete coverage. Avoid redundant global streams.
+
+### Battery review
+
+Compare the existing and proposed connections after combining all reasons for each
+source. Warn before a watch edit, worldwide request, push setting or source choice
+would add an ongoing connection or keep a previously sleeping one open. Explain which
+source needs it, why, and which coverage would be lost by declining. Allow saving the
+place or preference without starting that connection. Avoid prompting for each extra
+rule on a stream that is already running. A very low worldwide threshold can also
+cause frequent push wakeups, even when no new connection is required.
+
+Base this on actual incremental work. EarthPing currently maintains its own Google
+connection. A future shared microG transport could have a lower incremental cost.
+Never infer shared delivery from the provider name. Keep a working fallback during
+temporary push failures and re-evaluate persistent degradation without repeated prompts.
+
+For travel, immediately activate a relevant personal EEW source in Automatic mode
+when approval already covers that instance, delivery and disclosure, including any
+required persistent connection. No second battery prompt on each border crossing.
+Disabled sources and declined scopes stay off. Use the grouped notification below
+for missing consent. A catalogue recommendation alone cannot use the EEW exception.
+
 ## Provider contract
 
 Bundle trusted Kotlin plugins at build time. Target one source file per new adapter plus
@@ -272,6 +334,21 @@ without sounding twice or withdrawing another agency's independent warning.
 
 Keep the countdown prominent. Use a short credit on the warning screen and full credits
 on map details, history and expanded notifications. Omit compact credits only when permitted.
+
+### Revisions and interruptions
+
+The current active personal warning can correlate by known ID or by epicentres less
+than 150 km apart and origin times less than 90 seconds apart. The active merge window
+is ten minutes. Google takes the lead when present. Watched and worldwide feed notices
+reuse a notification ID and request quiet updates for repeat IDs. Different upstream
+IDs and a notification already cleared by the user need separate handling.
+
+Keep useful revisions in history and on the open map. During active EEW, update
+arrival and intensity promptly. After the urgent period, prefer quiet in-place
+corrections and avoid resurfacing dismissed notices for small changes. Reserve new
+interruptions for actionable changes such as crossing an alarm threshold, a material
+increase in expected shaking or withdrawal of an active warning. Test nearby distinct
+earthquakes and simultaneous reports before changing correlation or alarm behaviour.
 
 ## Delivery and regression checks
 
