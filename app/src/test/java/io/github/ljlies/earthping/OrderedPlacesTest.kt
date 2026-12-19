@@ -49,6 +49,14 @@ class OrderedPlacesTest {
         assertEquals(2, subs.count { it.automaticDecoy })
     }
 
+    @Test fun missingFixKeepsOneGoogleSlotFreeAndSharesRepeatedCells() {
+        val watches = List(5) { WatchedPlace(Place("P$it", it * 5.0, 0.0)) }
+        val duplicate = WatchedPlace(watches.first().place.copy(name = "Same cell"))
+        val cells = Places.googleCells(null, listOf(duplicate) + watches)
+        assertEquals(listOf(duplicate, watches[1], watches[2]).map { it.place }, cells.map { it.place })
+        assertTrue(cells.none { it.primary })
+    }
+
     @Test fun pushSharesRoundedLocationsAndReservesHome() {
         val points = List(25) { WatchedPlace(Place("P$it", it.toDouble(), 0.0)) }
         val plan = planPush(LatLng(0.01, 0.02), points)

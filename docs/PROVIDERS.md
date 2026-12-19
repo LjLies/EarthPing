@@ -206,6 +206,28 @@ Schinias. Assign Tokyo to B and Schinias to A even if A is faster. If B's Tokyo 
 uncertain, keep Tokyo on A. With nine equally eligible places and three providers with three
 free slots each, cover all nine before adding backups. Users manage one ordered list.
 
+### Current allocator
+
+`allocateSlots` takes one ordered demand per place and one pool per configured delivery
+instance. Callers supply only eligible offers for the same need. Apply consent, EEW and
+product constraints before offering a source. Each offer lists its canonical filter keys
+in preference order. A shared key already serves the place. Otherwise the first key
+gets priority. Secondary filters and backups use leftover capacity.
+
+The planner compares coverage evidence in place order. It retains alternatives with
+equal evidence until later places can break the tie. Two plans with the same slot counts
+and the same keys that later places can reuse have identical remaining options, so only
+the preferred one survives. Preference follows score, previous assignment and stable
+instance ID in place order. The returned plan links every selected key to all matching
+watch IDs, including watches sharing the personal key.
+
+Google centre cells and ShakePing rule filters serve different needs, so each uses
+its own pool independently today. Neither can displace the other. Each call currently
+has one possible plan per step. With multiple interchangeable instances, many shared
+keys can produce many distinct plans. Profile that case before enabling large groups
+on a phone. Coverage evidence and health scores are inputs for future source selection.
+The planner itself never enables a service or treats a planned subscription as active.
+
 ## Provenance and attribution
 
 Keep transport instance, original agency, upstream event ID and revision separate.

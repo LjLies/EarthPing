@@ -66,7 +66,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         requireView().findViewById<View>(R.id.drag_hint).visibility =
             if (tv || entries.size < 2) View.GONE else View.VISIBLE
         val me = prefs.effectiveLocation()
-        val cells = Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries.map { it.place })
+        val cells = Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries)
             .map { it.token }.toSet()
         val hasFeed = FeedAddress.url(prefs.feedServer) != null
         val push = planPush(me, entries)
