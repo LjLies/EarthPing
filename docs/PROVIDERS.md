@@ -130,6 +130,26 @@ and offshore. Union the results with relevant destination coverage. Preserve unc
 candidates as backups. A provider with overlapping origin cells need not deliver warnings
 to that destination. Never use these hints to suppress a received warning.
 
+### Offline geographic lookup
+
+`FlinnEngdahl.region` returns the ObsPy point ID. `intersecting` takes an explicit
+radius in kilometres and includes every region touched by the closed disc, even
+when a cell centre is outside the disc. At zero radius on a shared edge this can
+yield more than one ID. It uses the closest meridian and latitude on the sphere
+for each continuous row segment, including the date line and poles. Load the
+index on a worker thread before the first recommendation. These functions never
+choose a shaking envelope or infer service availability.
+
+The bundled `app/src/main/resources/fe1995.txt` is derived from the geographic
+tables in [ObsPy 1.5.1](https://pypi.org/project/obspy/1.5.1/) (ObsPy contributors,
+LGPL-3.0-only, see LICENSES). To regenerate, install that version in a Python
+environment and run `python3 tools/build-fe.py` from the repository root.
+No Python dependency or network access is needed for an Android build.
+Each line stores absolute longitude starts and geographic IDs for one quadrant
+and latitude band. The generator samples each degree cell and the extreme edges.
+Tests compare all cell centres and whole-degree vertices to independent digests
+of ObsPy results and check circle boundaries.
+
 ### Tokyo regression examples
 
 A review of EEW-REGIONS.csv against ObsPy 1.5.1 (longitude first) found:

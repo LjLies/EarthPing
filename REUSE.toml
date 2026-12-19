@@ -57,3 +57,10 @@ path = "app/src/main/res/raw/notice_chime.wav"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 LjL"
 SPDX-License-Identifier = "CC0-1.0"
+
+# Geographic ID runs derived from the F-E tables distributed by ObsPy 1.5.1.
+[[annotations]]
+path = "app/src/main/resources/fe1995.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "ObsPy contributors"
+SPDX-License-Identifier = "LGPL-3.0-only"
