@@ -23,12 +23,27 @@ class ProviderTest {
         assertFalse(Product.EARLY_WARNING in SeismicPortalProvider.products)
     }
 
+    @Test fun suggestionsNeverSelectAnEndpoint() {
+        assertSame(Endpoint.Managed, GoogleProvider.endpoint)
+        assertEquals(SeismicPortalProvider.URL, SeismicPortalProvider.endpoint.url)
+        assertNull(ShakePingProvider.endpoint.suggested)
+        val endpoint = Endpoint.Editable("quake.example", parse = ShakePingProvider.endpoint::resolve)
+        assertNull(endpoint.resolve("  "))
+        assertNull(FeedAddress.url(""))
+        assertEquals("wss://quake.example/realtime_events/v1", endpoint.resolve(endpoint.suggested!!))
+        assertEquals("ws://local:8000/realtime_events/v1", endpoint.resolve("local:8000"))
+        assertEquals("wss://host/realtime_events/v1?x=1", endpoint.resolve("wss://host?x=1"))
+        assertThrows(IllegalArgumentException::class.java) {
+            Endpoint.Editable("bad address", parse = ShakePingProvider.endpoint::resolve)
+        }
+    }
+
     @Test fun legacyEndpointsKeepTheirNames() {
         fun source(input: String) = FeedAddress.source(FeedAddress.url(input)!!)
         val portal = source("seismicportal.eu")
         assertSame(SeismicPortalProvider, portal.provider)
         assertEquals("www.seismicportal.eu", portal.name)
-        assertEquals(portal, source(FeedAddress.SEISMICPORTAL))
+        assertEquals(portal, source(SeismicPortalProvider.URL))
         assertSame(ShakePingProvider, source("wss://other.example/standing_order/websocket").provider)
         val local = source("ljlbox:38002")
         assertEquals("ljlbox:38002", local.name)

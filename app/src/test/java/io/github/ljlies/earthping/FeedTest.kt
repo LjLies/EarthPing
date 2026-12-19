@@ -2,6 +2,7 @@ package io.github.ljlies.earthping
 
 import io.github.ljlies.earthping.alert.Alert
 import io.github.ljlies.earthping.feed.FeedAddress
+import io.github.ljlies.earthping.provider.SeismicPortalProvider
 import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
 import io.github.ljlies.earthping.feed.FeedTracker
@@ -60,7 +61,7 @@ class FeedTest {
             "id":"20261214_0000123","properties":{"source_id":"1785543","source_catalog":"EMSC-RTS","lastupdate":"2026-12-14T10:22:05.0Z",
             "time":"2026-12-14T10:15:07.9Z","flynn_region":"NEAR THE COAST OF WESTERN TURKEY","lat":38.93,"lon":26.21,"depth":7.0,
             "evtype":"ke","auth":"KOERI","mag":3.1,"magtype":"ml","unid":"20261214_0000123"}}}"""
-        val a = (FeedParser.parse(text, FeedAddress.source(FeedAddress.SEISMICPORTAL)) as FeedMessage.Event).alert
+        val a = (FeedParser.parse(text, FeedAddress.source(SeismicPortalProvider.URL)) as FeedMessage.Event).alert
         assertEquals("www.seismicportal.eu#20261214_0000123", a.id)
         assertEquals(Alert.Kind.EARTHQUAKE, a.kind)
         assertEquals(3.1, a.quake!!.magnitude!!, 1e-9)
@@ -118,10 +119,10 @@ class FeedTest {
         assertEquals("wss://quake.example.org:443/realtime_events/v1", FeedAddress.url("quake.example.org:443"))
         assertEquals("wss://quake.example.org/feed", FeedAddress.url("wss://quake.example.org/feed"))
         assertEquals("wss://quake.example.org/realtime_events/v1", FeedAddress.url("https://quake.example.org"))
-        assertEquals(FeedAddress.SEISMICPORTAL, FeedAddress.url("www.seismicportal.eu"))
+        assertEquals(SeismicPortalProvider.URL, FeedAddress.url("www.seismicportal.eu"))
         assertNull(FeedAddress.url(""))
         assertEquals("ljlbox:38002", FeedAddress.label("ws://ljlbox:38002/realtime_events/v1"))
-        assertEquals("www.seismicportal.eu", FeedAddress.label(FeedAddress.SEISMICPORTAL))
+        assertEquals("www.seismicportal.eu", FeedAddress.label(SeismicPortalProvider.URL))
     }
 
     @Test fun tracker() {

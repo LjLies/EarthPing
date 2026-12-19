@@ -40,9 +40,10 @@ This is a summary of the protocol as worked out by the
 An earthquake server is read over a WebSocket in [seismicportal.eu's format](https://www.seismicportal.eu/realtime.html),
 which ShakePing extends with revision numbers, a confidence level (1 to 3), a magnitude range
 and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). One parser
-(`feed/FeedMessage.kt`) reads both. What the user types becomes the address in
-`feed/FeedAddress.kt`: `name:port` is `ws://name:port/realtime_events/v1`, a bare name or port
-443 is `wss://`.
+(`feed/FeedMessage.kt`) reads both. `feed/FeedAddress.kt` resolves the existing server
+preference through provider declarations. SeismicPortal supplies its fixed URL and aliases.
+ShakePing parses `name:port` as `ws://name:port/realtime_events/v1` and uses `wss://`
+for a bare name or port 443. An empty field leaves the feed off.
 
 - **One alert model.** Google's alerts and feed events both become an `Alert` (`alert/Alert.kt`),
   so `AlertCenter` decides on them the same way. `sameQuake` (150 km, 90 s) merges the same quake

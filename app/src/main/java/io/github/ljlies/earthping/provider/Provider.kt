@@ -1,7 +1,6 @@
 package io.github.ljlies.earthping.provider
 
 import io.github.ljlies.earthping.alert.Alert
-import java.net.URI
 
 enum class Product { EARLY_WARNING, RAPID_REPORT, PUBLIC_ALERT, CONTEXT }
 enum class Transport { MCS, WEBSOCKET, UNIFIED_PUSH }
@@ -26,6 +25,23 @@ sealed interface SubscriptionShape {
     }
 }
 
+/** No endpoint field for a managed transport or a fixed address. An editable
+ * suggestion is a hint only. Blank input must never opt someone into a server. */
+sealed interface Endpoint {
+    object Managed : Endpoint
+    data class Fixed(val url: String, val aliases: Set<String> = emptySet()) : Endpoint
+    class Editable(
+        val suggested: String? = null,
+        val acceptsLegacyInput: Boolean = false,
+        private val parse: (String) -> String?,
+    ) : Endpoint {
+        fun resolve(input: String): String? = input.trim().takeIf { it.isNotEmpty() }?.let(parse)
+        init {
+            require(suggested == null || resolve(suggested) != null)
+        }
+    }
+}
+
 data class Credit(val name: String, val url: String? = null)
 
 /** Shared, stateless metadata. Server addresses and user settings belong to individual instances. */
@@ -35,8 +51,7 @@ interface Provider {
     val products: Set<Product>
     val delivery: Map<Transport, SubscriptionShape>
 
-    /** Recognise a known endpoint in the existing free-form server setting. */
-    fun matchesFeed(uri: URI): Boolean = false
+    val endpoint: Endpoint get() = Endpoint.Managed
 
     /** A relay can credit several upstream agencies on one event. */
     fun credits(alert: Alert): List<Credit> = listOf(Credit(displayName))
