@@ -91,22 +91,16 @@ class LocationActivity : AppCompatActivity() {
             setText(if (prefs.manualLocationEnabled) R.string.location_state_manual else R.string.location_state_auto)
         }
         findViewById<View>(R.id.location_description).visibility = if (personal) View.VISIBLE else View.GONE
-        findViewById<Button>(R.id.clear).apply {
-            if (personal && prefs.manualLocationEnabled) {
-                setText(R.string.use_detected_location)
-                setOnClickListener {
-                    prefs.manualLocationEnabled = false
-                    done(R.string.location_auto_summary)
-                }
-            } else {
-                setText(android.R.string.cancel)
-                setOnClickListener { finish() }
+        findViewById<Button>(R.id.use_detected).apply {
+            visibility = if (personal && prefs.manualLocationEnabled) View.VISIBLE else View.GONE
+            setOnClickListener {
+                prefs.manualLocationEnabled = false
+                done(R.string.location_auto_summary)
             }
         }
-        // Keep targets stable as validation changes. My location can have a different
-        // secondary action ("Use detected location"), which must keep its label.
+        findViewById<Button>(R.id.clear).setOnClickListener { finish() }
         val config = resources.configuration
-        if (!personal && !Tv.isTv(this) && config.screenWidthDp < 480 * config.fontScale) {
+        if (!Tv.isTv(this) && config.screenWidthDp < 480 * config.fontScale) {
             compactAction(R.id.clear, R.drawable.ic_cancel_place)
             compactAction(R.id.save, R.drawable.ic_save_place)
         }

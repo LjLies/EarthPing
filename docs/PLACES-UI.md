@@ -46,4 +46,6 @@ change and again after moving the slider away from zero and back. Switch both
 thresholds off and check the selectors pulse. The reason for disabled Save stays
 in the fixed action bar until corrected, even with the form scrolled away.
 Check narrow screens, large fonts, disabled animations and screen reader labels
-for Cancel and Save. My location must keep its explicit detected-location action.
+for Cancel and Save. Cancel and Save use the same controls for every
+place. In manual mode, My location has a separate labelled Use detected action.
+Check that cancelling a rename leaves the manual point and mode unchanged.
