@@ -4,7 +4,11 @@ import io.github.ljlies.earthping.WatchedPlace
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.feed.FeedRequest.Area
 import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.provider.Demand
+import io.github.ljlies.earthping.provider.Offer
 import io.github.ljlies.earthping.provider.ShakePingProvider
+import io.github.ljlies.earthping.provider.SlotPool
+import io.github.ljlies.earthping.provider.allocateSlots
 
 /** The IDs in [incomplete] need a live stream for at least one of their rules. */
 data class PushPlan(val areas: List<Area>, val incomplete: Set<String>)
@@ -21,8 +25,8 @@ fun planPush(primary: LatLng?, watches: List<WatchedPlace>): PushPlan {
         return Area(circle.centre.lat, circle.centre.lon, circle.radiusKm, mmi, mag)
     }
 
-    val selected = linkedSetOf<Area>()
-    primary?.let { selected += area(it, 0, mmi = AlertCenter.FEED_MIN_MMI) }
+    val pool = SlotPool(ShakePingProvider.id, ShakePingProvider.MAX_AREAS,
+        primary?.let { area(it, 0, mmi = AlertCenter.FEED_MIN_MMI) })
     val requested = watches.associate { watch ->
         val point = watch.place.latLng
         watch.id to listOfNotNull(
@@ -30,12 +34,7 @@ fun planPush(primary: LatLng?, watches: List<WatchedPlace>): PushPlan {
             watch.rules.minMagnitude?.let { area(point, watch.radiusKm, mag = it) },
         )
     }
-    repeat(2) {
-        for (filters in requested.values) {
-            if (selected.size == ShakePingProvider.MAX_AREAS) break
-            if (it == 0 && filters.any { filter -> filter in selected }) continue
-            filters.firstOrNull { filter -> filter !in selected }?.let { filter -> selected += filter }
-        }
-    }
+    val demands = requested.map { (id, filters) -> Demand(id, listOf(Offer(pool, filters))) }
+    val selected = allocateSlots(listOf(pool), demands).subscriptions.getValue(pool.id)
     return PushPlan(selected.toList(), requested.filterValues { !selected.containsAll(it) }.keys)
 }

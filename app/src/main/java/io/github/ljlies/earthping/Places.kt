@@ -1,6 +1,11 @@
 package io.github.ljlies.earthping
 
 import android.content.Context
+import io.github.ljlies.earthping.provider.Demand
+import io.github.ljlies.earthping.provider.GoogleProvider
+import io.github.ljlies.earthping.provider.Offer
+import io.github.ljlies.earthping.provider.SlotPool
+import io.github.ljlies.earthping.provider.allocateSlots
 import kotlin.random.Random
 
 /** Builds the topic subscriptions: the user's own cell plus three watched places ("decoys"). */
@@ -23,25 +28,28 @@ object Places {
         Place("Kunming", 25.04, 102.71), Place("Chengdu", 30.57, 104.07), Place("Dushanbe", 38.56, 68.79),
     )
 
-    private const val GOOGLE_WATCHED_CELLS = 3
+    // Keep the personal slot free even while waiting for the first location fix.
+    private const val GOOGLE_WATCHED_CELLS = GoogleProvider.MAX_CELLS - 1
 
-    /** My location goes first. A shared cell costs only one slot. */
-    fun googleCells(primary: Place?, places: List<Place>): List<Subscription> {
-        val out = ArrayList<Subscription>()
-        primary?.let { out += Subscription(it, primary = true) }
-        val limit = out.size + GOOGLE_WATCHED_CELLS
-        val tokens = out.map { it.token }.toMutableSet()
-        for (place in places) {
-            if (out.size >= limit) break
-            if (tokens.add(place.token)) out += Subscription(place, primary = false)
+    fun googleCells(primary: Place?, watches: List<WatchedPlace>): List<Subscription> {
+        val home = primary?.let { Subscription(it, primary = true) }
+        val capacity = if (home == null) GOOGLE_WATCHED_CELLS else GoogleProvider.MAX_CELLS
+        val pool = SlotPool(GoogleProvider.id, capacity, home?.token)
+        val cells = mutableMapOf<String, Subscription>()
+        home?.let { cells[it.token] = it }
+        val demands = watches.map { watch ->
+            val cell = Subscription(watch.place, primary = false)
+            cells.putIfAbsent(cell.token, cell)
+            Demand(watch.id, listOf(Offer(pool, listOf(cell.token))))
         }
-        return out
+        val plan = allocateSlots(listOf(pool), demands)
+        return plan.subscriptions.getValue(pool.id).map { cells.getValue(it) }
     }
 
     fun subscriptions(context: Context): List<Subscription> {
         val prefs = Prefs(context)
         val primary = prefs.effectiveLocation()?.let { Place("", it.lat, it.lon) }
-        val out = googleCells(primary, prefs.userDecoys).toMutableList()
+        val out = googleCells(primary, prefs.watchedPlaces).toMutableList()
         val tokens = out.map { it.token }.toMutableSet()
         val needed = GOOGLE_WATCHED_CELLS - out.count { !it.primary }
         if (needed > 0) {
