@@ -51,10 +51,15 @@ later is needed.
 - **Watched places.** In Places, tap a name to edit it or add a place by search,
   coordinates or a long press on the map. Hold and drag to reorder, tap the handle for move options, or use the arrows on TV.
   Search previews a location. Save confirms it. Tap the trash icon to review removal.
-  Google watches the first three distinct cells outside your own. Unused slots get
-  automatic privacy decoys. A live earthquake feed checks all saved places. ShakePing
-  push covers up to 20 distinct rounded points, starting with your location. Additional
-  points need a live connection. Watched alerts have no countdown.
+  Google uses its own rules for the centre cell of the first three distinct watched
+  areas outside your own. Unused slots get automatic privacy decoys.
+  - **Earthquake feeds** can watch a point or a circle. Choose minimum expected shaking
+    anywhere inside it, a minimum magnitude for epicentres inside it, or both. Either
+    rule can notify. A zero radius keeps a point. My location always stays a point.
+  - **ShakePing push** accepts 20 filters. My location comes first, then one filter per
+    watched area in priority order, then any additional magnitude rules. Identical
+    filters share a slot. Rules beyond the limit need a live connection. A live feed
+    checks every place. Watched alerts have no countdown.
 - **Other public alerts.** Google uses the same channel for floods, storms, fires and similar
   alerts ("crisis alerts"). You are notified about the ones for your area and your watched places.
 - **An earthquake server (optional).** In Settings → Earthquake server you can add a

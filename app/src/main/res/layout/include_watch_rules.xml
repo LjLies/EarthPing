@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/watch_settings"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/radius_label"
+        style="@style/CardTitle"
+        android:labelFor="@+id/radius" />
+    <SeekBar
+        android:id="@id/radius"
+        android:layout_width="match_parent"
+        android:layout_height="48dp" />
+
+    <TextView
+        style="@style/Body"
+        android:text="@string/feed_rule_hint" />
+
+    <TextView
+        android:id="@+id/shaking_label"
+        style="@style/CardTitle"
+        android:layout_marginTop="12dp"
+        android:labelFor="@+id/shaking" />
+    <SeekBar
+        android:id="@id/shaking"
+        android:layout_width="match_parent"
+        android:layout_height="48dp" />
+
+    <TextView
+        android:id="@+id/epicentre_label"
+        style="@style/CardTitle"
+        android:labelFor="@+id/epicentre" />
+    <SeekBar
+        android:id="@id/epicentre"
+        android:layout_width="match_parent"
+        android:layout_height="48dp" />
+
+    <TextView
+        android:id="@+id/rule_error"
+        style="@style/Body"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="?attr/colorError"
+        android:visibility="gone" />
+</LinearLayout>

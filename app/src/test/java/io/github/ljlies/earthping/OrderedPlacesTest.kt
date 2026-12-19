@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping
 
-import io.github.ljlies.earthping.feed.FeedRequest
+import io.github.ljlies.earthping.feed.planPush
+import io.github.ljlies.earthping.alert.QuakeRules
 import io.github.ljlies.earthping.geo.LatLng
 import org.junit.Assert.*
 import org.junit.Test
@@ -48,8 +49,30 @@ class OrderedPlacesTest {
     }
 
     @Test fun pushSharesRoundedLocationsAndReservesHome() {
-        val points = List(25) { LatLng(it.toDouble(), 0.0) }
-        assertEquals(points.take(20), FeedRequest.pushPoints(LatLng(0.01, 0.02), points))
-        assertEquals(points.reversed().take(20), FeedRequest.pushPoints(null, points.reversed()))
+        val points = List(25) { WatchedPlace(Place("P$it", it.toDouble(), 0.0)) }
+        val plan = planPush(LatLng(0.01, 0.02), points)
+        assertEquals(points.take(20).map { it.place.lat }, plan.areas.map { it.lat })
+        assertEquals(points.drop(20).map { it.id }.toSet(), plan.incomplete)
+        assertEquals(points.reversed().take(20).map { it.place.lat },
+            planPush(null, points.reversed()).areas.map { it.lat })
+    }
+
+    @Test fun dualRulesRoundOutwardsAndRespectPriority() {
+        val both = WatchedPlace(Place("Tokyo", 35.677, 139.764), radiusKm = 50, rules = QuakeRules(4, 5.5))
+        val areas = planPush(null, listOf(both)).areas
+        assertEquals(2, areas.size)
+        assertTrue(areas.all { it.lat == 35.7 && it.lon == 139.8 && it.radiusKm == 60.0 })
+        assertEquals(4, areas.first().mmi)
+        assertNull(areas.first().magnitude)
+        assertEquals(5.5, areas.last().magnitude!!, 0.0)
+        assertNull(areas.last().mmi)
+        val rest = List(19) { WatchedPlace(Place("$it", it.toDouble(), 0.0)) }
+        val full = planPush(null, listOf(both) + rest)
+        assertEquals(20, full.areas.size)
+        assertEquals(setOf(both.id), full.incomplete)
+        val prefs = Prefs(RuntimeEnvironment.getApplication())
+        prefs.watchedPlaces = listOf(both) + rest
+        prefs.watchedPlaces = prefs.watchedPlaces.reversed()
+        assertEquals(both, prefs.watchedPlaces.last())
     }
 }

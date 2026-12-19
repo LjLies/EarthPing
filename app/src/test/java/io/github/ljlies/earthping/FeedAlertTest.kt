@@ -43,6 +43,18 @@ class FeedAlertTest {
         return p
     }
 
+    @Test fun watchedCircleMatchesShakingBeyondEdgeWithoutPersonalWarning() {
+        val prefs = setUp()
+        val point = Place("Watch", -20.0, -50.0)
+        val watch = WatchedPlace(point, radiusKm = 500, rules = io.github.ljlies.earthping.alert.QuakeRules(4))
+        prefs.watchedPlaces = listOf(watch)
+        val epi = Geo.destination(point.latLng, 90.0, 510.0)
+        val before = AlertCenter.active
+        AlertCenter.onFeedEvent(event(1, 6.0, 3, epi, id = "outside"))
+        assertEquals("Watch", AlertHistory.list().first().where)
+        assertSame(before, AlertCenter.active)
+    }
+
     @Test fun nearbyQuakeWarnsFromTheChosenConfidence() {
         setUp()
         val epi = Geo.destination(user, 90.0, 80.0)

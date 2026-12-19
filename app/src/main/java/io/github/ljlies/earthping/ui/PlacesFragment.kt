@@ -18,7 +18,8 @@ import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.WatchedPlace
 import io.github.ljlies.earthping.feed.FeedAddress
-import io.github.ljlies.earthping.feed.FeedRequest
+import io.github.ljlies.earthping.feed.planPush
+import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.service.ListenerService
 import java.util.Locale
 
@@ -68,7 +69,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         val cells = Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries.map { it.place })
             .map { it.token }.toSet()
         val hasFeed = FeedAddress.url(prefs.feedServer) != null
-        val push = FeedRequest.pushPoints(me, entries.map { it.place.latLng }).toSet()
+        val push = planPush(me, entries)
         entries.forEachIndexed { index, entry ->
             val row = rows[entry.id] ?: layoutInflater.inflate(R.layout.row_place, list, false)
             row.tag = entry.id
@@ -76,13 +77,18 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             val point = entry.place
             row.findViewById<TextView>(R.id.row_title).text = point.name
             val note = when {
-                point.token in cells -> null
-                !hasFeed -> R.string.no_place_source
-                prefs.feedPush && FeedRequest.pushPoint(point.latLng) !in push -> R.string.live_only
-                else -> R.string.feed_only
+                !hasFeed && point.token !in cells -> R.string.no_place_source
+                !hasFeed && entry.radiusKm > 0 -> R.string.centre_only
+                hasFeed && prefs.feedPush && entry.id in push.incomplete -> R.string.live_rules
+                point.token !in cells -> R.string.feed_only
+                else -> null
             }
             row.findViewById<TextView>(R.id.row_detail).text = listOfNotNull(
-                String.format(Locale.US, "%.3f, %.3f", point.lat, point.lon), note?.let { getString(it) }
+                String.format(Locale.US, "%.3f, %.3f", point.lat, point.lon),
+                if (entry.radiusKm > 0) getString(R.string.watch_km, entry.radiusKm) else null,
+                if (hasFeed) entry.rules.minMmi?.let { "MMI " + Geo.roman(it.toDouble()) + "+" } else null,
+                if (hasFeed) entry.rules.minMagnitude?.let { "M$it+" } else null,
+                note?.let { getString(it) }
             ).joinToString(" · ")
             val edit = row.findViewById<View>(R.id.edit_place)
             edit.setOnClickListener { startActivity(LocationActivity.watched(requireContext(), entry.id)) }

@@ -15,9 +15,14 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.R
+import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.ui.OfflineMap.Companion.pt
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.Property
+import org.maplibre.geojson.LineString
 import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
 import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
@@ -63,6 +68,8 @@ class PlaceEditor(
         MapRemote.attach(map, root.findViewById(R.id.map)) { pickAt(it.lat, it.lon) }
         map.withStyle { s ->
             map.addIcon(s, MARKER_ICON, R.drawable.ic_marker_place, 36)
+            s.addSource(GeoJsonSource(BOUNDARY))
+            s.addLayer(LineLayer(BOUNDARY, BOUNDARY).withProperties(lineColor("#1556B0"), lineWidth(3f)))
             s.addSource(GeoJsonSource(MARKERS))
             s.addLayer(SymbolLayer(MARKERS, MARKERS).withProperties(
                 iconImage(MARKER_ICON), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true)))
@@ -93,7 +100,7 @@ class PlaceEditor(
         // Preserve the saved coordinates when changing only a name. Decimal inputs reject exponents.
         field(R.id.lat).setText(p?.lat?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
         field(R.id.lon).setText(p?.lon?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
-        p?.let { map.moveTo(LatLng(it.lat, it.lon), animateMs = 600) }
+        p?.let { map.moveTo(it.latLng, animateMs = 600) }
     }
 
     /** Calls [onChange] whenever the name or coordinates are edited (also by [show]). */
@@ -127,9 +134,44 @@ class PlaceEditor(
         return Read.Ok(Place(name.ifEmpty { defaultName() }, la, lo))
     }
 
-    fun setMarkers(places: List<Place>) = map.withStyle { s ->
-        s.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(
-            places.map { Feature.fromGeometry(pt(LatLng(it.lat, it.lon))) }))
+    private var previewRadius = 0
+    private var previewPoint: LatLng? = null
+
+    fun frame(point: LatLng) {
+        if (previewRadius == 0) map.moveTo(point, 8.0)
+        else {
+            // Centre on the chosen longitude even when the circle crosses the date line.
+            val scale = kotlin.math.cos(Math.toRadians(point.lat)).coerceAtLeast(0.01)
+            map.moveTo(point, kotlin.math.log2(9000.0 * scale / previewRadius).coerceIn(1.0, 9.0))
+        }
+    }
+
+    fun preview(place: Place?, radiusKm: Int) {
+        val point = place?.latLng
+        if (previewPoint == point && previewRadius == radiusKm) return
+        val resize = previewRadius != radiusKm
+        previewRadius = radiusKm
+        previewPoint = point
+        if (resize && point != null) frame(point)
+        map.withStyle { style ->
+            val markers = listOfNotNull(point?.let { Feature.fromGeometry(pt(it)) })
+            style.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(markers))
+            val lines = mutableListOf<Feature>()
+            if (point != null && radiusKm > 0) {
+                val ring = Geo.circle(point, radiusKm.toDouble(), 144)
+                // Never draw a segment across the entire map at the antimeridian.
+                var start = 0
+                val closed = ring + ring.first()
+                for (i in 1..closed.size) {
+                    if (i == closed.size || kotlin.math.abs(closed[i].lon - closed[i - 1].lon) > 180) {
+                        if (i - start > 1) lines += Feature.fromGeometry(
+                            LineString.fromLngLats(closed.subList(start, i).map { pt(it) }))
+                        start = i
+                    }
+                }
+            }
+            style.getSourceAs<GeoJsonSource>(BOUNDARY)?.setGeoJson(FeatureCollection.fromFeatures(lines))
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -159,7 +201,7 @@ class PlaceEditor(
                     Toast.makeText(activity, R.string.place_not_found, Toast.LENGTH_SHORT).show()
                 } else {
                     onPick(Place(q.trim().replaceFirstChar { it.titlecase(Locale.getDefault()) }, a.latitude, a.longitude))
-                    map.moveTo(LatLng(a.latitude, a.longitude), 8.0, animateMs = 800)
+                    frame(LatLng(a.latitude, a.longitude))
                     if (!Tv.isTv(activity)) {
                         val scroll = root.findViewById<NestedScrollView>(R.id.editor_scroll)
                         val frame = root.findViewById<View>(R.id.map)
@@ -183,6 +225,7 @@ class PlaceEditor(
     fun onLowMemory() = map.onLowMemory()
 
     private companion object {
+        const val BOUNDARY = "watch-boundary"
         const val MARKERS = "place-markers"
         const val MARKER_ICON = "place-marker-icon"
     }
