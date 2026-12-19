@@ -226,7 +226,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         /** A message that came by push: handled like the WebSocket's, then the WebSocket opens for revisions. */
         fun onPush(ctx: Context, text: String) {
             val url = FeedAddress.url(Prefs(ctx).feedServer) ?: return
-            val source = Source(Source.Type.FEED, FeedAddress.label(url))
+            val source = FeedAddress.source(url)
             val m = FeedParser.parse(text, source)
             EventLog.log("Push from ${source.name}: ${m?.javaClass?.simpleName ?: "not understood"}")
             if (m == null) return
