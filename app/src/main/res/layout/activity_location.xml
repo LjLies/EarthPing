@@ -45,6 +45,17 @@
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp">
 
+        <TextView
+            android:id="@+id/save_error"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/clear"
             style="?attr/materialButtonOutlinedStyle"

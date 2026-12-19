@@ -173,17 +173,29 @@ class PlacesTest {
         val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
         val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
         val save = a.findViewById<Button>(R.id.save)
-        val hint = a.findViewById<TextView>(R.id.rule_hint)
-        a.findViewById<android.widget.Spinner>(R.id.shaking).setSelection(0)
-        save.performClick()
+        val hint = a.findViewById<TextView>(R.id.save_error)
+        assertSame(a.findViewById<View>(R.id.editor_actions), hint.parent)
+        fun select(id: Int, value: Int) {
+            a.findViewById<android.widget.Spinner>(id).setSelection(value, true)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        }
+        select(R.id.shaking, 0)
+        assertFalse(save.isEnabled)
+        assertEquals(View.VISIBLE, hint.visibility)
         assertEquals(a.getString(R.string.watch_choose_rule), hint.text.toString())
-        assertFalse(a.isFinishing)
-        a.findViewById<android.widget.Spinner>(R.id.epicentre).setSelection(11)
-        save.performClick()
+        select(R.id.epicentre, 10)
+        select(R.id.epicentre, 11)
+        assertFalse(save.isEnabled)
         assertEquals(a.getString(R.string.watch_need_radius), hint.text.toString())
-        assertFalse(a.isFinishing)
-        a.findViewById<android.widget.SeekBar>(R.id.radius).progress = 10
-        assertEquals(a.getString(R.string.feed_rule_hint), hint.text.toString())
+        val radius = a.findViewById<android.widget.SeekBar>(R.id.radius)
+        radius.progress = 10
+        assertTrue(save.isEnabled)
+        assertEquals(View.GONE, hint.visibility)
+        radius.progress = 0
+        assertFalse(save.isEnabled)
+        assertEquals(View.VISIBLE, hint.visibility)
+        assertEquals(a.getString(R.string.watch_need_radius), hint.text.toString())
+        radius.progress = 10
         assertTrue(save.isEnabled)
         assertEquals(entry, prefs.watchedPlaces.single())
         save.performClick()
