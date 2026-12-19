@@ -128,13 +128,13 @@
 
     <!-- Places pane -->
     <string name="watch_radius">Radius · %s</string>
-    <string name="watch_shaking">Shaking in the area · %s</string>
-    <string name="watch_epicentre">Epicentres in the area · %s</string>
+    <string name="watch_shaking">Minimum shaking</string>
+    <string name="watch_epicentre">Minimum magnitude</string>
     <string name="watch_choose_rule">Enable at least one rule.</string>
-    <string name="watch_need_radius">Choose a radius above zero for epicentres.</string>
+    <string name="watch_need_radius">Set a radius above zero to use magnitude.</string>
     <string name="centre_only">Google centre cell only</string>
     <string name="live_rules">Some rules need a live feed</string>
-    <string name="feed_rule_hint">Earthquake feeds notify you when either rule matches. Google uses its own criteria at the centre. Set up a feed in Settings to use these rules.</string>
+    <string name="feed_rule_hint">Feeds alert for either threshold. Magnitude applies to epicentres inside the circle. Google uses its own rules at the centre.</string>
     <string name="area_mmi">Estimated up to MMI %s in the area</string>
     <string name="watch_km">%d km</string>
     <string name="places_desc">Order places by priority. Google watches the first three distinct areas outside yours. Extra places need an earthquake feed. Watched alerts have no countdown.</string>

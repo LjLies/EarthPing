@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping.ui
 
 import android.app.Activity
+import android.content.DialogInterface
 import android.location.Geocoder
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -11,6 +12,7 @@ import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.github.ljlies.earthping.Place
@@ -48,7 +50,11 @@ class PlaceEditor(
 
     private var searchGeneration = 0
 
-    private fun field(id: Int) = root.findViewById<TextInputEditText>(id)
+    private val name = root.findViewById<TextInputEditText>(R.id.name)
+    private val layout = root.findViewById<TextInputLayout>(R.id.search_layout)
+    private val coordinates = root.findViewById<TextView>(R.id.coordinates)
+    private var point: LatLng? = null
+    val state get() = name.text.toString() to point
 
     init {
         map.moveTo(LatLng(20.0, 0.0), 1.5)
@@ -74,13 +80,13 @@ class PlaceEditor(
             s.addLayer(SymbolLayer(MARKERS, MARKERS).withProperties(
                 iconImage(MARKER_ICON), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true)))
         }
-        val search = field(R.id.search)
-        root.findViewById<TextInputLayout>(R.id.search_layout).setEndIconOnClickListener { geocode(search.text.toString()) }
-        search.setOnEditorActionListener { _, action, event ->
-            if (action == EditorInfo.IME_ACTION_SEARCH || event?.keyCode == KeyEvent.KEYCODE_ENTER ||
+        coordinates.setOnClickListener { editCoordinates() }
+        layout.setEndIconOnClickListener { geocode(name.text.toString()) }
+        name.setOnEditorActionListener { _, action, event ->
+            if (action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_ACTION_SEARCH || event?.keyCode == KeyEvent.KEYCODE_ENTER ||
                 event?.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
                 if (event == null || (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0)) {
-                    geocode(search.text.toString())
+                    if (point == null) geocode(name.text.toString()) else hideKeyboard()
                 }
                 true
             } else false
@@ -88,19 +94,49 @@ class PlaceEditor(
     }
 
     private fun pickAt(lat: Double, lon: Double) {
-        val name = field(R.id.name).text?.toString()?.trim().orEmpty()
-        onPick(Place(name.ifEmpty { defaultName() }, lat, lon))
+        onPick(Place(draftName(), lat, lon))
     }
 
-    fun show(p: Place?, hint: String) {
-        // The search box belongs to the place being edited: start each one empty.
-        root.findViewById<TextView>(R.id.slot_hint).text = hint
-        field(R.id.search).setText("")
-        field(R.id.name).setText(p?.name ?: "")
-        // Preserve the saved coordinates when changing only a name. Decimal inputs reject exponents.
-        field(R.id.lat).setText(p?.lat?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
-        field(R.id.lon).setText(p?.lon?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
+    private fun draftName() = name.text.toString().trim().ifEmpty { defaultName() }
+
+    fun show(p: Place?, text: String = p?.name.orEmpty()) {
+        point = p?.latLng
+        layout.hint = activity.getString(if (p == null) R.string.search_place else R.string.place_name)
+        name.imeOptions = if (p == null) EditorInfo.IME_ACTION_SEARCH else EditorInfo.IME_ACTION_DONE
+        coordinates.text = if (p == null) {
+            activity.getString(R.string.latitude) + " / " + activity.getString(R.string.longitude)
+        } else String.format(Locale.US, "%.5f, %.5f", p.lat, p.lon)
+        name.setText(text)
         p?.let { map.moveTo(it.latLng, animateMs = 600) }
+    }
+
+    private fun editCoordinates() {
+        hideKeyboard()
+        val content = activity.layoutInflater.inflate(R.layout.dialog_coordinates, null)
+        fun input(id: Int, value: Double?) = content.findViewById<TextInputEditText>(id).apply {
+            setText(value?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
+        }
+        val lat = input(R.id.lat, point?.lat)
+        val lon = input(R.id.lon, point?.lon)
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setView(content)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            fun parse(field: TextInputEditText, limit: Double): Double? {
+                val value = field.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                if (value != null && value in -limit..limit) return value
+                field.error = activity.getString(R.string.invalid_coords)
+                field.requestFocus()
+                return null
+            }
+            val y = parse(lat, 90.0) ?: return@setOnClickListener
+            val x = parse(lon, 180.0) ?: return@setOnClickListener
+            pickAt(y, x)
+            frame(LatLng(y, x))
+            dialog.dismiss()
+        }
     }
 
     /** Calls [onChange] whenever the name or coordinates are edited (also by [show]). */
@@ -113,26 +149,10 @@ class PlaceEditor(
                 onChange()
             }
         }
-        listOf(R.id.name, R.id.lat, R.id.lon).forEach { field(it).addTextChangedListener(w) }
+        name.addTextChangedListener(w)
     }
 
-    sealed class Read {
-        object Empty : Read()
-        object Invalid : Read()
-        data class Ok(val place: Place) : Read()
-    }
-
-    /** The place in the fields: empty when both coordinates are blank. */
-    fun read(): Read {
-        val name = field(R.id.name).text?.toString()?.trim().orEmpty()
-        val latText = field(R.id.lat).text?.toString()?.replace(',', '.')?.trim().orEmpty()
-        val lonText = field(R.id.lon).text?.toString()?.replace(',', '.')?.trim().orEmpty()
-        if (latText.isEmpty() && lonText.isEmpty()) return Read.Empty
-        val la = latText.toDoubleOrNull()
-        val lo = lonText.toDoubleOrNull()
-        if (la == null || lo == null || la !in -90.0..90.0 || lo !in -180.0..180.0) return Read.Invalid
-        return Read.Ok(Place(name.ifEmpty { defaultName() }, la, lo))
-    }
+    fun read(): Place? = point?.let { Place(draftName(), it.lat, it.lon) }
 
     private var previewRadius = 0
     private var previewPoint: LatLng? = null
@@ -142,7 +162,7 @@ class PlaceEditor(
         else {
             // Centre on the chosen longitude even when the circle crosses the date line.
             val scale = kotlin.math.cos(Math.toRadians(point.lat)).coerceAtLeast(0.01)
-            map.moveTo(point, kotlin.math.log2(9000.0 * scale / previewRadius).coerceIn(1.0, 9.0))
+            map.moveTo(point, kotlin.math.log2(6500.0 * scale / previewRadius).coerceIn(1.0, 9.0))
         }
     }
 
@@ -174,12 +194,8 @@ class PlaceEditor(
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun geocode(q: String) {
-        if (q.isBlank()) return
-        val generation = ++searchGeneration
-        val search = field(R.id.search)
-        WindowCompat.getInsetsController(activity.window, search).hide(WindowInsetsCompat.Type.ime())
+    private fun hideKeyboard() {
+        WindowCompat.getInsetsController(activity.window, name).hide(WindowInsetsCompat.Type.ime())
         if (!Tv.isTv(activity)) {
             // A scroll view can redirect focus straight back to the search field.
             root.findViewById<View>(R.id.editor_actions).apply {
@@ -187,6 +203,15 @@ class PlaceEditor(
                 requestFocus()
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun geocode(q: String) {
+        hideKeyboard()
+        if (q.isBlank()) return
+        // A new query must not be saved with the previous point while lookup is pending or failed.
+        if (point != null) show(null, q)
+        val generation = ++searchGeneration
         if (!Geocoder.isPresent()) {
             Toast.makeText(activity, R.string.no_geocoder, Toast.LENGTH_LONG).show()
             return
@@ -195,7 +220,7 @@ class PlaceEditor(
         Thread {
             val res = try { Geocoder(ctx).getFromLocationName(q, 1) } catch (e: Exception) { null }
             activity.runOnUiThread {
-                if (activity.isFinishing || activity.isDestroyed || generation != searchGeneration || search.text.toString() != q) return@runOnUiThread
+                if (activity.isFinishing || activity.isDestroyed || generation != searchGeneration || name.text.toString() != q) return@runOnUiThread
                 val a = res?.firstOrNull()
                 if (a == null) {
                     Toast.makeText(activity, R.string.place_not_found, Toast.LENGTH_SHORT).show()
@@ -204,7 +229,7 @@ class PlaceEditor(
                     frame(LatLng(a.latitude, a.longitude))
                     if (!Tv.isTv(activity)) {
                         val scroll = root.findViewById<NestedScrollView>(R.id.editor_scroll)
-                        val frame = root.findViewById<View>(R.id.map)
+                        val frame = root.findViewById<View>(R.id.map_section)
                         scroll.post {
                             val rect = android.graphics.Rect()
                             frame.getDrawingRect(rect)

@@ -116,13 +116,13 @@
     <string name="disclaimer">EarthPing adalah aplikasi independen dan tidak resmi. Aplikasi ini mendengarkan saluran push yang sama dengan yang digunakan Google untuk peringatan gempa Android, yang dapat diubah atau dihentikan Google kapan saja. Ini bukan sistem peringatan bersertifikat: tetap aktifkan peringatan darurat resmi di ponsel Anda.</string>
 
     <string name="watch_radius">Radius · %s</string>
-    <string name="watch_shaking">Guncangan di area · %s</string>
-    <string name="watch_epicentre">Episentrum di area · %s</string>
+    <string name="watch_shaking">Guncangan minimum</string>
+    <string name="watch_epicentre">Magnitudo minimum</string>
     <string name="watch_choose_rule">Aktifkan minimal satu aturan.</string>
-    <string name="watch_need_radius">Pilih radius di atas nol untuk episentrum.</string>
+    <string name="watch_need_radius">Untuk magnitudo, pilih radius lebih dari nol.</string>
     <string name="centre_only">Hanya sel pusat Google</string>
     <string name="live_rules">Beberapa aturan perlu siaran langsung</string>
-    <string name="feed_rule_hint">Sumber data gempa memberi tahu jika salah satu aturan terpenuhi. Google memakai kriterianya sendiri di titik pusat. Tambahkan sumber di Setelan.</string>
+    <string name="feed_rule_hint">Sumber gempa memberi tahu jika salah satu ambang tercapai. Magnitudo berlaku untuk episentrum dalam lingkaran. Google memakai kriteria sendiri di pusat lingkaran.</string>
     <string name="area_mmi">Perkiraan hingga MMI %s di area</string>
     <string name="watch_km">%d km</string>
     <string name="places_desc">Urutkan tempat berdasarkan prioritas. Google memantau tiga wilayah berbeda pertama selain wilayah Anda. Tempat lain perlu sumber data gempa. Peringatan tanpa hitung mundur.</string>
