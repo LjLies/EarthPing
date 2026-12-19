@@ -47,6 +47,7 @@ class LocationActivity : AppCompatActivity() {
                 Place(prefs.manualLocationName ?: title, it.lat, it.lon)
             } ?: prefs.lastLocation()?.first?.copy(name = title)
         } else existing?.place
+        val controls = if (personal) null else WatchControls(this, existing)
         val number = if (existing == null) watches.size + 1 else watches.indexOf(existing) + 1
         editor = PlaceEditor(this, findViewById(android.R.id.content), {
             if (personal) title else getString(R.string.place_n, number)
@@ -57,6 +58,7 @@ class LocationActivity : AppCompatActivity() {
         }
         editor.show(current, getString(R.string.location_hint))
         val initial = fields()
+        val initialRules = controls?.state
         val back = object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
                 val dialog = MaterialAlertDialogBuilder(this@LocationActivity)
@@ -69,16 +71,18 @@ class LocationActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, back)
         fun updateDraft() {
-            back.isEnabled = fields() != initial
+            back.isEnabled = fields() != initial || controls?.state != initialRules
             supportActionBar?.subtitle = if (back.isEnabled) getString(R.string.unsaved_place) else null
 
             val point = (editor.read() as? PlaceEditor.Read.Ok)?.place
-            save.isEnabled = point != null
-            editor.setMarkers(listOfNotNull(point))
+            val valid = controls == null || controls.read() != null
+            save.isEnabled = point != null && valid
+            editor.preview(point, controls?.radiusKm ?: 0)
         }
+        controls?.watch(::updateDraft)
         editor.watch(::updateDraft)
         updateDraft()
-        current?.let { editor.map.moveTo(it.latLng, 8.0) }
+        current?.let { editor.frame(it.latLng) }
 
         findViewById<TextView>(R.id.location_state).apply {
             visibility = if (personal) View.VISIBLE else View.GONE
@@ -104,9 +108,11 @@ class LocationActivity : AppCompatActivity() {
                 prefs.manualLocationName = point.name
                 prefs.manualLocationEnabled = true
             } else {
+                val rules = controls?.read() ?: return@setOnClickListener
+                val radius = controls.radiusKm
                 val latest = prefs.watchedPlaces.toMutableList()
                 if (watchId == "") {
-                    latest += WatchedPlace(point)
+                    latest += WatchedPlace(point, radiusKm = radius, rules = rules)
                 } else {
                     val index = latest.indexOfFirst { it.id == watchId }
                     if (index < 0) {
@@ -114,7 +120,7 @@ class LocationActivity : AppCompatActivity() {
                         finish()
                         return@setOnClickListener
                     }
-                    latest[index] = latest[index].copy(place = point)
+                    latest[index] = latest[index].copy(place = point, radiusKm = radius, rules = rules)
                 }
                 prefs.watchedPlaces = latest
             }

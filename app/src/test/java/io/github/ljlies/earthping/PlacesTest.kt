@@ -154,4 +154,29 @@ class PlacesTest {
         assertTrue(a.isFinishing)
         assertEquals(entry, prefs.watchedPlaces.single())
     }
+
+    @Test fun watchRulesAreDraftsUntilSavedAndDoNotApplyToMyLocation() {
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Tokyo", 35.677, 139.764))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        val save = a.findViewById<Button>(R.id.save)
+        fun slider(id: Int) = a.findViewById<android.widget.SeekBar>(id)
+        slider(R.id.shaking).progress = 0
+        assertFalse(save.isEnabled)
+        slider(R.id.epicentre).progress = 11
+        assertFalse(save.isEnabled)
+        slider(R.id.radius).progress = 10
+        assertTrue(save.isEnabled)
+        assertEquals(entry, prefs.watchedPlaces.single())
+        save.performClick()
+        val watch = prefs.watchedPlaces.single()
+        assertEquals(50, watch.radiusKm)
+        assertEquals(entry.id, watch.id)
+        assertNull(watch.rules.minMmi)
+        assertEquals(5.0, watch.rules.minMagnitude!!, 0.0)
+        val personal = Robolectric.buildActivity(LocationActivity::class.java).setup().get()
+        assertEquals(View.GONE, personal.findViewById<View>(R.id.watch_settings).visibility)
+    }
 }

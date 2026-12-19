@@ -696,7 +696,7 @@ object AlertCenter {
 
     // ------------------------------------------------------------------ watched places & crisis alerts
 
-    private fun watchedQuake(a: Alert, sub: Subscription?, silent: Boolean = false) {
+    private fun watchedQuake(a: Alert, sub: Subscription?, silent: Boolean = false, areaMmi: Double? = null) {
         val q = a.quake
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
@@ -705,7 +705,9 @@ object AlertCenter {
         val title = testPrefix(a) + str(R.string.notif_watched_quake, place.name, q?.magnitude?.let { "M${fmt1(it)}" } ?: "")
         val text = buildString {
             dist?.let { append(str(R.string.km_from, km(it), place.name)) }
-            if (q?.magnitude != null && dist != null) {
+            if (areaMmi != null) {
+                append(" · ").append(str(R.string.area_mmi, Geo.roman(areaMmi)))
+            } else if (q?.magnitude != null && dist != null) {
                 append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.estimateMmi(q.magnitude, Geo.hypocentralKm(dist, q.depthKm)))))
             }
         }
@@ -831,13 +833,21 @@ object AlertCenter {
                 return
             }
         }
-        val place = prefs.userDecoys.map { it to mmiAt(it.latLng) }.filter { Math.round(it.second) >= FEED_MIN_MMI }.maxByOrNull { it.second }?.first
+        val match = prefs.watchedPlaces.map { watch ->
+            watch to watch.rules.evaluate(Geo.distanceKm(watch.place.latLng, epi),
+                watch.radiusKm.toDouble(), mag, q.depthKm)
+        }.filter { it.second.matches }.maxByOrNull { it.second.mmi }
+        val place = match?.first?.place
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (place == null && !world) return
         val silent = !feedNotified.add(a.id)
         while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())
         if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
-        if (place != null) { watchedQuake(a, Subscription(place, primary = false), silent); return }
+        if (match != null) {
+            watchedQuake(a, Subscription(match.first.place, primary = false), silent,
+                match.second.mmi.takeIf { match.first.radiusKm > 0 })
+            return
+        }
         val region = a.regionName?.let { regionLabel(it) }
         AlertHistory.add(app, a, null, distanceKm = user?.let { Geo.distanceKm(it, epi) }, where = region,
             note = if (a.isTestEvent) "Test" else null)

@@ -48,9 +48,13 @@ and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md
   from both sources into one warning; once Google's alert is in, the feed's revisions are ignored,
   so the warning doesn't swing between two estimates.
 - **What concerns the user.** A feed sends every earthquake, so the app estimates the intensity
-  (Allen, Wald & Worden 2012) at the user's location and at each watched place. III or more where
-  the user is, with the S-wave still to come (or passed less than a minute ago), is a warning;
-  at a watched place it is a notification.
+  (Allen, Wald & Worden 2012) at the user's location. III or more there, with the S-wave
+  still to come (or passed less than a minute ago), is a warning. A watched circle matches
+  if the rounded MMI at its nearest point reaches the selected intensity or an epicentre
+  inside it reaches the selected magnitude. Only enabled rules count. The nearest point
+  uses the surface distance minus the radius, floored at zero, before accounting for depth.
+  Overlapping matches produce one notification for the strongest estimated shaking.
+  Existing watches start as points at MMI III. Google continues to use centre cells.
 - **Fewer updates.** `FeedTracker` drops messages older than one already seen and passes a
   revision on only when something visible changed, or every 5 s, since ShakePing may revise a
   young event several times a second.
@@ -65,8 +69,12 @@ and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md
   EarthPing asks the UnifiedPush distributor for an endpoint bound to that key (the connector
   library makes the encryption keys on the phone), then sends
   `{"action":"register","device":…,"endpoint":…,"p256dh":…,"auth":…,"areas":[…],"world":…}`
-  over the WebSocket. Areas are the location and watched places, rounded to 0.1° with a 10 km
-  radius and `"mmi":3`. The server answers `registered` with an expiry. From then on the WebSocket
+  over the WebSocket. Centres are rounded to 0.1° and radii enlarged by 10 km for rounding.
+  The phone checks the original circles. My location uses MMI III. Each watched rule
+  uses either `mmi` or `mag`. Identical filters share a slot. With at most 20 filters,
+  My location comes first, then one per watch in order (shaking first), then remaining
+  rules. Unallocated rules still work on a live stream.
+  The server answers `registered` with an expiry. From then on the WebSocket
   closes after 3 minutes without events (not while a warning is on or the app is on screen),
   and reopens on a push, when the app comes on screen, when the places change, and a day before
   the registration expires. A push carries the same message as the WebSocket and goes through

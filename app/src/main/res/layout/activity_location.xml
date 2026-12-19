@@ -31,6 +31,7 @@
             <include layout="@layout/include_place_editor" />
 
             <include layout="@layout/include_place_map" />
+            <include layout="@layout/include_watch_rules" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

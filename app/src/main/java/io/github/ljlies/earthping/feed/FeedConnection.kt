@@ -176,9 +176,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         val endpoint = prefs.pushEndpoint ?: return null
         val p256dh = prefs.pushP256dh ?: return null
         val auth = prefs.pushAuth ?: return null
-        // The user's location and watched places, each with a 10 km margin for the rounding.
-        val areas = FeedRequest.pushPoints(prefs.effectiveLocation(), prefs.userDecoys.map { it.latLng })
-            .map { FeedRequest.Area(it.lat, it.lon, 10.0, mmi = AlertCenter.FEED_MIN_MMI) }
+        val areas = planPush(prefs.effectiveLocation(), prefs.watchedPlaces).areas
         return FeedRequest.register(prefs.pushDevice, endpoint, p256dh, auth, areas,
             prefs.feedWorldMinMag, minConfidence = 1)
     }
@@ -226,7 +224,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         /** A message that came by push: handled like the WebSocket's, then the WebSocket opens for revisions. */
         fun onPush(ctx: Context, text: String) {
             val url = FeedAddress.url(Prefs(ctx).feedServer) ?: return
-            val source = Source(Source.Type.FEED, FeedAddress.label(url))
+            val source = FeedAddress.source(url)
             val m = FeedParser.parse(text, source)
             EventLog.log("Push from ${source.name}: ${m?.javaClass?.simpleName ?: "not understood"}")
             if (m == null) return
