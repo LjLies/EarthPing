@@ -1,0 +1,226 @@
+# Places and earthquake providers
+
+See [Places UI and device checks](PLACES-UI.md) for interaction decisions and phone feedback.
+
+Design for incremental implementation. [How EarthPing works](TECHNICAL.md) describes the
+shipping behaviour. In particular, today's three watched slots and single feed address are
+migration inputs. They should never become limits on the number of saved places or sources.
+
+## What people see
+
+Places starts with **My location**, either detected or set by hand. It is always a point.
+Only this point drives personal warnings and the countdown. Below it, show saved places in
+priority order. Support dragging and Move up/down with a TV remote. A place has a stable ID,
+name, centre, radius (zero for a point) and notification criteria. Reordering preserves its ID.
+Use one map editor with a radius control. Watched matches give ordinary notifications.
+
+Offer two independent rules, **Shaking in this area** (minimum Mercalli intensity)
+and **Epicentres in this area** (minimum magnitude). Either can trigger a notification.
+My location always uses shaking for personal warnings. For watched places default to
+accepting reports and offer **Require early warning**. This is a coverage requirement.
+If only reports are available, keep delivering useful reports and show “Reports only,
+early warning unavailable”. A catalogue cannot fulfil this requirement. Even an EEW
+provider cannot guarantee positive lead time for a particular earthquake.
+
+Show saved places even when coverage is unavailable. When Tokyo is both home and watched,
+show both roles even if they share one subscription. Show effective coverage per place, e.g.
+“Entire area”, “Centre only”, “While connected”, “Waiting for permission” or “No free slots”.
+A detail view explains which sources are active and why. Keep decoys out of this list.
+
+Sources offers **Automatic** (default), **Always enabled** and **Disabled** per configured
+instance. Automatic responds to travel and all saved places. Always enabled bypasses geographic
+recommendations. Neither mode bypasses consent, missing configuration or capacity. Disabled wins
+over recommendations. Keep a source needed by a watched place when the user travels.
+
+## Provider contract
+
+Bundle trusted Kotlin plugins at build time. Target one source file per new adapter plus
+optional coverage data and localised resources. Generate a deterministic registry from plugin
+declarations, failing the build on duplicate stable IDs. No downloaded executable code.
+The UI reads the registry. A plugin describes:
+
+- Stable provider ID, display name, configuration fields, default priority and disclaimer.
+  Scope credentials, consent, push identities and runtime data to a configured instance.
+- Products (early warning, rapid report, context, public alert) and delivery modes. Each mode
+  declares subscription geometry, capacity, supported filters, what leaves the device,
+  precision and any decoy policy. A single provider can have several modes.
+- Bundled coverage and optional runtime updates, by product and original source.
+- Connection lifecycle, translation to wire requests, canonical subscription keys, and
+  normalisation of events, revisions, tests, cancellations and attribution.
+
+The core owns preferences, consent, planning, local matching, warning arbitration and display.
+Plugins receive only approved assignments. Reconcile desired and acknowledged subscriptions
+by key. Ignore stale callbacks after configuration changes. Retry failed updates with backoff,
+keep working coverage during handover where permitted and surface failures. Drop obsolete
+registrations on revocation. Never interrupt an active warning merely because a plan changed.
+
+| Delivery | Subscription | Implication |
+| --- | --- | --- |
+| Google MCS | Four distinct point cells | Coalesce identical cells. The adapter fills unused slots with privacy decoys. |
+| ShakePing push | Up to 20 circles including My location | Round centres and enlarge the wake area to cover rounding error. Match precisely on device. |
+| ShakePing live WebSocket | Whole stream | Local filtering. Do not promise push for overflow when the socket sleeps. |
+| SeismicPortal live WebSocket | Whole stream | Rapid reports. No location upload required. |
+
+## Matching a circle
+
+Declare the meaning of each remote filter separately from its shape. A circle might
+select epicentres, expected shaking anywhere inside it, or an agency-defined warning
+area. ShakePing uses magnitude for the first and intensity for the second. If both rules
+are requested, use a remote union when supported. Otherwise prefer one broader request
+and local filtering. Surface any unsupported rule. Never silently turn OR into AND.
+
+For an epicentre-only subscription serving a shaking rule, add the estimated reach of
+the requested intensity to the watched radius before translating geometry. For example,
+if MMI IV starts at 3.5 after rounding, solve for 3.5. Use a conservative envelope over
+plausible magnitudes and depths for the source, accounting for finite rupture, model
+uncertainty and position rounding. Do not use the minimum event magnitude as the maximum
+scenario. Prefer the whole stream when feasible. If the reach is unbounded, the model
+is out of range or the provider caps the request, treat the result as partial coverage.
+The 2,000 km upper bound in Geo.radiusForMmi is a drawing limit. Extrapolating the median
+crustal model to great earthquakes and teleseismic distances cannot establish safety.
+
+A point provider gets the centre only. Never spend multiple slots approximating a circle.
+A rectangle provider gets one enclosing spherical bounding box, rounded outwards. Account for
+poles and longitude wrap. If wrap is unsupported, use a legal enclosing box or report the
+limitation. Never quietly truncate the area. A whole stream needs no remote geometry.
+
+Filter again against the original circle on receipt, including after a push wake-up.
+For a magnitude rule require an epicentre inside the circle and the minimum magnitude.
+For shaking use the nearest point to the epicentre (surface distance minus radius, floored
+at zero), then depth and the same intensity model and rounding as the server. An earthquake
+outside the circle can still cause shaking inside it. Evaluate personal, other watched and
+worldwide rules independently before discarding a box-only match. If data is insufficient
+to refine a warning, preserve it with an uncertainty indication. Combine overlapping
+matches into one event with all matching place IDs.
+
+## Coverage data
+
+Use versioned JSON per plugin with sparse lists of Flinn–Engdahl geographic region IDs.
+The research CSV can be converted offline. Example fragment for one product:
+
+```json
+{"version":1,"product":"jma_eew","default":"unknown","overlap":[227,228],"fringe":[229]}
+```
+
+Use **1995 F-E geographic numbers** (1–757), with the ObsPy 1.5.1 crosswalk.
+Record whether a layer describes possible origins, warned destinations or unspecified
+scope. Preserve upstream feeds separately, including the five Wolfx columns. Union them
+only to decide whether their shared connection is useful.
+
+- Overlap means a whole-degree cell touches mapped land. Fringe includes a one-degree
+  buffer and selected offshore Japanese regions. Both are inferences. Neither verifies
+  service at an address. Do not add a second arbitrary buffer.
+- Track current official lists, historical candidates, provider claims and observed
+  evidence separately. AEA's 578 current candidates become 604 with historical additions.
+- Unverified indicates potential worldwide reach for self-hosted ShakePing. Catalogue
+  indicates worldwide report scope for SeismicPortal with no local completeness or timing
+  guarantee. Missing evidence is unknown. Keep these distinctions internal.
+
+For an origin rule intersect the actual circle with the offline cells. For shaking, search
+the expanded origin envelope above, including cells touched at edges, across the date line
+and offshore. Union the results with relevant destination coverage. Preserve uncertain
+candidates as backups. A provider with overlapping origin cells need not deliver warnings
+to that destination. Never use these hints to suppress a received warning.
+
+### Tokyo regression examples
+
+A review of EEW-REGIONS.csv against ObsPy 1.5.1 (longitude first) found:
+
+| Coordinates (lon, lat) | Geographic ID | Wolfx JMA evidence |
+| --- | --- | --- |
+| 139.764, 35.677 | 230 | overlap |
+| 142.369, 38.322 | 228 | overlap |
+| 144, 37 | 229 | fringe |
+| 153.221, 54.892 | 663 | unknown |
+
+For a reproducible broad search, enumerate all 64,800 whole-degree cell centres, group
+by F-E ID and take the minimum great-circle distance to Tokyo. This samples 754 IDs.
+IDs 172, 299 and 550 have no centre in this scan. Retain the full 757-entry index.
+The nearest cell centres for the Sea of Okhotsk (663) and Philippine Sea (241) are
+about 1,267 and 1,282 km away. Both lack a JMA entry. A 1,300 km test envelope must
+include both as potential origins without asserting JMA service. This is a regression
+fixture, not a recommended cutoff. Production intersection must include cell edges.
+
+### Other hazards
+
+Separate hazard from delivery and urgency. Keep Google's existing public alerts.
+A future tsunami product should match authoritative warning zones, coastal segments
+or affected polygons against destinations. Distant ocean-basin sources can matter.
+Never apply a shaking radius, earthquake origin shortlist or EEW requirement to tsunami
+warnings. Keep updates, cancellations and attribution scoped to the hazard and issuer.
+
+A plugin can publish a replacement snapshot at runtime, e.g. from a ShakePing handshake.
+Include instance, product, origin, revision and expiry. Validate schema, bounds, conflicting
+entries and freshness before atomic replacement. Cache per instance. Fall back to bundled
+evidence or unknown after expiry. A malformed update must not erase good data. Avoid
+oscillation at borders and retain working sources when location is temporarily unavailable.
+
+## Consent on arrival
+
+Replan on meaningful location changes, edits, reordering, capability or coverage updates,
+connection changes and consent decisions. Compute recommendations offline where possible.
+When travel or a new saved place makes new sources useful, post one grouped, non-alarm
+notification opening a review screen. Avoid revealing locations on the lock screen.
+Offer the same review while editing a place. Keep pending choices in the app if notifications
+are unavailable. Coalesce repeats, honour refusals and recheck relevance before applying.
+
+Explain the recipient, identifiers, network contact, location precision, decoys and limitations
+for each delivery mode. Retain Google's full disclaimer. Whole-stream sources still see the
+connection address. Do not contact a new service to discover coverage before consent.
+Remember approval by instance, disclosure scope and disclaimer version. Ask again for material
+changes such as enabling location-bearing push. Dismissal is never consent. Existing approved
+sources continue while a decision is pending.
+
+## Allocating scarce slots
+
+1. Check consent, product, matching semantics and availability. Reserve My location
+   on **every** relevant eligible warning source before allocating watched places.
+   Include complementary sources. Reports alone never satisfy personal EEW.
+   Count distinct wire keys and retain every associated place ID.
+2. Process watched places in user order. Seek a first suitable source before redundant
+   subscriptions. Treat an explicit EEW requirement as a constraint. Preserve the best
+   coverage quality attainable for higher-priority places. Use global matching with
+   reassignment among equivalent choices. Confirmed relevant coverage outranks inferred
+   overlap, fringe and unknown. A higher speed score cannot reverse that ordering.
+3. Among comparable plans use a published, precomputed priority per product and delivery
+   mode combining measured reliability, lead time and typical energy cost. On device
+   adjust only for local conditions such as repeated disconnects, unavailable push or
+   frequent retries. Use sustained failures and recovery with a cooldown. Seek a stable
+   backup before dropping intermittent coverage. Quiet periods are not evidence of
+   missed earthquakes. Never infer general agency reliability from one phone.
+4. Prefer retaining equivalent assignments, then break ties by stable provider, instance
+   and place IDs. Identical inputs including prior assignments and connection health must
+   produce identical plans regardless of iteration order. Allocate backups in priority
+   order, then decoys. Show acknowledged coverage separately from planned coverage.
+
+For example, A and B have one free slot each. Both cover Tokyo equally well but only A covers
+Schinias. Assign Tokyo to B and Schinias to A even if A is faster. If B's Tokyo coverage is
+uncertain, keep Tokyo on A. With nine equally eligible places and three providers with three
+free slots each, cover all nine before adding backups. Users manage one ordered list.
+
+## Provenance and attribution
+
+Keep transport instance, original agency, upstream event ID and revision separate.
+A plugin supplies per-message credits, links and any mandatory display requirements,
+including multiple agencies or a relay. Preserve them in history and through merges.
+Scope revisions and cancellations to their origin. Correlate direct and relayed copies
+without sounding twice or withdrawing another agency's independent warning.
+
+Keep the countdown prominent. Use a short credit on the warning screen and full credits
+on map details, history and expanded notifications. Omit compact credits only when permitted.
+
+## Delivery and regression checks
+
+Land each conceptual change in its own PR.
+
+1. Introduce provider contracts and adapt existing delivery paths incrementally. Verify
+   address parsing, identity, push and WebSocket agreement, Google behaviour and attribution.
+2. Move location controls into Places. Migrate the three slots in order with stable IDs,
+   zero radius and existing thresholds. Preserve manual location, provider choices and
+   consent scope. Test repeated migration, reboot before unlock and duplicate cells.
+3. Add circle editing, geometry translation and allocation. Test rectangle corners, date
+   line, poles, intensity boundaries, slot scarcity, travel and TV reordering.
+4. Add offline F-E lookup, runtime snapshots, automatic selection and consent notifications.
+   Test stale data, border movement, denied notifications, refusal and revocation.
+5. Exercise the extension contract with a regional source. Check direct and relayed copies,
+   revisions, cancellation, attribution and that reports cannot become personal early warnings.
