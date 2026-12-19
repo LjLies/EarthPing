@@ -19,6 +19,7 @@ import io.github.ljlies.earthping.gcm.DataMessage
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.geo.S2
+import io.github.ljlies.earthping.provider.Product
 import io.github.ljlies.earthping.ui.AlertActivity
 import io.github.ljlies.earthping.ui.AppVisibility
 import io.github.ljlies.earthping.ui.MainActivity
@@ -781,6 +782,24 @@ object AlertCenter {
         val epi = q.epicenter ?: return
         val mag = q.magnitude ?: return
         if (!a.isEarthquake) return
+        val user = prefs.effectiveLocation()
+        val localMmi = if (user != null && q.originMs != null) {
+            val distance = Geo.hypocentralKm(Geo.distanceKm(user, epi), q.depthKm)
+            val arrival = q.originMs + (distance / Geo.S_WAVE_KMS * 1000).toLong()
+            Geo.estimateMmi(mag, distance).takeIf {
+                Math.round(it) >= FEED_MIN_MMI && arrival > System.currentTimeMillis() + prefs.clockOffsetMs - 60_000
+            }
+        } else null
+        // A rapid report may match a watch, but cannot create or take over a countdown.
+        val products = a.source.provider?.products.orEmpty()
+        if (Product.EARLY_WARNING !in products) {
+            if (Product.RAPID_REPORT !in products) return
+            val warning = active
+            if (warning != null && !warning.withdrawn && sameQuake(warning, a) &&
+                System.currentTimeMillis() - warning.receivedAtMs < 10 * 60_000) return
+            notifyFeedReport(a, q, epi, mag, user, localMmi != null)
+            return
+        }
         val current = active
         // After a withdrawal, a new detection at the same place is a new warning.
         if (current != null && !current.withdrawn && sameQuake(current, a) && System.currentTimeMillis() - current.receivedAtMs < 10 * 60_000) {
@@ -812,34 +831,32 @@ object AlertCenter {
             }
             others.remove(other)
         }
-        fun mmiAt(p: LatLng) = Geo.estimateMmi(mag, Geo.hypocentralKm(Geo.distanceKm(p, epi), q.depthKm))
-        val now = System.currentTimeMillis() + prefs.clockOffsetMs
-        val user = prefs.effectiveLocation()
-        if (user != null && Math.round(mmiAt(user)) >= FEED_MIN_MMI && q.originMs != null) {
-            val sArrival = q.originMs + (Geo.hypocentralKm(Geo.distanceKm(user, epi), q.depthKm) / Geo.S_WAVE_KMS * 1000).toLong()
-            if (sArrival > now - 60_000) {
-                EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(mmiAt(user))} here")
-                val candidate = LocalQuake(a, user, a.isTestEvent, System.currentTimeMillis(), prefs.clockOffsetMs)
-                if (other == null && !takesOver(candidate, current)) {
-                    // Another quake's warning expects stronger shaking: don't interrupt it.
-                    candidate.feedEvents[a.id] = a
-                    others += candidate
-                    AlertHistory.add(app, a, null, note = if (a.isTestEvent) "Test" else null, local = true, distanceKm = candidate.distanceKm, at = user)
-                    EventLog.log("Feed: ${a.id} kept quiet: the warning for ${current?.eventId} expects stronger shaking")
-                    return
-                }
-                localQuake(a, user, isTest = a.isTestEvent, System.currentTimeMillis())
-                active?.takeIf { it.alert.id == a.id }?.feedEvents?.put(a.id, a)
+        if (user != null && localMmi != null) {
+            EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(localMmi)} here")
+            val candidate = LocalQuake(a, user, a.isTestEvent, System.currentTimeMillis(), prefs.clockOffsetMs)
+            if (other == null && !takesOver(candidate, current)) {
+                // Another quake's warning expects stronger shaking: don't interrupt it.
+                candidate.feedEvents[a.id] = a
+                others += candidate
+                AlertHistory.add(app, a, null, note = if (a.isTestEvent) "Test" else null, local = true, distanceKm = candidate.distanceKm, at = user)
+                EventLog.log("Feed: ${a.id} kept quiet: the warning for ${current?.eventId} expects stronger shaking")
                 return
             }
+            localQuake(a, user, isTest = a.isTestEvent, System.currentTimeMillis())
+            active?.takeIf { it.alert.id == a.id }?.feedEvents?.put(a.id, a)
+            return
         }
+        notifyFeedReport(a, q, epi, mag, user)
+    }
+
+    private fun notifyFeedReport(a: Alert, q: Quake, epi: LatLng, mag: Double, user: LatLng?, nearby: Boolean = false) {
         val match = prefs.watchedPlaces.map { watch ->
             watch to watch.rules.evaluate(Geo.distanceKm(watch.place.latLng, epi),
                 watch.radiusKm.toDouble(), mag, q.depthKm)
         }.filter { it.second.matches }.maxByOrNull { it.second.mmi }
         val place = match?.first?.place
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
-        if (place == null && !world) return
+        if (place == null && !world && !nearby) return
         val silent = !feedNotified.add(a.id)
         while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())
         if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
