@@ -8,7 +8,7 @@ object GoogleProvider : Provider {
     override val products = setOf(Product.EARLY_WARNING, Product.PUBLIC_ALERT)
     override val delivery = mapOf(
         Transport.MCS to SubscriptionShape.Areas(
-            SubscriptionShape.Geometry.POINT, setOf(SubscriptionShape.Filter.PROVIDER_DEFINED),
+            AreaGeometry.Point, setOf(SubscriptionShape.Filter.PROVIDER_DEFINED),
             limit = 4, usesDecoys = true
         )
     )

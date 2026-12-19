@@ -10,12 +10,11 @@ enum class Transport { MCS, WEBSOCKET, UNIFIED_PUSH }
 sealed interface SubscriptionShape {
     object WholeStream : SubscriptionShape
 
-    enum class Geometry { POINT, CIRCLE, RECTANGLE }
     /** Alternatives for a single wire subscription, independent of its shape. */
     enum class Filter { PROVIDER_DEFINED, SHAKING_MMI, EPICENTRE_MAGNITUDE }
 
     data class Areas(
-        val geometry: Geometry,
+        val geometry: AreaGeometry,
         val filters: Set<Filter>,
         val limit: Int? = null,
         val usesDecoys: Boolean = false,

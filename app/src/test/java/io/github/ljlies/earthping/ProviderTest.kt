@@ -12,10 +12,10 @@ class ProviderTest {
         assertSame(GoogleProvider, Providers.byId["google"])
         assertSame(ShakePingProvider, Providers.byId["shakeping"])
         assertSame(SeismicPortalProvider, Providers.byId["seismicportal"])
-        assertEquals(SubscriptionShape.Areas(SubscriptionShape.Geometry.POINT,
+        assertEquals(SubscriptionShape.Areas(AreaGeometry.Point,
             setOf(SubscriptionShape.Filter.PROVIDER_DEFINED), 4, usesDecoys = true),
             Source.GOOGLE.provider!!.delivery[Transport.MCS])
-        assertEquals(SubscriptionShape.Areas(SubscriptionShape.Geometry.CIRCLE,
+        assertEquals(SubscriptionShape.Areas(AreaGeometry.Circle(decimals = 1, paddingKm = 10.0),
             setOf(SubscriptionShape.Filter.SHAKING_MMI, SubscriptionShape.Filter.EPICENTRE_MAGNITUDE), 20),
             ShakePingProvider.delivery[Transport.UNIFIED_PUSH])
         assertSame(SubscriptionShape.WholeStream, ShakePingProvider.delivery[Transport.WEBSOCKET])
