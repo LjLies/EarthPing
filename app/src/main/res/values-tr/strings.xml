@@ -118,6 +118,10 @@
     <string name="disclaimer">EarthPing bağımsız ve resmî olmayan bir uygulamadır. Google\'ın Android deprem uyarıları için kullandığı push kanalını dinler; Google bu kanalı her an değiştirebilir veya kapatabilir. Onaylı bir uyarı sistemi değildir: telefonunuzun resmî acil durum uyarılarını açık tutun.</string>
 
     <string name="places_desc">Yerleri önceliğe göre sıralayın. Google kendi bölgeniz dışında ilk üç farklı bölgeyi izler. Diğerleri için deprem akışı gerekir. Bu bildirimlerde geri sayım yoktur.</string>
+    <string name="drag_hint">Sıralamak için basılı tutup sürükleyin veya tutamaca dokunun.</string>
+    <string name="reorder_place">Sırala: %s</string>
+    <string name="unsaved_place">Kaydedilmemiş değişiklikler</string>
+    <string name="discard_place">Vazgeç</string>
     <string name="add_place">Yer ekle</string>
     <string name="remove_place">Yeri kaldır</string>
     <string name="move_up">Yukarı taşı: %s</string>

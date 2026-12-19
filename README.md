@@ -49,7 +49,8 @@ later is needed.
     notification, and by **text-to-speech** when a TTS engine is installed;
   - updates the warning in place when Google revises the magnitude or area seconds later.
 - **Watched places.** In Places, tap a name to edit it or add a place by search,
-  coordinates or a long press on the map. Drag a row or use its arrows to set priority.
+  coordinates or a long press on the map. Hold and drag to reorder, tap the handle for move options, or use the arrows on TV.
+  Search previews a location. Save confirms it. Tap the trash icon to review removal.
   Google watches the first three distinct cells outside your own. Unused slots get
   automatic privacy decoys. A live earthquake feed checks all saved places. ShakePing
   push covers up to 20 distinct rounded points, starting with your location. Additional

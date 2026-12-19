@@ -2,12 +2,16 @@ package io.github.ljlies.earthping.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.transition.ChangeBounds
+import android.transition.TransitionManager
 import android.view.DragEvent
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
@@ -24,7 +28,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         prefs = Prefs(requireContext())
-        view.findViewById<Button>(R.id.edit_my_location).setOnClickListener {
+        view.findViewById<View>(R.id.edit_my_location).setOnClickListener {
             startActivity(Intent(requireContext(), LocationActivity::class.java))
         }
         view.findViewById<Button>(R.id.add_place).setOnClickListener {
@@ -40,10 +44,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
                 ?: String.format(Locale.US, "%.4f, %.4f", manual.lat, manual.lon)
             getString(R.string.location_manual_summary, name)
         }
-        requireView().findViewById<Button>(R.id.edit_my_location).apply {
-            text = summary
-            contentDescription = getString(R.string.my_location) + ", " + summary
-        }
+        requireView().findViewById<TextView>(R.id.my_location_summary).text = summary
         render()
     }
 
@@ -55,15 +56,22 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
 
     private fun render(focusId: String? = null, control: Int = R.id.edit_place) {
         val list = requireView().findViewById<LinearLayout>(R.id.watched_list)
+        val tv = Tv.isTv(requireContext())
+        // Keep the same view instances so ChangeBounds follows each place across a swap.
+        val rows = (0 until list.childCount).map { list.getChildAt(it) }.associateBy { it.tag }
+        if (focusId != null) TransitionManager.beginDelayedTransition(list, ChangeBounds().setDuration(280))
         list.removeAllViews()
         val entries = prefs.watchedPlaces
+        requireView().findViewById<View>(R.id.drag_hint).visibility =
+            if (tv || entries.size < 2) View.GONE else View.VISIBLE
         val me = prefs.effectiveLocation()
         val cells = Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries.map { it.place })
             .map { it.token }.toSet()
         val hasFeed = FeedAddress.url(prefs.feedServer) != null
         val push = FeedRequest.pushPoints(me, entries.map { it.place.latLng }).toSet()
         entries.forEachIndexed { index, entry ->
-            val row = layoutInflater.inflate(R.layout.row_place, list, false)
+            val row = rows[entry.id] ?: layoutInflater.inflate(R.layout.row_place, list, false)
+            row.tag = entry.id
             list.addView(row)
             val point = entry.place
             row.findViewById<TextView>(R.id.row_title).text = point.name
@@ -78,8 +86,41 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             ).joinToString(" · ")
             val edit = row.findViewById<View>(R.id.edit_place)
             edit.setOnClickListener { startActivity(LocationActivity.watched(requireContext(), entry.id)) }
-            edit.setOnLongClickListener {
+            val drag = View.OnLongClickListener {
                 it.startDragAndDrop(android.content.ClipData.newPlainText("", ""), View.DragShadowBuilder(row), entry, 0)
+            }
+            edit.setOnLongClickListener(if (tv) null else drag)
+            row.findViewById<View>(R.id.reorder).apply {
+                visibility = if (tv || entries.size < 2) View.GONE else View.VISIBLE
+                contentDescription = getString(R.string.reorder_place, point.name)
+                setOnLongClickListener(drag)
+                setOnClickListener { anchor ->
+                    val menu = PopupMenu(requireContext(), anchor)
+                    fun item(label: Int, to: Int) {
+                        if (to in entries.indices) {
+                            menu.menu.add(getString(label, point.name)).setOnMenuItemClickListener {
+                                move(entry.id, to, R.id.reorder)
+                                true
+                            }
+                        }
+                    }
+                    item(R.string.move_up, index - 1)
+                    item(R.string.move_down, index + 1)
+                    menu.show()
+                }
+            }
+            row.findViewById<View>(R.id.remove_place).apply {
+                contentDescription = getString(R.string.remove_place) + ", " + point.name
+                setOnClickListener {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(point.name)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.remove_place) { _, _ ->
+                            prefs.watchedPlaces = prefs.watchedPlaces.filterNot { it.id == entry.id }
+                            render()
+                            ListenerService.refresh(requireContext())
+                        }.show()
+                }
             }
             row.setOnDragListener { target, event ->
                 val source = event.localState as? WatchedPlace ?: return@setOnDragListener false
@@ -95,6 +136,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             }
             fun arrow(id: Int, label: Int, destination: Int) {
                 row.findViewById<Button>(id).apply {
+                    visibility = if (tv) View.VISIBLE else View.GONE
                     isEnabled = destination in entries.indices
                     contentDescription = getString(label, point.name)
                     setOnClickListener { move(entry.id, destination, id) }

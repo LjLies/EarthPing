@@ -128,6 +128,10 @@
 
     <!-- Places pane -->
     <string name="places_desc">Order places by priority. Google watches the first three distinct areas outside yours. Extra places need an earthquake feed. Watched alerts have no countdown.</string>
+    <string name="drag_hint">Hold and drag to reorder, or tap the handle.</string>
+    <string name="reorder_place">Reorder %s</string>
+    <string name="unsaved_place">Unsaved changes</string>
+    <string name="discard_place">Discard</string>
     <string name="add_place">Add a place</string>
     <string name="remove_place">Remove place</string>
     <string name="move_up">Move %s up</string>

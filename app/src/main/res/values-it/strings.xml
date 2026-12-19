@@ -127,6 +127,10 @@
 
     <!-- Scheda Luoghi -->
     <string name="places_desc">Ordina i luoghi per priorità. Google monitora le prime tre aree distinte oltre alla tua. Per le altre serve un feed sismico. Gli avvisi non hanno conto alla rovescia.</string>
+    <string name="drag_hint">Tieni premuto e trascina per riordinare, oppure tocca la maniglia.</string>
+    <string name="reorder_place">Riordina %s</string>
+    <string name="unsaved_place">Modifiche non salvate</string>
+    <string name="discard_place">Scarta</string>
     <string name="add_place">Aggiungi luogo</string>
     <string name="remove_place">Rimuovi luogo</string>
     <string name="move_up">Sposta %s in alto</string>

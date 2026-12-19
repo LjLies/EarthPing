@@ -4,6 +4,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.ui.LocationActivity
 import io.github.ljlies.earthping.ui.MainActivity
@@ -30,8 +31,9 @@ class PlacesTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val a = controller.get()
         a.selectTab(R.id.tab_places)
-        val button = a.findViewById<Button>(R.id.edit_my_location)
-        assertEquals(a.getString(R.string.location_auto_summary), button.text.toString())
+        val button = a.findViewById<View>(R.id.edit_my_location)
+        val summary = a.findViewById<TextView>(R.id.my_location_summary)
+        assertEquals(a.getString(R.string.location_auto_summary), summary.text.toString())
         button.performClick()
         assertEquals(LocationActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
         controller.pause()
@@ -39,11 +41,11 @@ class PlacesTest {
         prefs.manualLocationName = "Tokyo"
         prefs.manualLocationEnabled = true
         controller.resume()
-        assertEquals(a.getString(R.string.location_manual_summary, "Tokyo"), button.text.toString())
+        assertEquals(a.getString(R.string.location_manual_summary, "Tokyo"), summary.text.toString())
         controller.pause()
         prefs.manualLocationEnabled = false
         controller.resume()
-        assertEquals(a.getString(R.string.location_auto_summary), button.text.toString())
+        assertEquals(a.getString(R.string.location_auto_summary), summary.text.toString())
     }
 
     @Test fun addFourthReorderAndEditById() {
@@ -69,7 +71,12 @@ class PlacesTest {
         val added = prefs.watchedPlaces.last()
         assertEquals(Place("Tonosí", 7.4123456, -80.45), added.place)
         assertFalse(list.getChildAt(3).findViewById<Button>(R.id.move_down).isEnabled)
-        list.getChildAt(3).findViewById<Button>(R.id.move_up).performClick()
+        val fourth = list.getChildAt(3)
+        val grip = fourth.findViewById<View>(R.id.reorder)
+        assertEquals(View.VISIBLE, grip.visibility)
+        assertTrue(grip.isLongClickable)
+        fourth.findViewById<Button>(R.id.move_up).performClick()
+        assertSame(fourth, list.getChildAt(2))
         assertEquals(added, prefs.watchedPlaces[2])
         list.getChildAt(2).findViewById<View>(R.id.edit_place).performClick()
         val edit = Robolectric.buildActivity(LocationActivity::class.java, shadowOf(main).nextStartedActivity).setup().get()
@@ -84,13 +91,42 @@ class PlacesTest {
         val prefs = prefs()
         val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
         prefs.watchedPlaces = listOf(entry)
-        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
-        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
-        a.findViewById<Button>(R.id.remove_place).performClick()
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        a.selectTab(R.id.tab_places)
+        val list = a.findViewById<LinearLayout>(R.id.watched_list)
+        list.getChildAt(0).findViewById<View>(R.id.remove_place).performClick()
         assertEquals(entry, prefs.watchedPlaces.single())
         val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
         dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertTrue(prefs.watchedPlaces.isEmpty())
+    }
+
+    @Test fun backOffersSaveWithoutOverwritingUntilConfirmed() {
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        a.findViewById<EditText>(R.id.name).setText("Changed")
+        a.onBackPressedDispatcher.onBackPressed()
+        assertFalse(a.isFinishing)
+        assertEquals(entry, prefs.watchedPlaces.single())
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals("Changed", prefs.watchedPlaces.single().place.name)
+    }
+
+    @Test fun searchActionLeavesTheDraftUnsaved() {
+        val prefs = prefs()
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), null)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        val search = a.findViewById<EditText>(R.id.search)
+        search.requestFocus()
+        search.setText("Tokyo")
+        search.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
+        assertFalse(search.hasFocus())
         assertTrue(prefs.watchedPlaces.isEmpty())
     }
 

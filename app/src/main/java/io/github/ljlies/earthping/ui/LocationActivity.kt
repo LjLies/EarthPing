@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.Place
@@ -15,7 +16,7 @@ import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.WatchedPlace
 import io.github.ljlies.earthping.service.ListenerService
 
-/** One editor for My location, a new watch and an existing watch. Back discards the draft. */
+/** One editor for My location, a new watch and an existing watch. Search previews a draft until Save. */
 class LocationActivity : AppCompatActivity() {
     companion object {
         private const val WATCH = "watched_place_id"
@@ -51,12 +52,33 @@ class LocationActivity : AppCompatActivity() {
             if (personal) title else getString(R.string.place_n, number)
         }) { editor.show(it, getString(R.string.location_hint)) }
         val save = findViewById<Button>(R.id.save)
-        editor.watch {
+        fun fields() = listOf(R.id.name, R.id.lat, R.id.lon).map {
+            findViewById<TextView>(it).text.toString()
+        }
+        editor.show(current, getString(R.string.location_hint))
+        val initial = fields()
+        val back = object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                val dialog = MaterialAlertDialogBuilder(this@LocationActivity)
+                    .setTitle(R.string.unsaved_place)
+                    .setNegativeButton(R.string.discard_place) { _, _ -> finish() }
+                    .setNeutralButton(android.R.string.cancel, null)
+                if (save.isEnabled) dialog.setPositiveButton(R.string.save) { _, _ -> save.performClick() }
+                dialog.show()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, back)
+        fun updateDraft() {
+            back.isEnabled = fields() != initial
+            findViewById<TextView>(R.id.slot_hint).setText(
+                if (back.isEnabled) R.string.unsaved_place else R.string.location_hint)
+
             val point = (editor.read() as? PlaceEditor.Read.Ok)?.place
             save.isEnabled = point != null
             editor.setMarkers(listOfNotNull(point))
         }
-        editor.show(current, getString(R.string.location_hint))
+        editor.watch(::updateDraft)
+        updateDraft()
         current?.let { editor.map.moveTo(it.latLng, 8.0) }
 
         findViewById<TextView>(R.id.location_state).apply {
@@ -74,18 +96,6 @@ class LocationActivity : AppCompatActivity() {
             } else {
                 setText(android.R.string.cancel)
                 setOnClickListener { finish() }
-            }
-        }
-        if (existing != null) findViewById<Button>(R.id.remove_place).apply {
-            visibility = View.VISIBLE
-            setOnClickListener {
-                MaterialAlertDialogBuilder(this@LocationActivity)
-                    .setTitle(existing.place.name)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.remove_place) { _, _ ->
-                        prefs.watchedPlaces = prefs.watchedPlaces.filterNot { it.id == existing.id }
-                        done(R.string.saved)
-                    }.show()
             }
         }
         save.setOnClickListener {
@@ -125,5 +135,5 @@ class LocationActivity : AppCompatActivity() {
     override fun onStop() { super.onStop(); editor.onStop() }
     override fun onDestroy() { editor.onDestroy(); super.onDestroy() }
     override fun onLowMemory() { super.onLowMemory(); editor.onLowMemory() }
-    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+    override fun onSupportNavigateUp(): Boolean { onBackPressedDispatcher.onBackPressed(); return true }
 }

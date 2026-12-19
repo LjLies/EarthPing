@@ -2,11 +2,15 @@ package io.github.ljlies.earthping.ui
 
 import android.app.Activity
 import android.location.Geocoder
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.github.ljlies.earthping.Place
@@ -37,6 +41,8 @@ class PlaceEditor(
 ) {
     val map = OfflineMap(activity, root.findViewById(R.id.map), null, inScrollingPage = true)
 
+    private var searchGeneration = 0
+
     private fun field(id: Int) = root.findViewById<TextInputEditText>(id)
 
     init {
@@ -63,8 +69,14 @@ class PlaceEditor(
         }
         val search = field(R.id.search)
         root.findViewById<TextInputLayout>(R.id.search_layout).setEndIconOnClickListener { geocode(search.text.toString()) }
-        search.setOnEditorActionListener { _, action, _ ->
-            if (action == EditorInfo.IME_ACTION_SEARCH) { geocode(search.text.toString()); true } else false
+        search.setOnEditorActionListener { _, action, event ->
+            if (action == EditorInfo.IME_ACTION_SEARCH || event?.keyCode == KeyEvent.KEYCODE_ENTER ||
+                event?.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                if (event == null || (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0)) {
+                    geocode(search.text.toString())
+                }
+                true
+            } else false
         }
     }
 
@@ -75,12 +87,12 @@ class PlaceEditor(
 
     fun show(p: Place?, hint: String) {
         // The search box belongs to the place being edited: start each one empty.
+        root.findViewById<TextView>(R.id.slot_hint).text = hint
         field(R.id.search).setText("")
         field(R.id.name).setText(p?.name ?: "")
         // Preserve the saved coordinates when changing only a name. Decimal inputs reject exponents.
         field(R.id.lat).setText(p?.lat?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
         field(R.id.lon).setText(p?.lon?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty())
-        root.findViewById<TextView>(R.id.slot_hint).text = hint
         p?.let { map.moveTo(LatLng(it.lat, it.lon), animateMs = 600) }
     }
 
@@ -89,7 +101,10 @@ class PlaceEditor(
         val w = object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) = onChange()
+            override fun afterTextChanged(s: android.text.Editable?) {
+                searchGeneration++ // A manual edit or map pick supersedes a pending search.
+                onChange()
+            }
         }
         listOf(R.id.name, R.id.lat, R.id.lon).forEach { field(it).addTextChangedListener(w) }
     }
@@ -120,6 +135,11 @@ class PlaceEditor(
     @Suppress("DEPRECATION")
     private fun geocode(q: String) {
         if (q.isBlank()) return
+        val generation = ++searchGeneration
+        val search = field(R.id.search)
+        WindowCompat.getInsetsController(activity.window, search).hide(WindowInsetsCompat.Type.ime())
+        if (Tv.isTv(activity)) search.clearFocus()
+        else root.findViewById<View>(R.id.editor_scroll).requestFocus()
         if (!Geocoder.isPresent()) {
             Toast.makeText(activity, R.string.no_geocoder, Toast.LENGTH_LONG).show()
             return
@@ -128,13 +148,23 @@ class PlaceEditor(
         Thread {
             val res = try { Geocoder(ctx).getFromLocationName(q, 1) } catch (e: Exception) { null }
             activity.runOnUiThread {
-                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                if (activity.isFinishing || activity.isDestroyed || generation != searchGeneration || search.text.toString() != q) return@runOnUiThread
                 val a = res?.firstOrNull()
                 if (a == null) {
                     Toast.makeText(activity, R.string.place_not_found, Toast.LENGTH_SHORT).show()
                 } else {
                     onPick(Place(q.trim().replaceFirstChar { it.titlecase(Locale.getDefault()) }, a.latitude, a.longitude))
                     map.moveTo(LatLng(a.latitude, a.longitude), 8.0, animateMs = 800)
+                    if (!Tv.isTv(activity)) {
+                        val scroll = root.findViewById<NestedScrollView>(R.id.editor_scroll)
+                        val frame = root.findViewById<View>(R.id.map)
+                        scroll.post {
+                            val rect = android.graphics.Rect()
+                            frame.getDrawingRect(rect)
+                            scroll.offsetDescendantRectToMyCoords(frame, rect)
+                            scroll.smoothScrollTo(0, (rect.bottom - scroll.height).coerceIn(0, rect.top))
+                        }
+                    }
                 }
             }
         }.start()

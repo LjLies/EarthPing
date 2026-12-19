@@ -116,6 +116,10 @@
     <string name="disclaimer">EarthPing adalah aplikasi independen dan tidak resmi. Aplikasi ini mendengarkan saluran push yang sama dengan yang digunakan Google untuk peringatan gempa Android, yang dapat diubah atau dihentikan Google kapan saja. Ini bukan sistem peringatan bersertifikat: tetap aktifkan peringatan darurat resmi di ponsel Anda.</string>
 
     <string name="places_desc">Urutkan tempat berdasarkan prioritas. Google memantau tiga wilayah berbeda pertama selain wilayah Anda. Tempat lain perlu sumber data gempa. Peringatan tanpa hitung mundur.</string>
+    <string name="drag_hint">Tekan lama dan seret untuk mengubah urutan, atau ketuk gagang.</string>
+    <string name="reorder_place">Ubah urutan %s</string>
+    <string name="unsaved_place">Perubahan belum disimpan</string>
+    <string name="discard_place">Buang</string>
     <string name="add_place">Tambah tempat</string>
     <string name="remove_place">Hapus tempat</string>
     <string name="move_up">Naikkan %s</string>
