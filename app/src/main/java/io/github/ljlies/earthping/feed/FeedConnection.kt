@@ -44,7 +44,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         } else if (newUrl != null && client == null && !pushReady()) {
             startClient("push is off")
         } else {
-            client?.let { sendRegister(it) }
+            if (newUrl != null) onFiltersChanged()
         }
         main.removeCallbacks(idleCheck)
         if (newUrl != null) main.postDelayed(idleCheck, IDLE_CHECK_MS)
@@ -177,7 +177,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         val p256dh = prefs.pushP256dh ?: return null
         val auth = prefs.pushAuth ?: return null
         // The user's location and watched places, each with a 10 km margin for the rounding.
-        val areas = (listOfNotNull(prefs.effectiveLocation()) + prefs.userDecoys.map { it.latLng })
+        val areas = FeedRequest.pushPoints(prefs.effectiveLocation(), prefs.userDecoys.map { it.latLng })
             .map { FeedRequest.Area(it.lat, it.lon, 10.0, mmi = AlertCenter.FEED_MIN_MMI) }
         return FeedRequest.register(prefs.pushDevice, endpoint, p256dh, auth, areas,
             prefs.feedWorldMinMag, minConfidence = 1)
