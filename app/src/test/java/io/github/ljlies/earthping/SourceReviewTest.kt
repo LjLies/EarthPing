@@ -28,6 +28,17 @@ class SourceReviewTest {
         serviceEnabled = false
     }
 
+    @Test fun publicKeyIsScopedToCurrentRecipientWithoutEnablingPush() {
+        prefs.feedServer = "localhost:38002"
+        val url = io.github.ljlies.earthping.feed.FeedAddress.url(prefs.feedServer)!!
+        io.github.ljlies.earthping.push.PushSetup.onServerKey(app, url, "public")
+        assertEquals("$url public", prefs.feedVapid)
+        assertFalse(prefs.feedPush)
+        assertNull(prefs.pushEndpoint)
+        io.github.ljlies.earthping.push.PushSetup.onServerKey(app, "wss://previous.example", "other")
+        assertEquals("$url public", prefs.feedVapid)
+    }
+
     @Test fun migratedFeedStaysActiveAndIsNeverReplacedAutomatically() {
         for (address in listOf("localhost:38002", "seismicportal.eu")) {
             prefs.feedServer = address

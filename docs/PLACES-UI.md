@@ -49,3 +49,27 @@ Check narrow screens, large fonts, disabled animations and screen reader labels
 for Cancel and Save. Cancel and Save use the same controls for every
 place. In manual mode, My location has a separate labelled Use detected action.
 Check that cancelling a rename leaves the manual point and mode unchanged.
+
+## Sources and consent checks
+
+Use a debug install. Check the existing server address and push setting survive
+an upgrade. In Settings → Sources, check that only an editable provider offers
+server input. A blank field must not connect even if a suggestion is visible.
+Cancel both the mode and disclosure dialogs and check the old feed stays active.
+
+With alerts on and no feed configured, choose a worldwide magnitude or save a
+watch with a radius. Expect one quiet recommendation without place details.
+Dismiss it and check the review remains in Settings and Places. Decline by
+selecting Disabled and confirm that reordering places does not prompt again.
+Repeat with notification permission off and check the in-app review.
+
+Approve SeismicPortal in Automatic. Clear the worldwide threshold and remove
+the last watch needing a feed. The feed should enter standby. Reintroduce the
+need and check that it resumes without another prompt. Try Always enabled.
+A report must not start a personal countdown.
+
+Try changing to a test ShakePing endpoint. Check the replacement warning,
+the separate push disclosure and the fallback to a live connection. Check with
+the screen off and after a network change. Turn Google off briefly and verify
+feed status and receipt, then restore it. Check re-enabling Google reconnects
+without changing the watched list or spending a second slot on the same cell.

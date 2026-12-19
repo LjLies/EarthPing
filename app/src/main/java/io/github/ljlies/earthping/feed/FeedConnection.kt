@@ -45,6 +45,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
             url = newUrl
             lastRegister = null
             if (newUrl != null) startClient("settings")
+            ServiceStatus.changed()
         } else if (newUrl != null && client == null && !pushReady()) {
             startClient("push is off")
         } else {
@@ -132,6 +133,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
                     EventLog.log("Feed: nothing happening; closing until a push wakes it")
                     stopClient()
                     status = SLEEPING
+                    ServiceStatus.changed()
                 } else if (c == null && url != null) {
                     when {
                         !pushReady() -> startClient("push registration missing or expired")
@@ -154,7 +156,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
     @Synchronized
     override fun onMessage(client: FeedClient, message: FeedMessage) {
-        if (client !== this.client) return
+        if (client !== this.client || client.url != FeedAddress.url(prefs.feedServer)) return
         val pushCapable = client.source.provider?.delivery?.containsKey(Transport.UNIFIED_PUSH) == true
         when (message) {
             is FeedMessage.Hello -> {
@@ -166,14 +168,16 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
                 lastRegister = null
                 sendRegister(client)
             }
-            is FeedMessage.Registered -> if (!pushOffered || !prefs.feedPush || lastRegister == null) return
-            else if (message.error == null) {
-                prefs.pushRegisteredServer = client.url
-                prefs.pushRegisteredUntil = message.expiresMs ?: (System.currentTimeMillis() + 7 * 24 * 3600_000L)
-                EventLog.log("Feed: push registration accepted until ${java.util.Date(prefs.pushRegisteredUntil)}")
-            } else {
-                prefs.pushRegisteredUntil = 0
-                EventLog.log("Feed: push registration refused: ${message.error} ${message.reason ?: ""}")
+            is FeedMessage.Registered -> {
+                if (!pushOffered || !prefs.feedPush || lastRegister == null) return
+                if (message.error == null) {
+                    prefs.pushRegisteredServer = client.url
+                    prefs.pushRegisteredUntil = message.expiresMs ?: (System.currentTimeMillis() + 7 * 24 * 3600_000L)
+                    EventLog.log("Feed: push registration accepted until ${java.util.Date(prefs.pushRegisteredUntil)}")
+                } else {
+                    prefs.pushRegisteredUntil = 0
+                    EventLog.log("Feed: push registration refused: ${message.error} ${message.reason ?: ""}")
+                }
             }
             else -> handle(ctx, message, client.sendsCancel, client.source)
         }

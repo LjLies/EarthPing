@@ -11,7 +11,13 @@ import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedConnection
-import io.github.ljlies.earthping.provider.*
+import io.github.ljlies.earthping.provider.Endpoint
+import io.github.ljlies.earthping.provider.Product
+import io.github.ljlies.earthping.provider.Provider
+import io.github.ljlies.earthping.provider.Providers
+import io.github.ljlies.earthping.provider.Reason
+import io.github.ljlies.earthping.provider.SourceMode
+import io.github.ljlies.earthping.provider.SourcePolicy
 import io.github.ljlies.earthping.push.PushSetup
 import io.github.ljlies.earthping.service.ListenerService
 import io.github.ljlies.earthping.service.ServiceStatus
@@ -64,6 +70,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
                     ServiceStatus.state == ServiceStatus.State.CONNECTED) R.string.chip_listening else R.string.feed_not_connected)
                 !current -> getString(R.string.source_unapproved)
                 policy.activeServer == null -> getString(R.string.source_standby)
+                !prefs.serviceEnabled -> getString(R.string.state_disabled)
                 FeedConnection.status == FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
                 FeedConnection.status != null -> getString(R.string.feed_connected, FeedConnection.status)
                 else -> getString(R.string.feed_not_connected)
@@ -82,6 +89,8 @@ class SourcesFragment : PreferenceFragmentCompat() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
             setText(if (policy.selected == provider) prefs.feedServer else prefs.raw.getString("draft_${provider.id}", ""))
+            val margin = (24 * resources.displayMetrics.density).toInt()
+            setPaddingRelative(margin, paddingTop, margin, paddingBottom)
         } else null
         var mode = policy.mode(provider)
         val dialog = MaterialAlertDialogBuilder(requireContext())
@@ -132,7 +141,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
             if (old.server != next) {
                 // A new recipient never inherits push delivery or the old server's keys.
                 if (prefs.feedPush) PushSetup.disable(requireContext())
-                changes.putBoolean("feed_push", false)
+                changes.putBoolean("feed_push", false).remove("push_device")
                 prefs.feedVapid = null
                 prefs.pushRegisteredServer = null
                 PushSetup.forget(requireContext())

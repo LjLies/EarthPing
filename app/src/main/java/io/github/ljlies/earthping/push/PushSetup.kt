@@ -5,6 +5,7 @@ import android.content.Context
 import io.github.ljlies.earthping.EventLog
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
+import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedConnection
 import org.unifiedpush.android.connector.UnifiedPush
 
@@ -65,15 +66,20 @@ object PushSetup {
     /** The server's hello named its VAPID key: (re)register when it is new. */
     fun onServerKey(ctx: Context, server: String, vapid: String) {
         val prefs = Prefs(ctx)
-        if (!prefs.feedPush) return
+        if (FeedAddress.url(prefs.feedServer) != server) return
+        // The socket may already be open when the user first approves push.
+        // Remember the public key locally, but do not register without consent.
         if (prefs.feedVapid == "$server $vapid" && prefs.pushEndpoint != null) return
+        if (prefs.feedVapid != "$server $vapid") forget(ctx)
         prefs.feedVapid = "$server $vapid"
-        register(ctx)
+        if (prefs.feedPush) register(ctx)
     }
 
     /** Asks the distributor for an endpoint, once the server's VAPID key is known. */
     fun register(ctx: Context) {
-        val vapid = Prefs(ctx).feedVapid?.substringAfter(' ') ?: run {
+        val prefs = Prefs(ctx)
+        val server = FeedAddress.url(prefs.feedServer) ?: return
+        val vapid = prefs.feedVapid?.takeIf { it.startsWith("$server ") }?.substringAfter(' ') ?: run {
             EventLog.log("Push: waiting for the server's key before registering")
             return
         }

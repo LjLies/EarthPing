@@ -94,6 +94,27 @@ required persistent connection. No second battery prompt on each border crossing
 Disabled sources and declined scopes stay off. Use the grouped notification below
 for missing consent. A catalogue recommendation alone cannot use the EEW exception.
 
+### Current Sources implementation
+
+The app can run Google and one approved WebSocket feed. The server address
+records the selected feed. Older addresses retain Always enabled behaviour.
+Switching providers explicitly replaces the feed, disables its push option and
+clears its local registration. Unregistering at the old server is best effort
+when connected. The previous registration can remain at the server until expiry.
+
+Automatic keeps the existing warning sources available because geographic
+uncertainty alone is unsafe grounds to stop them. An approved report feed can
+enter standby. When no server is configured, a worldwide threshold, watched
+circle or watch outside the selected Google cells can suggest a fixed catalogue
+feed. Recompute on edits and movement. A quiet notification opens the same
+review as Settings and Places. Disabled choices are excluded. The initial
+disclosure covers the ongoing connection and its potential battery cost.
+
+No regional warning provider is bundled yet. Future work includes scope-versioned
+consent records, regional travel recommendations, concurrent feed support and
+connection health scoring. The worldwide threshold already applies both to
+local matching and to the ShakePing registration.
+
 ## Provider contract
 
 Bundle trusted Kotlin plugins at build time. Target one source file per new adapter plus

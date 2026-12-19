@@ -69,6 +69,10 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         val policy = SourcePolicy(prefs)
         val cells = if (policy.googleEnabled) Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries)
             .map { it.token }.toSet() else emptySet()
+        requireView().findViewById<Button>(R.id.review_sources).apply {
+            visibility = if (policy.pending.isEmpty()) View.GONE else View.VISIBLE
+            setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
+        }
         val hasFeed = policy.activeServer != null
         val push = planPush(me, entries)
         entries.forEachIndexed { index, entry ->

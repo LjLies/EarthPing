@@ -50,16 +50,24 @@ internal class SourcePolicy(private val prefs: Prefs) {
         }
     }
 
+    private companion object {
+        // Bundled metadata is immutable. Avoid reading resources on each location callback.
+        val catalogues by lazy {
+            Providers.byId.values.filter { provider ->
+                provider.endpoint is Endpoint.Fixed &&
+                    provider.delivery[Transport.WEBSOCKET] == SubscriptionShape.WholeStream &&
+                    Product.RAPID_REPORT in provider.products &&
+                    bundledCoverage(provider.id).any { layer ->
+                        layer.id.product == Product.RAPID_REPORT && layer.default == Indication.CATALOGUE
+                    }
+            }
+        }
+    }
+
     /** Only recommend configured, addressable products. A blank editable server
      * is not a configured source. A refusal persists until changed in Sources. */
     val pending: List<Provider> get() {
         if (selected != null || prefs.feedServer.isNotBlank() || reason == null) return emptyList()
-        return Providers.byId.values.filter {
-            it.endpoint is Endpoint.Fixed && it.delivery[Transport.WEBSOCKET] == SubscriptionShape.WholeStream &&
-                Product.RAPID_REPORT in it.products && mode(it) == SourceMode.AUTOMATIC &&
-                bundledCoverage(it.id).any { layer ->
-                    layer.id.product == Product.RAPID_REPORT && layer.default == Indication.CATALOGUE
-                }
-        }
+        return catalogues.filter { mode(it) == SourceMode.AUTOMATIC }
     }
 }
