@@ -91,8 +91,8 @@ works with the remote:
 
 What is different on a TV:
 
-- **Location.** Most TVs have no location provider, so set your location by hand (Settings →
-  Location, or **Set location** on the main screen while no location is known). Location access
+- **Location.** Most TVs have no location provider, so set your location by hand (Places →
+  My location, or **Set location** on the main screen while no location is known). Location access
   is not required there.
 - **The warning over what you are watching** needs the "display over other apps" permission.
   Many TVs have no settings page for it; it can then be granted from a computer with

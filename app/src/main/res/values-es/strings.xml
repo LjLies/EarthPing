@@ -83,7 +83,7 @@
     <string name="needs_attention">Requiere tu atención</string>
     <string name="required_tag">(obligatorio)</string>
     <string name="fix_permissions">Revisar permisos</string>
-    <string name="no_location_yet">Aún no se conoce tu ubicación, así que no se pueden recibir alertas para tu zona. Permite el acceso a la ubicación o indícala manualmente en Ajustes.</string>
+    <string name="no_location_yet">Aún no se conoce tu ubicación, así que no se pueden recibir alertas para tu zona. Permite el acceso a la ubicación o indícala manualmente en Lugares.</string>
     <string name="subscriptions">Zonas</string>
     <string name="my_location">Mi ubicación</string>
     <string name="location_unknown">Aún desconocida</string>
