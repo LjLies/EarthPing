@@ -1,5 +1,7 @@
 # Places and earthquake providers
 
+See [Places UI and device checks](PLACES-UI.md) for interaction decisions and phone feedback.
+
 Design for incremental implementation. [How EarthPing works](TECHNICAL.md) describes the
 shipping behaviour. In particular, today's three watched slots and single feed address are
 migration inputs. They should never become limits on the number of saved places or sources.
