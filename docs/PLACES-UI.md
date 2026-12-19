@@ -29,6 +29,9 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
    during vertical movement. Test both the grip and a long press on the name.
 3. Replace the custom bin glyph with the matching Material 3 delete icon. Keep the
    named accessibility action and touch target. Check contrast in both themes.
+4. Consider a second delete action in the editor for an existing watch. Share the
+   list confirmation, identify the saved watch even after a draft rename and
+   exclude My location and unsaved new entries.
 
 ## Watched areas
 

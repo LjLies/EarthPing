@@ -84,6 +84,14 @@ A rectangle provider gets one enclosing spherical bounding box, rounded outwards
 poles and longitude wrap. If wrap is unsupported, use a legal enclosing box or report the
 limitation. Never quietly truncate the area. A whole stream needs no remote geometry.
 
+In code, each area delivery declares an `AreaGeometry`. Call `translate` once per
+filter after choosing its footprint. The result is a single `WireArea`. ShakePing
+uses one decimal place and a fixed 10 km allowance so the radius cannot reveal the
+rounding displacement. Rectangle adapters specify decimal precision and whether
+west greater than east denotes a date-line crossing. Without wrap support the box
+spans all longitudes at the required latitudes. Adapters whose service cannot
+accept this extent must report the limitation. No bundled source needs boxes yet.
+
 Filter again against the original circle on receipt, including after a push wake-up.
 For a magnitude rule require an epicentre inside the circle and the minimum magnitude.
 For shaking use the nearest point to the epicentre (surface distance minus radius, floored

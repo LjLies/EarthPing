@@ -16,9 +16,10 @@ data class PushPlan(val areas: List<Area>, val incomplete: Set<String>)
  * The phone always checks the exact centre, radius and thresholds on receipt.
  */
 fun planPush(primary: LatLng?, watches: List<WatchedPlace>): PushPlan {
-    fun area(point: LatLng, radiusKm: Int, mmi: Int? = null, mag: Double? = null) =
-        Area(Math.round(point.lat * 10) / 10.0, Math.round(point.lon * 10) / 10.0,
-            radiusKm + 10.0, mmi, mag)
+    fun area(point: LatLng, radiusKm: Int, mmi: Int? = null, mag: Double? = null): Area {
+        val circle = ShakePingProvider.pushGeometry.translate(point, radiusKm.toDouble())
+        return Area(circle.centre.lat, circle.centre.lon, circle.radiusKm, mmi, mag)
+    }
 
     val selected = linkedSetOf<Area>()
     primary?.let { selected += area(it, 0, mmi = AlertCenter.FEED_MIN_MMI) }
