@@ -7,7 +7,10 @@ object GoogleProvider : Provider {
     override val displayName = "Google"
     override val products = setOf(Product.EARLY_WARNING, Product.PUBLIC_ALERT)
     override val delivery = mapOf(
-        Transport.MCS to SubscriptionShape.Areas(SubscriptionShape.Geometry.POINT, limit = 4, usesDecoys = true)
+        Transport.MCS to SubscriptionShape.Areas(
+            SubscriptionShape.Geometry.POINT, setOf(SubscriptionShape.Filter.PROVIDER_DEFINED),
+            limit = 4, usesDecoys = true
+        )
     )
 
     override fun credits(alert: Alert): List<Credit> =

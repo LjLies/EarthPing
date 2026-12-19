@@ -11,13 +11,19 @@ sealed interface SubscriptionShape {
     object WholeStream : SubscriptionShape
 
     enum class Geometry { POINT, CIRCLE, RECTANGLE }
+    /** Alternatives for a single wire subscription, independent of its shape. */
+    enum class Filter { PROVIDER_DEFINED, SHAKING_MMI, EPICENTRE_MAGNITUDE }
 
     data class Areas(
         val geometry: Geometry,
+        val filters: Set<Filter>,
         val limit: Int? = null,
         val usesDecoys: Boolean = false,
     ) : SubscriptionShape {
-        init { require(limit == null || limit > 0) }
+        init {
+            require(filters.isNotEmpty())
+            require(limit == null || limit > 0)
+        }
     }
 }
 
