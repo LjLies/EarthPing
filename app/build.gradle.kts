@@ -127,3 +127,26 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }
+// Each *Provider.kt declares a Kotlin object of the same name. Generate direct references
+// so R8 can follow them without classpath scanning or reflection on the phone.
+val providerFiles = fileTree("src/main/java/io/github/ljlies/earthping/provider") {
+    include("*Provider.kt")
+    exclude("Provider.kt")
+}
+val registryDir = layout.buildDirectory.dir("generated/earthping/providers")
+val generateProviderRegistry by tasks.registering {
+    inputs.files(providerFiles).withPathSensitivity(PathSensitivity.NAME_ONLY)
+    outputs.dir(registryDir)
+    doLast {
+        val names = providerFiles.files.map { it.nameWithoutExtension }.sorted()
+        val file = registryDir.get().file("ProviderRegistry.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText("""
+            package io.github.ljlies.earthping.provider
+
+            internal val bundledProviders = listOf<Provider>(${names.joinToString()})
+        """.trimIndent())
+    }
+}
+android.sourceSets["main"].java.srcDir(registryDir)
+tasks.named("preBuild") { dependsOn(generateProviderRegistry) }

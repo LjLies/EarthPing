@@ -1,7 +1,6 @@
 package io.github.ljlies.earthping
 
 import io.github.ljlies.earthping.alert.Alert
-import io.github.ljlies.earthping.alert.Source
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
@@ -19,7 +18,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FeedTest {
-    private val src = Source(Source.Type.FEED, "ljlbox:38002")
+    private val src = FeedAddress.source("ws://ljlbox:38002/realtime_events/v1")
 
     companion object {
         fun shakePing(rev: Int, mag: Double = 5.4, confidence: Int = 2, lat: Double = 42.351, lon: Double = 13.398, id: String = "3f1c",
@@ -61,7 +60,7 @@ class FeedTest {
             "id":"20261214_0000123","properties":{"source_id":"1785543","source_catalog":"EMSC-RTS","lastupdate":"2026-12-14T10:22:05.0Z",
             "time":"2026-12-14T10:15:07.9Z","flynn_region":"NEAR THE COAST OF WESTERN TURKEY","lat":38.93,"lon":26.21,"depth":7.0,
             "evtype":"ke","auth":"KOERI","mag":3.1,"magtype":"ml","unid":"20261214_0000123"}}}"""
-        val a = (FeedParser.parse(text, Source(Source.Type.FEED, "www.seismicportal.eu")) as FeedMessage.Event).alert
+        val a = (FeedParser.parse(text, FeedAddress.source(FeedAddress.SEISMICPORTAL)) as FeedMessage.Event).alert
         assertEquals("www.seismicportal.eu#20261214_0000123", a.id)
         assertEquals(Alert.Kind.EARTHQUAKE, a.kind)
         assertEquals(3.1, a.quake!!.magnitude!!, 1e-9)
