@@ -79,7 +79,7 @@
     <string name="needs_attention">Perlu perhatian Anda</string>
     <string name="required_tag">(wajib)</string>
     <string name="fix_permissions">Tinjau izin</string>
-    <string name="no_location_yet">Lokasi Anda belum diketahui, jadi peringatan untuk daerah Anda tidak dapat diterima. Izinkan akses lokasi, atau atur lokasi Anda secara manual di Setelan.</string>
+    <string name="no_location_yet">Lokasi Anda belum diketahui, jadi peringatan untuk daerah Anda tidak dapat diterima. Izinkan akses lokasi, atau atur lokasi Anda secara manual di Tempat.</string>
     <string name="subscriptions">Area</string>
     <string name="my_location">Lokasi saya</string>
     <string name="location_unknown">Belum diketahui</string>

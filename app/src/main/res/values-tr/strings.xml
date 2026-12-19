@@ -81,7 +81,7 @@
     <string name="needs_attention">İlgilenmeniz gerekiyor</string>
     <string name="required_tag">(zorunlu)</string>
     <string name="fix_permissions">İzinleri gözden geçir</string>
-    <string name="no_location_yet">Konumunuz henüz bilinmiyor, bu yüzden bölgenize ait uyarılar alınamıyor. Konum erişimine izin verin veya konumunuzu Ayarlar\'dan elle girin.</string>
+    <string name="no_location_yet">Konumunuz henüz bilinmiyor, bu yüzden bölgenize ait uyarılar alınamıyor. Konum erişimine izin verin veya konumunuzu Yerler\'den elle girin.</string>
     <string name="subscriptions">Bölgeler</string>
     <string name="my_location">Konumum</string>
     <string name="location_unknown">Henüz bilinmiyor</string>
