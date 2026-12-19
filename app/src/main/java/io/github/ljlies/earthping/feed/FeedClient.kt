@@ -1,6 +1,5 @@
 package io.github.ljlies.earthping.feed
 
-import io.github.ljlies.earthping.alert.Source
 import org.java_websocket.WebSocket
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.drafts.Draft_6455
@@ -36,7 +35,7 @@ class FeedClient(
         fun onState(client: FeedClient, connected: Boolean) {}
     }
 
-    val source = Source(Source.Type.FEED, FeedAddress.label(url))
+    val source = FeedAddress.source(url)
 
     /** The server said hello and lists "eew": it sends cancel and final, so remove can be ignored. */
     @Volatile var sendsCancel = false

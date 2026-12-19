@@ -2,6 +2,8 @@ package io.github.ljlies.earthping.alert
 
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.provider.GoogleProvider
+import io.github.ljlies.earthping.provider.Provider
 
 /**
  * An alert from any source, in the form the alert logic works with (AlertCenter, LocalQuake,
@@ -55,6 +57,7 @@ data class Alert(
     val title get() = google?.title
     val areaText get() = google?.areaText
     val sender get() = google?.sender
+    val credits get() = source.provider?.credits(this).orEmpty()
     val sourceName get() = google?.sourceName ?: source.name
 
     /** Every vertex of every area, for "where is this" calculations. */
@@ -69,12 +72,15 @@ data class Alert(
 }
 
 /** Where an alert came from. Feeds are told apart by [name] (their server's address). */
-data class Source(val type: Type, val name: String) {
+@ConsistentCopyVisibility
+data class Source private constructor(val type: Type, val name: String, val provider: Provider?) {
     enum class Type { GOOGLE, FEED, TEST }
 
     companion object {
-        val GOOGLE = Source(Type.GOOGLE, "Google")
-        val TEST = Source(Type.TEST, "EarthPing test")
+        val GOOGLE = Source(Type.GOOGLE, GoogleProvider.displayName, GoogleProvider)
+        val TEST = Source(Type.TEST, "EarthPing test", null)
+
+        fun feed(name: String, provider: Provider) = Source(Type.FEED, name, provider)
     }
 }
 

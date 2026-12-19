@@ -3,6 +3,7 @@ package io.github.ljlies.earthping
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.alert.AlertHistory
 import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
 import io.github.ljlies.earthping.geo.Geo
@@ -23,7 +24,7 @@ import java.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FeedAlertTest {
-    private val src = Source(Source.Type.FEED, "ljlbox:38002")
+    private val src = FeedAddress.source("ws://ljlbox:38002/realtime_events/v1")
     private val user = LatLng(42.35, 13.40) // L'Aquila
 
     private fun event(rev: Int, mag: Double, confidence: Int, epicenter: LatLng, id: String = "3f1c", ageS: Int = 5) =
