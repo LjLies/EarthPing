@@ -3,6 +3,8 @@ package io.github.ljlies.earthping
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.alert.AlertHistory
 import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.alert.QuakeRules
+import io.github.ljlies.earthping.feed.planPush
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
@@ -43,10 +45,26 @@ class FeedAlertTest {
         return p
     }
 
+    @Test fun pushMarginCannotTriggerAnEpicentreNotification() {
+        val prefs = setUp()
+        val point = Place("Watch", -20.0, -50.0)
+        prefs.watchedPlaces = listOf(WatchedPlace(point, radiusKm = 50, rules = QuakeRules(minMagnitude = 4.5)))
+        val area = planPush(null, prefs.watchedPlaces).areas.single()
+        assertEquals(60.0, area.radiusKm, 0.0)
+        val outside = Geo.destination(point.latLng, 90.0, 55.0)
+        AlertCenter.onFeedEvent(event(1, 5.0, 3, outside, id = "margin"))
+        assertTrue(AlertHistory.list().isEmpty())
+        val inside = Geo.destination(point.latLng, 90.0, 45.0)
+        AlertCenter.onFeedEvent(event(1, 4.4, 3, inside, id = "small"))
+        assertTrue(AlertHistory.list().isEmpty())
+        AlertCenter.onFeedEvent(event(1, 4.5, 3, inside, id = "threshold"))
+        assertEquals("Watch", AlertHistory.list().single().where)
+    }
+
     @Test fun watchedCircleMatchesShakingBeyondEdgeWithoutPersonalWarning() {
         val prefs = setUp()
         val point = Place("Watch", -20.0, -50.0)
-        val watch = WatchedPlace(point, radiusKm = 500, rules = io.github.ljlies.earthping.alert.QuakeRules(4))
+        val watch = WatchedPlace(point, radiusKm = 500, rules = QuakeRules(4))
         prefs.watchedPlaces = listOf(watch)
         val epi = Geo.destination(point.latLng, 90.0, 510.0)
         val before = AlertCenter.active

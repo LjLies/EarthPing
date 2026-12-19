@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping
 
 import io.github.ljlies.earthping.feed.planPush
+import io.github.ljlies.earthping.feed.FeedRequest
 import io.github.ljlies.earthping.alert.QuakeRules
 import io.github.ljlies.earthping.geo.LatLng
 import org.junit.Assert.*
@@ -66,6 +67,13 @@ class OrderedPlacesTest {
         assertNull(areas.first().magnitude)
         assertEquals(5.5, areas.last().magnitude!!, 0.0)
         assertNull(areas.last().mmi)
+        val wire = org.json.JSONObject(FeedRequest.register("device", "https://example.org", "pk", "auth",
+            areas, null, 1)).getJSONArray("areas")
+        assertEquals(2, wire.length())
+        assertFalse(wire.getJSONObject(0).has("mag"))
+        assertEquals(4, wire.getJSONObject(0).getInt("mmi"))
+        assertFalse(wire.getJSONObject(1).has("mmi"))
+        assertEquals(5.5, wire.getJSONObject(1).getDouble("mag"), 0.0)
         val rest = List(19) { WatchedPlace(Place("$it", it.toDouble(), 0.0)) }
         val full = planPush(null, listOf(both) + rest)
         assertEquals(20, full.areas.size)

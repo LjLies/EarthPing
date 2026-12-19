@@ -65,9 +65,8 @@ later is needed.
 - **An earthquake server (optional).** In Settings → Earthquake server you can add a
   [ShakePing](https://github.com/LjLies/ShakePing) server you run yourself (`name:port`), or
   `www.seismicportal.eu`. EarthPing stays connected to it while alerts are on and works out
-  from each earthquake's magnitude and position whether you, or a watched place, should feel
-  it (intensity III or more). For you, it then warns as it does for Google's alerts; for a
-  watched place, it notifies. Google's alert and the server's for the same earthquake become
+  whether you should feel shaking (intensity III or more) or a watched rule matches.
+  For you, it warns as it does for Google's alerts. For a watched place, it notifies. Google's alert and the server's for the same earthquake become
   one warning, and once Google has sent one, Google's updates are the ones shown.
   - ShakePing rates each estimate from a first guess to well constrained. "Full warning from"
     sets which one sounds the alarm; earlier ones show a quiet notification. If ShakePing
