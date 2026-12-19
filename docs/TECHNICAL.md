@@ -2,6 +2,7 @@
 
 The technical side: the protocol it speaks with Google, earthquake feeds, how it stays
 connected, and how it finds your location. For building and releasing, see [BUILDING.md](BUILDING.md).
+See [Places and earthquake providers](PROVIDERS.md) for the proposed architecture.
 
 ## How the protocol works
 
