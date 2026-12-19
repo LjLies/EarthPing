@@ -48,10 +48,13 @@ later is needed.
   - counts down the **seconds until the S-wave** (the strong shaking) on screen, in the
     notification, and by **text-to-speech** when a TTS engine is installed;
   - updates the warning in place when Google revises the magnitude or area seconds later.
-- **Watched places.** You can pick up to three other places (search, coordinates or a
-  long-press on the map). You get a normal notification about earthquakes there, with no
-  countdown. These places are also the protocol's privacy *decoys*. Empty slots get random
-  automatic decoys, whose alerts are only logged.
+- **Watched places.** In Places, tap a name to edit it or add a place by search,
+  coordinates or a long press on the map. Hold and drag to reorder, tap the handle for move options, or use the arrows on TV.
+  Search previews a location. Save confirms it. Tap the trash icon to review removal.
+  Google watches the first three distinct cells outside your own. Unused slots get
+  automatic privacy decoys. A live earthquake feed checks all saved places. ShakePing
+  push covers up to 20 distinct rounded points, starting with your location. Additional
+  points need a live connection. Watched alerts have no countdown.
 - **Other public alerts.** Google uses the same channel for floods, storms, fires and similar
   alerts ("crisis alerts"). You are notified about the ones for your area and your watched places.
 - **An earthquake server (optional).** In Settings → Earthquake server you can add a

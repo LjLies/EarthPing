@@ -115,7 +115,18 @@
     <string name="kind_sos_alert">危機警報</string>
     <string name="disclaimer">EarthPing 是獨立的非官方應用程式。它接收 Google 用於 Android 地震警報的同一個推播頻道，而 Google 隨時可能變更或停止該頻道。這不是經過認證的警報系統：請保持手機的官方緊急警報為開啟狀態。</string>
 
-    <string name="places_desc">除了你目前的位置，最多再加三個你在意的地點（家人、家鄉等）。這些地點發生地震或警報時你會收到通知，但沒有倒數。它們也會讓你的真實區域混在其他地點之中，不讓 Google 得知；空白欄位會隨機使用自動誘餌地點。</string>
+    <string name="places_desc">依優先順序排列地點。Google 會監看你所在地區以外的前三個不同區域。其他地點需要地震資料來源。監看地點的通知沒有倒數計時。</string>
+    <string name="drag_hint">長按並拖曳來排序，或輕觸拖曳控點。</string>
+    <string name="reorder_place">重新排列 %s</string>
+    <string name="unsaved_place">尚未儲存變更</string>
+    <string name="discard_place">捨棄</string>
+    <string name="add_place">新增地點</string>
+    <string name="remove_place">移除地點</string>
+    <string name="move_up">上移 %s</string>
+    <string name="move_down">下移 %s</string>
+    <string name="no_place_source">尚未設定來源</string>
+    <string name="live_only">僅限即時串流</string>
+    <string name="feed_only">僅限地震資料來源</string>
     <string name="place_n">地點 %d</string>
     <string name="place_name">名稱</string>
     <string name="latitude">緯度</string>

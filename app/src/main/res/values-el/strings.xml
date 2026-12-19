@@ -117,7 +117,18 @@
     <string name="kind_sos_alert">Ειδοποίηση κρίσης</string>
     <string name="disclaimer">Το EarthPing είναι ανεξάρτητη, ανεπίσημη εφαρμογή. Ακούει το ίδιο κανάλι push που χρησιμοποιεί η Google για τις ειδοποιήσεις σεισμού του Android, το οποίο η Google μπορεί να αλλάξει ή να διακόψει ανά πάσα στιγμή. Δεν είναι πιστοποιημένο σύστημα προειδοποίησης: κρατήστε ενεργές τις επίσημες ειδοποιήσεις έκτακτης ανάγκης του τηλεφώνου σας.</string>
 
-    <string name="places_desc">Έως τρεις τοποθεσίες που σας ενδιαφέρουν, πέρα από την τρέχουσα θέση σας (οικογένεια, γενέτειρα…). Ειδοποιείστε για σεισμούς και ειδοποιήσεις εκεί, χωρίς αντίστροφη μέτρηση. Επίσης κρύβουν την πραγματική σας περιοχή από την Google ανάμεσα σε άλλες· μια κενή θέση παίρνει ένα τυχαίο αυτόματο δόλωμα.</string>
+    <string name="places_desc">Βάλτε τις τοποθεσίες σε σειρά προτεραιότητας. Η Google παρακολουθεί τις τρεις πρώτες διαφορετικές περιοχές πέρα από τη δική σας. Οι υπόλοιπες χρειάζονται σεισμική ροή. Οι ειδοποιήσεις δεν έχουν αντίστροφη μέτρηση.</string>
+    <string name="drag_hint">Πατήστε παρατεταμένα και σύρετε για αλλαγή σειράς ή πατήστε τη λαβή.</string>
+    <string name="reorder_place">Αλλαγή σειράς: %s</string>
+    <string name="unsaved_place">Μη αποθηκευμένες αλλαγές</string>
+    <string name="discard_place">Απόρριψη</string>
+    <string name="add_place">Προσθήκη τοποθεσίας</string>
+    <string name="remove_place">Αφαίρεση τοποθεσίας</string>
+    <string name="move_up">Μετακίνηση πάνω: %s</string>
+    <string name="move_down">Μετακίνηση κάτω: %s</string>
+    <string name="no_place_source">Δεν έχει οριστεί πηγή</string>
+    <string name="live_only">Μόνο ζωντανή ροή</string>
+    <string name="feed_only">Μόνο σεισμική ροή</string>
     <string name="place_n">Τοποθεσία %d</string>
     <string name="place_name">Όνομα</string>
     <string name="latitude">Γεωγρ. πλάτος</string>
