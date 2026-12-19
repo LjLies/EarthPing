@@ -120,7 +120,10 @@ class PlacesFragment : Fragment() {
             return
         }
         saved[selected] = draft
-        prefs.userDecoys = saved.filterNotNull()
+        val previous = prefs.watchedPlaces
+        prefs.watchedPlaces = saved.mapIndexedNotNull { i, place ->
+            place?.let { previous.getOrNull(i)?.copy(place = it) ?: io.github.ljlies.earthping.WatchedPlace(it) }
+        } + previous.drop(saved.size)
         // Saving packs the places to the front, so an emptied slot may move.
         loadSaved()
         selected = selected.coerceAtMost(saved.count { it != null }.coerceAtMost(2))
