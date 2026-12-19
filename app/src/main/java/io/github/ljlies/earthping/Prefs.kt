@@ -11,7 +11,7 @@ data class Place(val name: String, val lat: Double, val lon: Double) {
     val token get() = S2.token(lat, lon, 8)
 }
 
-data class Subscription(val place: Place, val primary: Boolean) {
+data class Subscription(val place: Place, val primary: Boolean, val automaticDecoy: Boolean = false) {
     val token = place.token
     val topic = "ea.$token"
 }

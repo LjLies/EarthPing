@@ -701,7 +701,7 @@ object AlertCenter {
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
         AlertHistory.add(app, a, sub, distanceKm = dist, note = if (a.isTestEvent) "Test" else null)
-        if (place == null || Places.isAutoDecoy(place)) return
+        if (place == null || sub.automaticDecoy) return
         val title = testPrefix(a) + str(R.string.notif_watched_quake, place.name, q?.magnitude?.let { "M${fmt1(it)}" } ?: "")
         val text = buildString {
             dist?.let { append(str(R.string.km_from, km(it), place.name)) }
@@ -720,7 +720,7 @@ object AlertCenter {
         AlertHistory.add(app, a, sub)
         if (!prefs.crisisAlerts || sub == null) return
         val local = sub.primary
-        if (!local && Places.isAutoDecoy(sub.place)) return
+        if (sub.automaticDecoy) return
         val title = (a.title ?: str(R.string.crisis_generic)) + if (!local) " · ${sub.place.name}" else ""
         val until = a.expiresMs?.let {
             str(R.string.history_until, android.text.format.DateUtils.formatDateTime(app, it,

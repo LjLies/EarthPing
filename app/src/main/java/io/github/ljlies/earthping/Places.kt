@@ -48,10 +48,8 @@ object Places {
             }
             if (chosen != idx) prefs.autoDecoyIndices = chosen
             idx = chosen
-            idx.forEach { out += Subscription(AUTO_DECOYS[it], primary = false) }
+            idx.forEach { out += Subscription(AUTO_DECOYS[it], primary = false, automaticDecoy = true) }
         }
         return out
     }
-
-    fun isAutoDecoy(place: Place) = AUTO_DECOYS.any { it == place }
 }

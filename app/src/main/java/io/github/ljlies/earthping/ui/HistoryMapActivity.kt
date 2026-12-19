@@ -6,7 +6,6 @@ import android.text.format.DateFormat
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertHistory
@@ -187,7 +186,7 @@ class HistoryMapActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         s.getSourceAs<GeoJsonSource>(YOU)?.setGeoJson(FeatureCollection.fromFeatures(
             listOfNotNull(Prefs(this).effectiveLocation()?.let { Feature.fromGeometry(pt(it)) })))
-        val places = Places.subscriptions(this).filter { !it.primary && !Places.isAutoDecoy(it.place) }.map { it.place }
+        val places = Prefs(this).userDecoys
         s.getSourceAs<GeoJsonSource>(PLACES)?.setGeoJson(FeatureCollection.fromFeatures(
             places.map { Feature.fromGeometry(pt(LatLng(it.lat, it.lon))) }))
         // Oldest first so newer alerts are drawn on top; the selected one last of all.

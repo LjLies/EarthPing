@@ -18,7 +18,6 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertHistory
@@ -272,7 +271,6 @@ class StatusFragment : Fragment() {
 
         // Areas
         val areas = root.findViewById<LinearLayout>(R.id.areas)
-        val subs = Places.subscriptions(ctx)
         val me = prefs.effectiveLocation()
         val loc = prefs.lastLocation()
         if (me != null) {
@@ -282,9 +280,9 @@ class StatusFragment : Fragment() {
         } else {
             row(areas, R.drawable.ic_pref_location, getString(R.string.my_location), getString(R.string.location_unknown))
         }
-        // Automatic decoys are only there for privacy: not shown (they are listed in Diagnostics).
-        subs.filter { !it.primary && !Places.isAutoDecoy(it.place) }.forEach {
-            row(areas, R.drawable.ic_pref_places, it.place.name, getString(R.string.watched_detail))
+        // Several saved places can share a single subscription, including the primary cell.
+        prefs.userDecoys.forEach {
+            row(areas, R.drawable.ic_pref_places, it.name, getString(R.string.watched_detail))
         }
         show(areas)
 
