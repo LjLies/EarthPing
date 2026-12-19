@@ -1,0 +1,38 @@
+# Places UI and device checks
+
+Use a debug APK for phone checks. Upgrade in place to exercise migration. Test with
+the software keyboard, large text, light and dark themes, landscape and a TV remote.
+
+## Keep these behaviours
+
+- My location stays first, recognisable by its tint and icon. It shares the editor
+  with watches and remains a point. Only watched places can move or be removed.
+- Editing preserves priority, ID and alert preferences. A search result or map pick
+  previews a draft. Save commits it. Back offers to save or discard changes. Keep
+  Save visible and protect the draft from late search results.
+- Phone testing confirmed keyboard dismissal and map visibility after Enter. Check
+  the search icon too. An unsuccessful search should leave the saved watch intact.
+- A long press drags a watch. Tapping the grip also offers moves. Retain the TV
+  arrows and focus the moved entry. Check the animation by swapping rows three and
+  four. The feed-only label can stay in the same position while the names swap.
+- Keep removal visible in the list and require confirmation. Reconsider swipe only
+  if accidental removal and gesture conflicts can be prevented.
+
+## Follow-up from phone testing
+
+1. After search, the bottom of the map is visible but the OpenStreetMap attribution
+   can be just below the fold despite free space above. Frame the map and its credit
+   together after keyboard insets settle. Check small screens and large fonts.
+2. Dragging by the grip currently centres the shadow on the finger. Preserve the
+   original touch offset within the row and keep the preview aligned with the list
+   during vertical movement. Test both the grip and a long press on the name.
+3. Replace the custom bin glyph with the matching Material 3 delete icon. Keep the
+   named accessibility action and touch target. Check contrast in both themes.
+
+## Watched areas
+
+Check that the map circle follows the selected centre, including near the date line.
+Try a point, a broad radius and both notification rules. Reorder and reopen the entry
+to check persistence. Verify that a personal countdown still uses the user's exact
+point. Compare push and live results with the same event, including an epicentre
+outside the circle that produces shaking inside it.
