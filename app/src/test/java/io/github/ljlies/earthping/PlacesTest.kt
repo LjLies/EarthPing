@@ -48,6 +48,34 @@ class PlacesTest {
         assertEquals(a.getString(R.string.location_auto_summary), summary.text.toString())
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-h720dp")
+    fun compactActionsMatchAndCancelNeverSwitchesToDetection() {
+        val prefs = prefs()
+        prefs.manualLocation = LatLng(35.677, 139.764)
+        prefs.manualLocationEnabled = true
+        val personal = Robolectric.buildActivity(LocationActivity::class.java).setup().get()
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), null)
+        val watch = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        for (editor in listOf(personal, watch)) {
+            val cancel = editor.findViewById<Button>(R.id.clear)
+            val save = editor.findViewById<Button>(R.id.save)
+            assertEquals(editor.getString(android.R.string.cancel), cancel.contentDescription.toString())
+            assertEquals(editor.getString(R.string.save), save.contentDescription.toString())
+        }
+        assertEquals(View.GONE, watch.findViewById<View>(R.id.use_detected).visibility)
+        personal.findViewById<Button>(R.id.clear).performClick()
+        assertTrue(personal.isFinishing)
+        assertTrue(prefs.manualLocationEnabled)
+        val again = Robolectric.buildActivity(LocationActivity::class.java).setup().get()
+        val detect = again.findViewById<Button>(R.id.use_detected)
+        assertEquals(View.VISIBLE, detect.visibility)
+        detect.performClick()
+        assertFalse(prefs.manualLocationEnabled)
+        val automatic = Robolectric.buildActivity(LocationActivity::class.java).setup().get()
+        assertEquals(View.GONE, automatic.findViewById<View>(R.id.use_detected).visibility)
+    }
+
     @Test fun phoneShowsDragHandleAndHidesArrows() {
         prefs().userDecoys = listOf(Place("A", 0.0, 0.0), Place("B", 2.0, 2.0))
         val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()

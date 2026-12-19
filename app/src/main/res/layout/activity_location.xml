@@ -29,6 +29,15 @@
                 android:text="@string/manual_location_desc"
                 android:textColor="@color/on_surface_soft" />
 
+            <Button
+                android:id="@+id/use_detected"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:text="@string/use_detected_location"
+                android:visibility="gone" />
+
             <include layout="@layout/include_place_editor" />
 
             <include layout="@layout/include_place_map" />
@@ -58,6 +67,7 @@
 
         <Button
             android:id="@+id/clear"
+            android:text="@android:string/cancel"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
