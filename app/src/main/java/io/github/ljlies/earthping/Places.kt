@@ -23,16 +23,27 @@ object Places {
         Place("Kunming", 25.04, 102.71), Place("Chengdu", 30.57, 104.07), Place("Dushanbe", 38.56, 68.79),
     )
 
+    private const val GOOGLE_WATCHED_CELLS = 3
+
+    /** My location goes first. A shared cell costs only one slot. */
+    fun googleCells(primary: Place?, places: List<Place>): List<Subscription> {
+        val out = ArrayList<Subscription>()
+        primary?.let { out += Subscription(it, primary = true) }
+        val limit = out.size + GOOGLE_WATCHED_CELLS
+        val tokens = out.map { it.token }.toMutableSet()
+        for (place in places) {
+            if (out.size >= limit) break
+            if (tokens.add(place.token)) out += Subscription(place, primary = false)
+        }
+        return out
+    }
+
     fun subscriptions(context: Context): List<Subscription> {
         val prefs = Prefs(context)
-        val out = ArrayList<Subscription>()
-        prefs.effectiveLocation()?.let { out += Subscription(Place("", it.lat, it.lon), primary = true) }
+        val primary = prefs.effectiveLocation()?.let { Place("", it.lat, it.lon) }
+        val out = googleCells(primary, prefs.userDecoys).toMutableList()
         val tokens = out.map { it.token }.toMutableSet()
-        for (d in prefs.userDecoys) {
-            val s = Subscription(d, primary = false)
-            if (tokens.add(s.token)) out += s
-        }
-        val needed = 3 - prefs.userDecoys.size
+        val needed = GOOGLE_WATCHED_CELLS - out.count { !it.primary }
         if (needed > 0) {
             var idx = prefs.autoDecoyIndices.filter { it in AUTO_DECOYS.indices }
             // Pick (once) random automatic decoys, and replace any that collide with a real cell.

@@ -11,6 +11,9 @@ data class Place(val name: String, val lat: Double, val lon: Double) {
     val token get() = S2.token(lat, lon, 8)
 }
 
+/** Identity belongs to the saved entry, independent of coordinates, name and priority. */
+data class WatchedPlace(val place: Place, val id: String = java.util.UUID.randomUUID().toString())
+
 data class Subscription(val place: Place, val primary: Boolean, val automaticDecoy: Boolean = false) {
     val token = place.token
     val topic = "ea.$token"
@@ -157,21 +160,35 @@ class Prefs(context: Context) {
         return lastLocation()?.first?.latLng
     }
 
-    // ---- watched places ("decoys")
-    var userDecoys: List<Place>
-        get() = (0 until 3).mapNotNull { i ->
-            val name = p.getString("decoy_${i}_name", null) ?: return@mapNotNull null
-            Place(name, getDouble("decoy_${i}_lat", 0.0), getDouble("decoy_${i}_lon", 0.0))
+    // Keep the original three slots readable across upgrades. Old entries have deterministic
+    // IDs until the first edit writes the ordered list, including IDs, in one preference edit.
+    var watchedPlaces: List<WatchedPlace>
+        get() = synchronized(p) {
+            (0 until p.getInt("watched_count", 3)).mapNotNull { i ->
+                val key = "decoy_${i}_"
+                val name = p.getString(key + "name", null) ?: return@mapNotNull null
+                val point = Place(name, getDouble(key + "lat", 0.0), getDouble(key + "lon", 0.0))
+                WatchedPlace(point, p.getString(key + "id", null) ?: "legacy-$i")
+            }
         }
-        set(list) {
-            val e = p.edit()
-            for (i in 0 until 3) {
-                val d = list.getOrNull(i)
-                if (d == null) e.remove("decoy_${i}_name").remove("decoy_${i}_lat").remove("decoy_${i}_lon")
-                else e.putString("decoy_${i}_name", d.name).putDouble("decoy_${i}_lat", d.lat).putDouble("decoy_${i}_lon", d.lon)
+        set(list) = synchronized(p) {
+            require(list.map { it.id }.distinct().size == list.size)
+            val e = p.edit().putInt("watched_count", list.size)
+            list.forEachIndexed { i, entry ->
+                val key = "decoy_${i}_"
+                val point = entry.place
+                e.putString(key + "id", entry.id).putString(key + "name", point.name)
+                    .putDouble(key + "lat", point.lat).putDouble(key + "lon", point.lon)
+            }
+            for (i in list.size until p.getInt("watched_count", 3)) {
+                for (field in listOf("id", "name", "lat", "lon")) e.remove("decoy_${i}_$field")
             }
             e.apply()
         }
+
+    var userDecoys: List<Place>
+        get() = watchedPlaces.map { it.place }
+        set(points) { watchedPlaces = points.map { WatchedPlace(it) } }
 
     var autoDecoyIndices: List<Int>
         get() = p.getString("auto_decoys", "")!!.split(',').mapNotNull { it.toIntOrNull() }
