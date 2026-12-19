@@ -1,0 +1,1 @@
+{"version": 1, "layers": [{"source": "shakeping_self_hosted", "product": "early_warning", "scope": "unspecified", "default": "unverified"}, {"source": "shakeping_self_hosted", "product": "rapid_report", "scope": "unspecified", "default": "unverified"}]}

@@ -103,11 +103,17 @@ matches into one event with all matching place IDs.
 
 ## Coverage data
 
-Use versioned JSON per plugin with sparse lists of Flinn–Engdahl geographic region IDs.
-The research CSV can be converted offline. Example fragment for one product:
+Place optional evidence in `app/src/main/resources/coverage/<provider-id>.json`.
+A file supplies research data only. Adding one cannot register a provider, enable
+a connection or change an alert. The Wolfx and P2PQuake files are research inputs
+for future adapters. Regenerate with `python3 tools/build-coverage.py EEW-REGIONS.csv`
+using the research table described below. An abbreviated file looks like this.
 
 ```json
-{"version":1,"product":"jma_eew","default":"unknown","overlap":[227,228],"fringe":[229]}
+{"version":1,"layers":[
+  {"source":"wolfx_jma_eew","product":"early_warning","scope":"origin",
+   "default":"unknown","overlap":[227,228],"fringe":[229]}
+]}
 ```
 
 Use **1995 F-E geographic numbers** (1–757), with the ObsPy 1.5.1 crosswalk.
@@ -177,7 +183,15 @@ or affected polygons against destinations. Distant ocean-basin sources can matte
 Never apply a shaking radius, earthquake origin shortlist or EEW requirement to tsunami
 warnings. Keep updates, cancellations and attribution scoped to the hazard and issuer.
 
-A plugin can publish a replacement snapshot at runtime, e.g. from a ShakePing handshake.
+Create an `InstanceCoverage` for each approved configuration. Plugins can publish
+a complete replacement for one source, product and scope at a time. Server claims
+are stored as claimed, never automatically confirmed. Missing regions in a fresh
+snapshot remain unknown. Reads fall back to the bundled layer at expiry, or no
+layer if the source was new. Revisions must increase even after expiry. This cache
+is in memory and should be discarded on revocation or reconfiguration. There is
+no new server communication in this step.
+
+A future transport can deliver snapshots, e.g. from a ShakePing handshake.
 Include instance, product, origin, revision and expiry. Validate schema, bounds, conflicting
 entries and freshness before atomic replacement. Cache per instance. Fall back to bundled
 evidence or unknown after expiry. A malformed update must not erase good data. Avoid
