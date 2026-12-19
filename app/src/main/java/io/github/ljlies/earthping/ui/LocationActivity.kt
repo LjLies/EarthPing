@@ -70,8 +70,7 @@ class LocationActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, back)
         fun updateDraft() {
             back.isEnabled = fields() != initial
-            findViewById<TextView>(R.id.slot_hint).setText(
-                if (back.isEnabled) R.string.unsaved_place else R.string.location_hint)
+            supportActionBar?.subtitle = if (back.isEnabled) getString(R.string.unsaved_place) else null
 
             val point = (editor.read() as? PlaceEditor.Read.Ok)?.place
             save.isEnabled = point != null

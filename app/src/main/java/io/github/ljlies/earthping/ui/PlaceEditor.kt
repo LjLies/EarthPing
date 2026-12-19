@@ -138,8 +138,13 @@ class PlaceEditor(
         val generation = ++searchGeneration
         val search = field(R.id.search)
         WindowCompat.getInsetsController(activity.window, search).hide(WindowInsetsCompat.Type.ime())
-        if (Tv.isTv(activity)) search.clearFocus()
-        else root.findViewById<View>(R.id.editor_scroll).requestFocus()
+        if (!Tv.isTv(activity)) {
+            // A scroll view can redirect focus straight back to the search field.
+            root.findViewById<View>(R.id.editor_actions).apply {
+                isFocusableInTouchMode = true
+                requestFocus()
+            }
+        }
         if (!Geocoder.isPresent()) {
             Toast.makeText(activity, R.string.no_geocoder, Toast.LENGTH_LONG).show()
             return

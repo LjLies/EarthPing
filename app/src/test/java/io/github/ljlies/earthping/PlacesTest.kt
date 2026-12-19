@@ -48,7 +48,21 @@ class PlacesTest {
         assertEquals(a.getString(R.string.location_auto_summary), summary.text.toString())
     }
 
-    @Test fun addFourthReorderAndEditById() {
+    @Test fun phoneShowsDragHandleAndHidesArrows() {
+        prefs().userDecoys = listOf(Place("A", 0.0, 0.0), Place("B", 2.0, 2.0))
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        main.selectTab(R.id.tab_places)
+        val row = main.findViewById<LinearLayout>(R.id.watched_list).getChildAt(0)
+        val grip = row.findViewById<View>(R.id.reorder)
+        assertEquals(View.VISIBLE, grip.visibility)
+        assertTrue(grip.isLongClickable)
+        assertTrue(grip.hasOnClickListeners())
+        assertEquals(View.GONE, row.findViewById<View>(R.id.move_down).visibility)
+    }
+
+    @Test fun addFourthReorderAndEditByIdOnTv() {
+        shadowOf(RuntimeEnvironment.getApplication().packageManager).setSystemFeature(
+            android.content.pm.PackageManager.FEATURE_LEANBACK, true)
         val prefs = prefs()
         prefs.userDecoys = List(3) { Place("Old $it", it * 5.0, 0.0) }
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -72,9 +86,8 @@ class PlacesTest {
         assertEquals(Place("Tonosí", 7.4123456, -80.45), added.place)
         assertFalse(list.getChildAt(3).findViewById<Button>(R.id.move_down).isEnabled)
         val fourth = list.getChildAt(3)
-        val grip = fourth.findViewById<View>(R.id.reorder)
-        assertEquals(View.VISIBLE, grip.visibility)
-        assertTrue(grip.isLongClickable)
+        assertEquals(View.GONE, fourth.findViewById<View>(R.id.reorder).visibility)
+        assertEquals(View.VISIBLE, fourth.findViewById<View>(R.id.move_up).visibility)
         fourth.findViewById<Button>(R.id.move_up).performClick()
         assertSame(fourth, list.getChildAt(2))
         assertEquals(added, prefs.watchedPlaces[2])
