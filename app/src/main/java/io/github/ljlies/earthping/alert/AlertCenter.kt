@@ -100,6 +100,7 @@ class LocalQuake(
 object AlertCenter {
     /** Feeds: the least expected shaking that counts as "near" (Google's alert areas start here too). */
     const val FEED_MIN_MMI = 3
+    private val watchedRules = QuakeRules(minMmi = FEED_MIN_MMI)
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -831,7 +832,9 @@ object AlertCenter {
                 return
             }
         }
-        val place = prefs.userDecoys.map { it to mmiAt(it.latLng) }.filter { Math.round(it.second) >= FEED_MIN_MMI }.maxByOrNull { it.second }?.first
+        val place = prefs.userDecoys.map { place ->
+            place to watchedRules.evaluate(Geo.distanceKm(place.latLng, epi), 0.0, mag, q.depthKm)
+        }.filter { it.second.matches }.maxByOrNull { it.second.mmi }?.first
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (place == null && !world) return
         val silent = !feedNotified.add(a.id)
