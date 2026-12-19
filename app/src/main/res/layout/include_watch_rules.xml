@@ -72,5 +72,5 @@
         android:id="@+id/rule_hint"
         style="@style/Body"
         android:textAppearance="?attr/textAppearanceBodySmall"
-        android:accessibilityLiveRegion="polite" />
+        android:text="@string/feed_rule_hint" />
 </LinearLayout>

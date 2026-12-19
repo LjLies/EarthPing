@@ -9,6 +9,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.Prefs
@@ -76,8 +77,8 @@ class LocationActivity : AppCompatActivity() {
             supportActionBar?.subtitle = if (back.isEnabled) getString(R.string.unsaved_place) else null
 
             val point = editor.read()
-            controls?.read()
-            save.isEnabled = point != null
+            val valid = controls == null || controls.read() != null
+            save.isEnabled = point != null && valid
             editor.preview(point, controls?.radiusKm ?: 0)
         }
         controls?.watch(::updateDraft)
@@ -102,6 +103,13 @@ class LocationActivity : AppCompatActivity() {
                 setOnClickListener { finish() }
             }
         }
+        // Keep targets stable as validation changes. My location can have a different
+        // secondary action ("Use detected location"), which must keep its label.
+        val config = resources.configuration
+        if (!personal && !Tv.isTv(this) && config.screenWidthDp < 480 * config.fontScale) {
+            compactAction(R.id.clear, R.drawable.ic_cancel_place)
+            compactAction(R.id.save, R.drawable.ic_save_place)
+        }
         save.setOnClickListener {
             val point = editor.read() ?: return@setOnClickListener
             if (personal) {
@@ -109,7 +117,7 @@ class LocationActivity : AppCompatActivity() {
                 prefs.manualLocationName = point.name
                 prefs.manualLocationEnabled = true
             } else {
-                val rules = controls?.read(highlight = true) ?: return@setOnClickListener
+                val rules = controls?.read() ?: return@setOnClickListener
                 val radius = controls.radiusKm
                 val latest = prefs.watchedPlaces.toMutableList()
                 if (watchId == "") {
@@ -126,6 +134,22 @@ class LocationActivity : AppCompatActivity() {
                 prefs.watchedPlaces = latest
             }
             done(R.string.saved)
+        }
+    }
+
+    private fun compactAction(id: Int, drawable: Int) {
+        findViewById<MaterialButton>(id).apply {
+            contentDescription = text
+            tooltipText = text
+            text = null
+            val side = Math.round(48 * resources.displayMetrics.density)
+            layoutParams = layoutParams.apply { width = side }
+            minWidth = side
+            minHeight = side
+            setPaddingRelative(0, paddingTop, 0, paddingBottom)
+            iconPadding = 0
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            setIconResource(drawable)
         }
     }
 

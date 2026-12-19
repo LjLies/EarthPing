@@ -19,13 +19,13 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
     private val radius = activity.findViewById<SeekBar>(R.id.radius)
     private val shaking = activity.findViewById<Spinner>(R.id.shaking)
     private val epicentre = activity.findViewById<Spinner>(R.id.epicentre)
-    private val hint = activity.findViewById<TextView>(R.id.rule_hint)
-    private val normal = hint.currentTextColor
+    private val hint = activity.findViewById<TextView>(R.id.save_error)
     private val errorColor = MaterialColors.getColor(hint, androidx.appcompat.R.attr.colorError)
     private val sizes = listOf(0, 1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150,
         200, 250, 300, 400, 500, 750, 1000, 1500, 2000)
     private var pulse: ValueAnimator? = null
     private var lastError: Int? = null
+    private var lastMagnitude: Double? = null
 
     init {
         activity.findViewById<View>(R.id.watch_settings).visibility = View.VISIBLE
@@ -62,7 +62,7 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
         epicentre.onItemSelectedListener = listener
     }
 
-    fun read(highlight: Boolean = false): QuakeRules? {
+    fun read(): QuakeRules? {
         val mmi = shaking.selectedItemPosition.takeIf { it > 0 }?.plus(1)
         val magnitude = epicentre.selectedItemPosition.takeIf { it > 0 }?.let { (it - 1) / 2.0 }
         activity.findViewById<TextView>(R.id.radius_label).text =
@@ -72,11 +72,13 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
             magnitude != null && radiusKm == 0 -> R.string.watch_need_radius
             else -> null
         }
-        if (error != lastError || hint.text.isEmpty()) {
-            hint.setText(error ?: R.string.feed_rule_hint)
-            hint.setTextColor(if (error == null) normal else errorColor)
+        if (error != lastError) {
+            hint.visibility = if (error == null) View.GONE else View.VISIBLE
+            if (error != null) hint.setText(error)
+            pulse?.end()
         }
-        if (error != null && (highlight || error != lastError)) {
+        // Repeat on each invalid magnitude selection, even if the explanation is unchanged.
+        if (error != null && (error != lastError || magnitude != lastMagnitude)) {
             val target = activity.findViewById<View>(
                 if (error == R.string.watch_need_radius) R.id.radius_label else R.id.thresholds)
             target.post { target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height)) }
@@ -88,6 +90,7 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
             }
         }
         lastError = error
+        lastMagnitude = magnitude
         return if (error == null) QuakeRules(mmi, magnitude) else null
     }
 }

@@ -38,7 +38,9 @@ to check persistence. Verify that a personal countdown still uses the user's exa
 point. Compare push and live results with the same event, including an epicentre
 outside the circle that produces shaking inside it.
 
-Try choosing a minimum magnitude at zero radius. The radius should pulse once.
-Switch both thresholds off and tap Save. The selectors should pulse and the
-explanation should replace the usual hint until corrected. Check with animations
-disabled and a screen reader. Neither attempt should save or close the draft.
+Change the magnitude repeatedly at zero radius. Radius should pulse on each
+change and again after moving the slider away from zero and back. Switch both
+thresholds off and check the selectors pulse. The reason for disabled Save stays
+in the fixed action bar until corrected, even with the form scrolled away.
+Check narrow screens, large fonts, disabled animations and screen reader labels
+for Cancel and Save. My location must keep its explicit detected-location action.
