@@ -134,10 +134,6 @@
 
     <PreferenceCategory app:title="@string/cat_general">
         <Preference
-            app:key="location"
-            app:icon="@drawable/ic_pref_location"
-            app:title="@string/location" />
-        <Preference
             app:key="app_language"
             app:icon="@drawable/ic_pref_language"
             app:title="@string/app_language" />

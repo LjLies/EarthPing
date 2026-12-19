@@ -89,7 +89,7 @@
     <string name="needs_attention">Richiede attenzione</string>
     <string name="required_tag">(necessario)</string>
     <string name="fix_permissions">Controlla i permessi</string>
-    <string name="no_location_yet">La tua posizione non è ancora nota, quindi non si possono ricevere le allerte per la tua zona. Consenti l\'accesso alla posizione, oppure impostala a mano nelle Impostazioni.</string>
+    <string name="no_location_yet">La tua posizione non è ancora nota, quindi non si possono ricevere le allerte per la tua zona. Consenti l\'accesso alla posizione, oppure impostala a mano in Luoghi.</string>
     <string name="subscriptions">Zone</string>
     <string name="my_location">La mia posizione</string>
     <string name="location_unknown">Non ancora nota</string>

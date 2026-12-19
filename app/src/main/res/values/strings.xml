@@ -90,7 +90,7 @@
     <string name="needs_attention">Needs your attention</string>
     <string name="required_tag">(required)</string>
     <string name="fix_permissions">Review permissions</string>
-    <string name="no_location_yet">Your location is not known yet, so alerts for your area cannot be received. Allow location access, or set your location by hand in Settings.</string>
+    <string name="no_location_yet">Your location is not known yet, so alerts for your area cannot be received. Allow location access, or set your location by hand in Places.</string>
     <string name="subscriptions">Areas</string>
     <string name="my_location">My location</string>
     <string name="location_unknown">Not known yet</string>

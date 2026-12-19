@@ -1,5 +1,6 @@
 package io.github.ljlies.earthping.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -12,6 +13,7 @@ import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.service.ListenerService
+import java.util.Locale
 
 /**
  * Up to three extra places to be told about; they double as the protocol's privacy decoys.
@@ -41,6 +43,9 @@ class PlacesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         root = view
         prefs = Prefs(requireContext())
+        view.findViewById<Button>(R.id.edit_my_location).setOnClickListener {
+            startActivity(Intent(requireContext(), LocationActivity::class.java))
+        }
         loadSaved()
         editor = PlaceEditor(requireActivity(), view, { getString(R.string.place_n, selected + 1) }) { p ->
             draft = p
@@ -134,7 +139,22 @@ class PlacesFragment : Fragment() {
     }
 
     override fun onStart() { super.onStart(); editor.onStart() }
-    override fun onResume() { super.onResume(); editor.onResume() }
+    override fun onResume() {
+        super.onResume()
+        editor.onResume()
+        // Returning from LocationActivity must leave the watched-place draft alone.
+        val manual = prefs.manualLocation?.takeIf { prefs.manualLocationEnabled }
+        val summary = if (manual == null) getString(R.string.location_auto_summary) else {
+            val name = prefs.manualLocationName?.takeIf { it.isNotBlank() }
+                ?: String.format(Locale.US, "%.4f, %.4f", manual.lat, manual.lon)
+            getString(R.string.location_manual_summary, name)
+        }
+        root.findViewById<Button>(R.id.edit_my_location).apply {
+            text = summary
+            contentDescription = getString(R.string.my_location) + ", " + summary
+        }
+    }
+
     override fun onPause() { super.onPause(); editor.onPause() }
     override fun onStop() { super.onStop(); editor.onStop() }
     override fun onDestroyView() { editor.onDestroy(); super.onDestroyView() }
