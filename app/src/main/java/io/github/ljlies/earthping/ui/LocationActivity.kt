@@ -1,61 +1,122 @@
 package io.github.ljlies.earthping.ui
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
-import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.WatchedPlace
 import io.github.ljlies.earthping.service.ListenerService
 
-/** "My location" set by hand, with the same search / name / map editor as Places. */
+/** One editor for My location, a new watch and an existing watch. Back discards the draft. */
 class LocationActivity : AppCompatActivity() {
+    companion object {
+        private const val WATCH = "watched_place_id"
+        fun watched(context: Context, id: String?) =
+            Intent(context, LocationActivity::class.java).putExtra(WATCH, id.orEmpty())
+    }
+
     private lateinit var prefs: Prefs
     private lateinit var editor: PlaceEditor
+    private val watchId by lazy { intent.getStringExtra(WATCH) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_location)
-        setTitle(R.string.location)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
         prefs = Prefs(this)
-        editor = PlaceEditor(this, findViewById(android.R.id.content), { getString(R.string.my_location) }) { p ->
-            editor.show(p, getString(R.string.location_hint))
-            editor.setMarkers(listOf(p))
+        val watches = prefs.watchedPlaces
+        val existing = watches.firstOrNull { it.id == watchId }
+        val personal = watchId == null
+        val title = when {
+            personal -> getString(R.string.my_location)
+            existing != null -> existing.place.name
+            else -> getString(R.string.add_place)
         }
-        val current = prefs.manualLocation?.let { Place(prefs.manualLocationName ?: getString(R.string.my_location), it.lat, it.lon) }
-            ?: prefs.lastLocation()?.first?.let { Place(getString(R.string.my_location), it.lat, it.lon) }
+        setTitle(title)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        val current = if (personal) {
+            prefs.manualLocation?.takeIf { prefs.manualLocationEnabled }?.let {
+                Place(prefs.manualLocationName ?: title, it.lat, it.lon)
+            } ?: prefs.lastLocation()?.first?.copy(name = title)
+        } else existing?.place
+        val number = if (existing == null) watches.size + 1 else watches.indexOf(existing) + 1
+        editor = PlaceEditor(this, findViewById(android.R.id.content), {
+            if (personal) title else getString(R.string.place_n, number)
+        }) { editor.show(it, getString(R.string.location_hint)) }
+        val save = findViewById<Button>(R.id.save)
+        editor.watch {
+            val point = (editor.read() as? PlaceEditor.Read.Ok)?.place
+            save.isEnabled = point != null
+            editor.setMarkers(listOfNotNull(point))
+        }
         editor.show(current, getString(R.string.location_hint))
-        current?.let { editor.setMarkers(listOf(it)); editor.map.moveTo(LatLng(it.lat, it.lon), 8.0) }
-        findViewById<TextView>(R.id.location_state).setText(
-            if (prefs.manualLocationEnabled) R.string.location_state_manual else R.string.location_state_auto)
+        current?.let { editor.map.moveTo(it.latLng, 8.0) }
 
-        // "Clear" here means: go back to the detected location.
+        findViewById<TextView>(R.id.location_state).apply {
+            visibility = if (personal) View.VISIBLE else View.GONE
+            setText(if (prefs.manualLocationEnabled) R.string.location_state_manual else R.string.location_state_auto)
+        }
+        findViewById<View>(R.id.location_description).visibility = if (personal) View.VISIBLE else View.GONE
         findViewById<Button>(R.id.clear).apply {
-            setText(R.string.use_detected_location)
-            setOnClickListener {
-                prefs.manualLocationEnabled = false
-                ListenerService.refresh(this@LocationActivity)
-                Toast.makeText(this@LocationActivity, R.string.location_auto_summary, Toast.LENGTH_SHORT).show()
-                finish()
-            }
-        }
-        findViewById<Button>(R.id.save).setOnClickListener {
-            when (val r = editor.read()) {
-                is PlaceEditor.Read.Ok -> {
-                    prefs.manualLocation = LatLng(r.place.lat, r.place.lon)
-                    prefs.manualLocationName = r.place.name
-                    prefs.manualLocationEnabled = true
-                    ListenerService.refresh(this)
-                    Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show()
-                    finish()
+            if (personal && prefs.manualLocationEnabled) {
+                setText(R.string.use_detected_location)
+                setOnClickListener {
+                    prefs.manualLocationEnabled = false
+                    done(R.string.location_auto_summary)
                 }
-                else -> Toast.makeText(this, R.string.invalid_coords, Toast.LENGTH_SHORT).show()
+            } else {
+                setText(android.R.string.cancel)
+                setOnClickListener { finish() }
             }
         }
+        if (existing != null) findViewById<Button>(R.id.remove_place).apply {
+            visibility = View.VISIBLE
+            setOnClickListener {
+                MaterialAlertDialogBuilder(this@LocationActivity)
+                    .setTitle(existing.place.name)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.remove_place) { _, _ ->
+                        prefs.watchedPlaces = prefs.watchedPlaces.filterNot { it.id == existing.id }
+                        done(R.string.saved)
+                    }.show()
+            }
+        }
+        save.setOnClickListener {
+            val point = (editor.read() as? PlaceEditor.Read.Ok)?.place ?: return@setOnClickListener
+            if (personal) {
+                prefs.manualLocation = point.latLng
+                prefs.manualLocationName = point.name
+                prefs.manualLocationEnabled = true
+            } else {
+                val latest = prefs.watchedPlaces.toMutableList()
+                if (watchId == "") {
+                    latest += WatchedPlace(point)
+                } else {
+                    val index = latest.indexOfFirst { it.id == watchId }
+                    if (index < 0) {
+                        Toast.makeText(this, R.string.place_not_saved, Toast.LENGTH_SHORT).show()
+                        finish()
+                        return@setOnClickListener
+                    }
+                    latest[index] = latest[index].copy(place = point)
+                }
+                prefs.watchedPlaces = latest
+            }
+            done(R.string.saved)
+        }
+    }
+
+    private fun done(message: Int) {
+        ListenerService.refresh(this)
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        finish()
     }
 
     override fun onStart() { super.onStart(); editor.onStart() }

@@ -47,43 +47,16 @@
             android:text="@string/places_desc"
             android:textColor="@color/on_surface_soft" />
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/slots"
+        <Button
+            android:id="@+id/add_place"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/add_place" />
+
+        <LinearLayout
+            android:id="@+id/watched_list"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <Button
-                android:id="@+id/slot1"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1" />
-
-            <Button
-                android:id="@+id/slot2"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1" />
-
-            <Button
-                android:id="@+id/slot3"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        <include layout="@layout/include_place_editor" />
-
-        <include layout="@layout/include_place_map" />
+            android:orientation="vertical" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -127,7 +127,7 @@ class PlaceEditor(
         Thread {
             val res = try { Geocoder(ctx).getFromLocationName(q, 1) } catch (e: Exception) { null }
             activity.runOnUiThread {
-                if (activity.isFinishing) return@runOnUiThread
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 val a = res?.firstOrNull()
                 if (a == null) {
                     Toast.makeText(activity, R.string.place_not_found, Toast.LENGTH_SHORT).show()

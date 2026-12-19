@@ -126,7 +126,14 @@
     <string name="disclaimer">EarthPing è un\'app indipendente e non ufficiale. Ascolta lo stesso canale push che Google usa per le allerte terremoto di Android, che Google può modificare o interrompere in qualsiasi momento. Non è un sistema di allerta certificato: tieni attivi gli avvisi di emergenza ufficiali del telefono.</string>
 
     <!-- Scheda Luoghi -->
-    <string name="places_desc">Fino a tre luoghi che ti stanno a cuore oltre alla tua posizione attuale (famiglia, città d\'origine…). Riceverai notifiche su terremoti e allerte lì, senza conto alla rovescia. Servono anche a nascondere la tua vera zona a Google tra altri luoghi; uno spazio vuoto riceve un\'esca automatica casuale.</string>
+    <string name="places_desc">Ordina i luoghi per priorità. Google monitora le prime tre aree distinte oltre alla tua. Per le altre serve un feed sismico. Gli avvisi non hanno conto alla rovescia.</string>
+    <string name="add_place">Aggiungi luogo</string>
+    <string name="remove_place">Rimuovi luogo</string>
+    <string name="move_up">Sposta %s in alto</string>
+    <string name="move_down">Sposta %s in basso</string>
+    <string name="no_place_source">Nessuna fonte configurata</string>
+    <string name="live_only">Solo feed in diretta</string>
+    <string name="feed_only">Solo feed sismico</string>
     <string name="place_n">Luogo %d</string>
     <string name="place_name">Nome</string>
     <string name="latitude">Latitudine</string>

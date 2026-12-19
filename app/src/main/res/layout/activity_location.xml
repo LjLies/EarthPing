@@ -17,11 +17,21 @@
 
         <TextView
             style="@style/Body"
+            android:id="@+id/location_description"
             android:text="@string/manual_location_desc"
             android:textColor="@color/on_surface_soft" />
 
         <include layout="@layout/include_place_editor" />
 
         <include layout="@layout/include_place_map" />
+
+        <Button
+            android:id="@+id/remove_place"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/remove_place"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
