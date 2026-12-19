@@ -2,6 +2,7 @@ package io.github.ljlies.earthping
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.ljlies.earthping.alert.QuakeRules
 import io.github.ljlies.earthping.gcm.Credentials
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.geo.S2
@@ -12,7 +13,17 @@ data class Place(val name: String, val lat: Double, val lon: Double) {
 }
 
 /** Identity belongs to the saved entry, independent of coordinates, name and priority. */
-data class WatchedPlace(val place: Place, val id: String = java.util.UUID.randomUUID().toString())
+data class WatchedPlace(
+    val place: Place,
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val radiusKm: Int = 0,
+    val rules: QuakeRules = QuakeRules(minMmi = 3),
+) {
+    init {
+        require(radiusKm in 0..2000)
+        require(rules.minMagnitude == null || rules.minMagnitude in 0.0..10.0)
+    }
+}
 
 data class Subscription(val place: Place, val primary: Boolean, val automaticDecoy: Boolean = false) {
     val token = place.token
@@ -168,7 +179,10 @@ class Prefs(context: Context) {
                 val key = "decoy_${i}_"
                 val name = p.getString(key + "name", null) ?: return@mapNotNull null
                 val point = Place(name, getDouble(key + "lat", 0.0), getDouble(key + "lon", 0.0))
-                WatchedPlace(point, p.getString(key + "id", null) ?: "legacy-$i")
+                val mmi = p.getInt(key + "mmi", 3).takeIf { it > 0 }
+                val magnitude = getDouble(key + "mag", -1.0).takeIf { it >= 0 }
+                WatchedPlace(point, p.getString(key + "id", null) ?: "legacy-$i",
+                    p.getInt(key + "radius", 0), QuakeRules(mmi, magnitude))
             }
         }
         set(list) = synchronized(p) {
@@ -179,9 +193,12 @@ class Prefs(context: Context) {
                 val point = entry.place
                 e.putString(key + "id", entry.id).putString(key + "name", point.name)
                     .putDouble(key + "lat", point.lat).putDouble(key + "lon", point.lon)
+                    .putInt(key + "radius", entry.radiusKm)
+                    .putInt(key + "mmi", entry.rules.minMmi ?: 0)
+                    .putDouble(key + "mag", entry.rules.minMagnitude ?: -1.0)
             }
             for (i in list.size until p.getInt("watched_count", 3)) {
-                for (field in listOf("id", "name", "lat", "lon")) e.remove("decoy_${i}_$field")
+                for (field in listOf("id", "name", "lat", "lon", "radius", "mmi", "mag")) e.remove("decoy_${i}_$field")
             }
             e.apply()
         }

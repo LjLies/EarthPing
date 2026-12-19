@@ -9,6 +9,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.Prefs
@@ -47,16 +48,19 @@ class LocationActivity : AppCompatActivity() {
                 Place(prefs.manualLocationName ?: title, it.lat, it.lon)
             } ?: prefs.lastLocation()?.first?.copy(name = title)
         } else existing?.place
+        val controls = if (personal) null else WatchControls(this, existing)
         val number = if (existing == null) watches.size + 1 else watches.indexOf(existing) + 1
         editor = PlaceEditor(this, findViewById(android.R.id.content), {
             if (personal) title else getString(R.string.place_n, number)
-        }) { editor.show(it, getString(R.string.location_hint)) }
+        }) { editor.show(it) }
         val save = findViewById<Button>(R.id.save)
-        fun fields() = listOf(R.id.name, R.id.lat, R.id.lon).map {
-            findViewById<TextView>(it).text.toString()
+        editor.show(current)
+        val initial = editor.state
+        savedInstanceState?.getString("draftName")?.let { name ->
+            val point = savedInstanceState.getDoubleArray("draftPoint")
+            editor.show(point?.let { Place(name, it[0], it[1]) }, name)
         }
-        editor.show(current, getString(R.string.location_hint))
-        val initial = fields()
+        val initialRules = controls?.state
         val back = object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
                 val dialog = MaterialAlertDialogBuilder(this@LocationActivity)
@@ -69,16 +73,18 @@ class LocationActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, back)
         fun updateDraft() {
-            back.isEnabled = fields() != initial
+            back.isEnabled = editor.state != initial || controls?.state != initialRules
             supportActionBar?.subtitle = if (back.isEnabled) getString(R.string.unsaved_place) else null
 
-            val point = (editor.read() as? PlaceEditor.Read.Ok)?.place
-            save.isEnabled = point != null
-            editor.setMarkers(listOfNotNull(point))
+            val point = editor.read()
+            val valid = controls == null || controls.read() != null
+            save.isEnabled = point != null && valid
+            editor.preview(point, controls?.radiusKm ?: 0)
         }
+        controls?.watch(::updateDraft)
         editor.watch(::updateDraft)
         updateDraft()
-        current?.let { editor.map.moveTo(it.latLng, 8.0) }
+        editor.state.second?.let(editor::frame)
 
         findViewById<TextView>(R.id.location_state).apply {
             visibility = if (personal) View.VISIBLE else View.GONE
@@ -97,16 +103,25 @@ class LocationActivity : AppCompatActivity() {
                 setOnClickListener { finish() }
             }
         }
+        // Keep targets stable as validation changes. My location can have a different
+        // secondary action ("Use detected location"), which must keep its label.
+        val config = resources.configuration
+        if (!personal && !Tv.isTv(this) && config.screenWidthDp < 480 * config.fontScale) {
+            compactAction(R.id.clear, R.drawable.ic_cancel_place)
+            compactAction(R.id.save, R.drawable.ic_save_place)
+        }
         save.setOnClickListener {
-            val point = (editor.read() as? PlaceEditor.Read.Ok)?.place ?: return@setOnClickListener
+            val point = editor.read() ?: return@setOnClickListener
             if (personal) {
                 prefs.manualLocation = point.latLng
                 prefs.manualLocationName = point.name
                 prefs.manualLocationEnabled = true
             } else {
+                val rules = controls?.read() ?: return@setOnClickListener
+                val radius = controls.radiusKm
                 val latest = prefs.watchedPlaces.toMutableList()
                 if (watchId == "") {
-                    latest += WatchedPlace(point)
+                    latest += WatchedPlace(point, radiusKm = radius, rules = rules)
                 } else {
                     val index = latest.indexOfFirst { it.id == watchId }
                     if (index < 0) {
@@ -114,12 +129,35 @@ class LocationActivity : AppCompatActivity() {
                         finish()
                         return@setOnClickListener
                     }
-                    latest[index] = latest[index].copy(place = point)
+                    latest[index] = latest[index].copy(place = point, radiusKm = radius, rules = rules)
                 }
                 prefs.watchedPlaces = latest
             }
             done(R.string.saved)
         }
+    }
+
+    private fun compactAction(id: Int, drawable: Int) {
+        findViewById<MaterialButton>(id).apply {
+            contentDescription = text
+            tooltipText = text
+            text = null
+            val side = Math.round(48 * resources.displayMetrics.density)
+            layoutParams = layoutParams.apply { width = side }
+            minWidth = side
+            minHeight = side
+            setPaddingRelative(0, paddingTop, 0, paddingBottom)
+            iconPadding = 0
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            setIconResource(drawable)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val (name, point) = editor.state
+        outState.putString("draftName", name)
+        point?.let { outState.putDoubleArray("draftPoint", doubleArrayOf(it.lat, it.lon)) }
     }
 
     private fun done(message: Int) {

@@ -117,6 +117,16 @@
     <string name="kind_sos_alert">Ειδοποίηση κρίσης</string>
     <string name="disclaimer">Το EarthPing είναι ανεξάρτητη, ανεπίσημη εφαρμογή. Ακούει το ίδιο κανάλι push που χρησιμοποιεί η Google για τις ειδοποιήσεις σεισμού του Android, το οποίο η Google μπορεί να αλλάξει ή να διακόψει ανά πάσα στιγμή. Δεν είναι πιστοποιημένο σύστημα προειδοποίησης: κρατήστε ενεργές τις επίσημες ειδοποιήσεις έκτακτης ανάγκης του τηλεφώνου σας.</string>
 
+    <string name="watch_radius">Ακτίνα · %s</string>
+    <string name="watch_shaking">Ελάχιστη ένταση</string>
+    <string name="watch_epicentre">Ελάχιστο μέγεθος</string>
+    <string name="watch_choose_rule">Ενεργοποιήστε τουλάχιστον έναν κανόνα.</string>
+    <string name="watch_need_radius">Για το μέγεθος επίλεξε ακτίνα μεγαλύτερη από μηδέν.</string>
+    <string name="centre_only">Μόνο κεντρικό κελί Google</string>
+    <string name="live_rules">Ορισμένοι κανόνες απαιτούν ζωντανή ροή</string>
+    <string name="feed_rule_hint">Οι ροές ειδοποιούν όταν καλύπτεται ένα από τα δύο όρια. Το μέγεθος αφορά επίκεντρα εντός του κύκλου. Η Google χρησιμοποιεί δικά της κριτήρια στο κέντρο.</string>
+    <string name="area_mmi">Εκτίμηση έως MMI %s στην περιοχή</string>
+    <string name="watch_km">%d km</string>
     <string name="places_desc">Βάλτε τις τοποθεσίες σε σειρά προτεραιότητας. Η Google παρακολουθεί τις τρεις πρώτες διαφορετικές περιοχές πέρα από τη δική σας. Οι υπόλοιπες χρειάζονται σεισμική ροή. Οι ειδοποιήσεις δεν έχουν αντίστροφη μέτρηση.</string>
     <string name="drag_hint">Πατήστε παρατεταμένα και σύρετε για αλλαγή σειράς ή πατήστε τη λαβή.</string>
     <string name="reorder_place">Αλλαγή σειράς: %s</string>

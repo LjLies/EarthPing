@@ -117,6 +117,16 @@
     <string name="kind_sos_alert">Kriz uyarısı</string>
     <string name="disclaimer">EarthPing bağımsız ve resmî olmayan bir uygulamadır. Google\'ın Android deprem uyarıları için kullandığı push kanalını dinler; Google bu kanalı her an değiştirebilir veya kapatabilir. Onaylı bir uyarı sistemi değildir: telefonunuzun resmî acil durum uyarılarını açık tutun.</string>
 
+    <string name="watch_radius">Yarıçap · %s</string>
+    <string name="watch_shaking">En düşük sarsıntı</string>
+    <string name="watch_epicentre">En düşük büyüklük</string>
+    <string name="watch_choose_rule">En az bir kuralı etkinleştirin.</string>
+    <string name="watch_need_radius">Büyüklük için sıfırdan büyük bir yarıçap seçin.</string>
+    <string name="centre_only">Yalnızca merkezdeki Google hücresi</string>
+    <string name="live_rules">Bazı kurallar canlı akış gerektirir</string>
+    <string name="feed_rule_hint">Akışlar iki eşikten biri karşılandığında uyarır. Büyüklük, merkez üssü daire içinde olan depremler için geçerlidir. Google merkezde kendi ölçütlerini kullanır.</string>
+    <string name="area_mmi">Bölgede tahmini en fazla MMI %s</string>
+    <string name="watch_km">%d km</string>
     <string name="places_desc">Yerleri önceliğe göre sıralayın. Google kendi bölgeniz dışında ilk üç farklı bölgeyi izler. Diğerleri için deprem akışı gerekir. Bu bildirimlerde geri sayım yoktur.</string>
     <string name="drag_hint">Sıralamak için basılı tutup sürükleyin veya tutamaca dokunun.</string>
     <string name="reorder_place">Sırala: %s</string>

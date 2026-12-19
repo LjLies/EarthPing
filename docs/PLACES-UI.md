@@ -20,9 +20,10 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
 
 ## Follow-up from phone testing
 
-1. After search, the bottom of the map is visible but the OpenStreetMap attribution
-   can be just below the fold despite free space above. Frame the map and its credit
-   together after keyboard insets settle. Check small screens and large fonts.
+1. With no point, Enter searches. With a point, Enter finishes renaming and
+   the magnifier searches again. Check the keyboard closes and the attribution
+   fits with the map. Tap the coordinates to edit them and cancel to keep the draft.
+   Check the full coordinate precision survives a rename.
 2. Dragging by the grip currently centres the shadow on the finger. Preserve the
    original touch offset within the row and keep the preview aligned with the list
    during vertical movement. Test both the grip and a long press on the name.
@@ -36,3 +37,10 @@ Try a point, a broad radius and both notification rules. Reorder and reopen the 
 to check persistence. Verify that a personal countdown still uses the user's exact
 point. Compare push and live results with the same event, including an epicentre
 outside the circle that produces shaking inside it.
+
+Change the magnitude repeatedly at zero radius. Radius should pulse on each
+change and again after moving the slider away from zero and back. Switch both
+thresholds off and check the selectors pulse. The reason for disabled Save stays
+in the fixed action bar until corrected, even with the form scrolled away.
+Check narrow screens, large fonts, disabled animations and screen reader labels
+for Cancel and Save. My location must keep its explicit detected-location action.

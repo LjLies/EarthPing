@@ -76,8 +76,16 @@ class PlacesTest {
         val save = add.findViewById<Button>(R.id.save)
         assertFalse(save.isEnabled)
         add.findViewById<EditText>(R.id.name).setText("Tonosí")
-        add.findViewById<EditText>(R.id.lat).setText("7.4123456")
-        add.findViewById<EditText>(R.id.lon).setText("-80.45")
+        add.findViewById<View>(R.id.coordinates).performClick()
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        val ok = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+        dialog.findViewById<EditText>(R.id.lat)!!.setText("91")
+        dialog.findViewById<EditText>(R.id.lon)!!.setText("-80.45")
+        ok.performClick()
+        assertTrue(dialog.isShowing)
+        assertFalse(save.isEnabled)
+        dialog.findViewById<EditText>(R.id.lat)!!.setText("7.4123456")
+        ok.performClick()
         assertTrue(save.isEnabled)
         save.performClick()
         controller.resume()
@@ -93,7 +101,10 @@ class PlacesTest {
         assertEquals(added, prefs.watchedPlaces[2])
         list.getChildAt(2).findViewById<View>(R.id.edit_place).performClick()
         val edit = Robolectric.buildActivity(LocationActivity::class.java, shadowOf(main).nextStartedActivity).setup().get()
-        edit.findViewById<EditText>(R.id.name).setText("Panama")
+        edit.findViewById<EditText>(R.id.name).apply {
+            setText("Panama")
+            onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE)
+        }
         assertEquals(added, prefs.watchedPlaces[2])
         edit.findViewById<Button>(R.id.save).performClick()
         assertEquals(added.copy(place = added.place.copy(name = "Panama")), prefs.watchedPlaces[2])
@@ -135,7 +146,7 @@ class PlacesTest {
         val prefs = prefs()
         val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), null)
         val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
-        val search = a.findViewById<EditText>(R.id.search)
+        val search = a.findViewById<EditText>(R.id.name)
         search.requestFocus()
         search.setText("Tokyo")
         search.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
@@ -153,5 +164,47 @@ class PlacesTest {
         a.findViewById<Button>(R.id.clear).performClick()
         assertTrue(a.isFinishing)
         assertEquals(entry, prefs.watchedPlaces.single())
+    }
+
+    @Test fun watchRulesAreDraftsUntilSavedAndDoNotApplyToMyLocation() {
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Tokyo", 35.677, 139.764))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        val save = a.findViewById<Button>(R.id.save)
+        val hint = a.findViewById<TextView>(R.id.save_error)
+        assertSame(a.findViewById<View>(R.id.editor_actions), hint.parent)
+        fun select(id: Int, value: Int) {
+            a.findViewById<android.widget.Spinner>(id).setSelection(value, true)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        }
+        select(R.id.shaking, 0)
+        assertFalse(save.isEnabled)
+        assertEquals(View.VISIBLE, hint.visibility)
+        assertEquals(a.getString(R.string.watch_choose_rule), hint.text.toString())
+        select(R.id.epicentre, 10)
+        select(R.id.epicentre, 11)
+        assertFalse(save.isEnabled)
+        assertEquals(a.getString(R.string.watch_need_radius), hint.text.toString())
+        val radius = a.findViewById<android.widget.SeekBar>(R.id.radius)
+        radius.progress = 10
+        assertTrue(save.isEnabled)
+        assertEquals(View.GONE, hint.visibility)
+        radius.progress = 0
+        assertFalse(save.isEnabled)
+        assertEquals(View.VISIBLE, hint.visibility)
+        assertEquals(a.getString(R.string.watch_need_radius), hint.text.toString())
+        radius.progress = 10
+        assertTrue(save.isEnabled)
+        assertEquals(entry, prefs.watchedPlaces.single())
+        save.performClick()
+        val watch = prefs.watchedPlaces.single()
+        assertEquals(50, watch.radiusKm)
+        assertEquals(entry.id, watch.id)
+        assertNull(watch.rules.minMmi)
+        assertEquals(5.0, watch.rules.minMagnitude!!, 0.0)
+        val personal = Robolectric.buildActivity(LocationActivity::class.java).setup().get()
+        assertEquals(View.GONE, personal.findViewById<View>(R.id.watch_settings).visibility)
     }
 }

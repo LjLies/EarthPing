@@ -127,6 +127,16 @@
     <string name="disclaimer">EarthPing is an independent, unofficial app. It listens to the same push channel Google uses for Android earthquake alerts, which Google may change or stop at any time. It is not a certified warning system: keep your phone\'s official emergency alerts enabled.</string>
 
     <!-- Places pane -->
+    <string name="watch_radius">Radius · %s</string>
+    <string name="watch_shaking">Minimum shaking</string>
+    <string name="watch_epicentre">Minimum magnitude</string>
+    <string name="watch_choose_rule">Enable at least one rule.</string>
+    <string name="watch_need_radius">Set a radius above zero to use magnitude.</string>
+    <string name="centre_only">Google centre cell only</string>
+    <string name="live_rules">Some rules need a live feed</string>
+    <string name="feed_rule_hint">Feeds alert for either threshold. Magnitude applies to epicentres inside the circle. Google uses its own rules at the centre.</string>
+    <string name="area_mmi">Estimated up to MMI %s in the area</string>
+    <string name="watch_km">%d km</string>
     <string name="places_desc">Order places by priority. Google watches the first three distinct areas outside yours. Extra places need an earthquake feed. Watched alerts have no countdown.</string>
     <string name="drag_hint">Hold and drag to reorder, or tap the handle.</string>
     <string name="reorder_place">Reorder %s</string>

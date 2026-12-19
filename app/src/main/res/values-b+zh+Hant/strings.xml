@@ -115,6 +115,16 @@
     <string name="kind_sos_alert">危機警報</string>
     <string name="disclaimer">EarthPing 是獨立的非官方應用程式。它接收 Google 用於 Android 地震警報的同一個推播頻道，而 Google 隨時可能變更或停止該頻道。這不是經過認證的警報系統：請保持手機的官方緊急警報為開啟狀態。</string>
 
+    <string name="watch_radius">半徑 · %s</string>
+    <string name="watch_shaking">最低震度</string>
+    <string name="watch_epicentre">最低規模</string>
+    <string name="watch_choose_rule">請至少啟用一項規則。</string>
+    <string name="watch_need_radius">若要使用規模，請將半徑設為大於零。</string>
+    <string name="centre_only">僅限 Google 中心網格</string>
+    <string name="live_rules">部分規則需要即時串流</string>
+    <string name="feed_rule_hint">地震資料來源達到任一門檻即會通知。規模僅適用於震央在圓內的地震。Google 會在圓心套用自己的標準。</string>
+    <string name="area_mmi">區域內預估最高達 MMI %s</string>
+    <string name="watch_km">%d km</string>
     <string name="places_desc">依優先順序排列地點。Google 會監看你所在地區以外的前三個不同區域。其他地點需要地震資料來源。監看地點的通知沒有倒數計時。</string>
     <string name="drag_hint">長按並拖曳來排序，或輕觸拖曳控點。</string>
     <string name="reorder_place">重新排列 %s</string>
