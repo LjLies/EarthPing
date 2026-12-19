@@ -81,7 +81,7 @@
     <string name="needs_attention">Χρειάζεται την προσοχή σας</string>
     <string name="required_tag">(απαιτείται)</string>
     <string name="fix_permissions">Έλεγχος αδειών</string>
-    <string name="no_location_yet">Η θέση σας δεν είναι ακόμη γνωστή, οπότε δεν μπορούν να ληφθούν ειδοποιήσεις για την περιοχή σας. Επιτρέψτε την πρόσβαση στην τοποθεσία ή ορίστε τη θέση σας χειροκίνητα στις Ρυθμίσεις.</string>
+    <string name="no_location_yet">Η θέση σας δεν είναι ακόμη γνωστή, οπότε δεν μπορούν να ληφθούν ειδοποιήσεις για την περιοχή σας. Επιτρέψτε την πρόσβαση στην τοποθεσία ή ορίστε τη θέση σας χειροκίνητα στις Τοποθεσίες.</string>
     <string name="subscriptions">Περιοχές</string>
     <string name="my_location">Η θέση μου</string>
     <string name="location_unknown">Άγνωστη ακόμη</string>

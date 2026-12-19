@@ -79,7 +79,7 @@
     <string name="needs_attention">需要你處理</string>
     <string name="required_tag">（必要）</string>
     <string name="fix_permissions">檢查權限</string>
-    <string name="no_location_yet">尚未得知你的位置，因此無法接收你所在地區的警報。請允許位置存取權，或在設定中手動設定位置。</string>
+    <string name="no_location_yet">尚未得知你的位置，因此無法接收你所在地區的警報。請允許位置存取權，或在「地點」中手動設定位置。</string>
     <string name="subscriptions">區域</string>
     <string name="my_location">我的位置</string>
     <string name="location_unknown">尚未得知</string>

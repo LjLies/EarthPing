@@ -24,7 +24,6 @@ import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.service.ListenerService
-import java.util.Locale
 
 /** The Settings pane. Values live in the same file as the rest of the app's state ([Prefs]). */
 class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPreferenceChangeListener {
@@ -58,7 +57,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         click("tts_settings") {
             open(Intent("com.android.settings.TTS_SETTINGS"))
         }
-        click("location") { startActivity(Intent(requireContext(), LocationActivity::class.java)) }
         click("app_language") { chooseAppLanguage() }
         click("permissions") {
             startActivity(Intent(requireContext(), OnboardingActivity::class.java).putExtra(OnboardingActivity.EXTRA_REVIEW, true))
@@ -109,11 +107,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
 
     private fun updateSummaries() {
         if (!::prefs.isInitialized) return
-        findPreference<Preference>("location")?.summary =
-            if (prefs.manualLocationEnabled && prefs.manualLocation != null) {
-                val m = prefs.manualLocation!!
-                getString(R.string.location_manual_summary, prefs.manualLocationName ?: String.format(Locale.US, "%.4f, %.4f", m.lat, m.lon))
-            } else getString(R.string.location_auto_summary)
         findPreference<Preference>("app_language")?.summary = currentAppLocaleName()
         findPreference<Preference>("feed_server")?.summary = prefs.feedServer.ifBlank { null }?.let {
             val status = io.github.ljlies.earthping.feed.FeedConnection.status
