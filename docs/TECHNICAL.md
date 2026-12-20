@@ -172,3 +172,27 @@ alarms, stratified by magnitude scale, distance, depth quality and region.
 A rule set to III matches an estimate of 2.5 or greater. For a watch containing
 the epicentre, M1.6 at 3 km no longer triggers III. A magnitude-only rule can
 still match. Test vectors are in QuakeRulesTest and ShakePing RegistrationTest.
+
+### Near-field sensitivity check
+
+Download this [2024 USGS catalogue query](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2024-01-01&endtime=2025-01-01&minlatitude=32&maxlatitude=42&minlongitude=-125&maxlongitude=-114&maxdepth=5&minmagnitude=1&maxmagnitude=4.9&producttype=dyfi&limit=2000)
+and run `python3 tools/check-shaking.py catalogue.geojson`. Of 881 entries in
+the sample, 174 were earthquakes with at least five responses and a positive
+community decimal intensity (CDI). Use the same one-decimal magnitudes as
+EarthPing. Assume a watched circle containing the epicentre for each event.
+The GlobalQuake comparison applies ShakePing's separate GeoUtils PGA function
+and MMIIntensityScale thresholds with a 1 km depth floor.
+
+| Series | Median | III and up | V and up | VII and up |
+|---|---:|---:|---:|---:|
+| USGS event CDI | 3.40 | 162 | 20 | 0 |
+| Original estimate | 4.59 | 166 | 91 | 27 |
+| Bounded estimate | 3.68 | 160 | 48 | 2 |
+| GlobalQuake PGA converted to MMI | 3.00 | 112 | 21 | 0 |
+
+This tests how often a decision changes. Event CDI is a maximum from reporting
+communities, potentially far from the epicentre. The sample favours populated
+areas and felt events. These counts cannot establish a false alarm rate. Four
+of the six lost III matches and six of the 43 lost V matches had CDI reaching
+the respective rounded threshold. Treat the choice of floor as provisional.
+A validation study needs site distances, independent data and other regions.
