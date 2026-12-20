@@ -419,8 +419,8 @@
         <item>Magnitudo 6 e oltre</item>
         <item>Magnitudo 7 e oltre</item>
     </string-array>
-    <string name="centre_only">Solo cella centrale</string>
-    <string name="feed_rule_hint">Basta una delle due soglie. La magnitudo vale per gli epicentri nel cerchio. Per la cella centrale valgono le regole del servizio.</string>
-    <string name="places_desc">Ordina i luoghi per priorità. L’onda indica una fonte di allerta precoce connessa. I luoghi osservati ricevono notifiche senza conto alla rovescia.</string>
+    <string name="centre_only">Solo centro</string>
+    <string name="feed_rule_hint">Basta una delle due soglie. La magnitudo vale nel cerchio.</string>
+    <string name="places_desc">Ordina i luoghi per priorità. Tocca l’onda per vedere come viene monitorato un luogo. I luoghi osservati ricevono notifiche senza conto alla rovescia.</string>
     <string name="require_warning">Dai priorità all’allerta precoce</string>
 </resources>

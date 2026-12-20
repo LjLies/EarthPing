@@ -399,8 +399,8 @@
         <item>Magnitudo 6 ke atas</item>
         <item>Magnitudo 7 ke atas</item>
     </string-array>
-    <string name="centre_only">Hanya sel pusat</string>
-    <string name="feed_rule_hint">Salah satu ambang cukup untuk memicu notifikasi. Magnitudo berlaku untuk episentrum di dalam lingkaran. Sel pusat mengikuti aturan layanan.</string>
-    <string name="places_desc">Urutkan tempat berdasarkan prioritas. Gelombang menandakan sumber peringatan dini terhubung. Tempat yang dipantau menerima notifikasi tanpa hitung mundur.</string>
+    <string name="centre_only">Hanya pusat</string>
+    <string name="feed_rule_hint">Satu ambang cukup untuk memicu notifikasi. Magnitudo berlaku di dalam lingkaran.</string>
+    <string name="places_desc">Urutkan tempat berdasarkan prioritas. Ketuk gelombang untuk melihat cara tempat dipantau. Tempat yang dipantau menerima notifikasi tanpa hitung mundur.</string>
     <string name="require_warning">Prioritaskan untuk peringatan dini</string>
 </resources>

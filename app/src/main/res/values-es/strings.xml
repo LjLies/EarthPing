@@ -407,8 +407,8 @@
         <item>Magnitud 6 o más</item>
         <item>Magnitud 7 o más</item>
     </string-array>
-    <string name="centre_only">Solo celda central</string>
-    <string name="feed_rule_hint">Basta con alcanzar uno de los umbrales. La magnitud se aplica a epicentros dentro del círculo. La celda central sigue las reglas del servicio.</string>
-    <string name="places_desc">Ordena los lugares por prioridad. La onda indica una fuente de alerta temprana conectada. Los lugares vigilados reciben notificaciones sin cuenta atrás.</string>
+    <string name="centre_only">Solo el centro</string>
+    <string name="feed_rule_hint">Basta con alcanzar un umbral. La magnitud se aplica dentro del círculo.</string>
+    <string name="places_desc">Ordena los lugares por prioridad. Toca la onda para ver cómo se vigila el lugar. Los lugares vigilados reciben notificaciones sin cuenta atrás.</string>
     <string name="require_warning">Dar prioridad a la alerta temprana</string>
 </resources>

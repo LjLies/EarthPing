@@ -7,6 +7,7 @@ import android.transition.TransitionManager
 import android.view.DragEvent
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.PopupMenu
@@ -61,8 +62,15 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         val snapshot = Monitoring(prefs)
         val entries = snapshot.watches.associateBy { it.id }
         val list = requireView().findViewById<LinearLayout>(R.id.watched_list)
-        requireView().findViewById<View>(R.id.personal_wave).visibility =
-            if (snapshot.routes(null).any { it.earlyWarning }) View.VISIBLE else View.GONE
+        fun bindWave(button: ImageButton, id: String?, name: String, warning: Boolean) {
+            button.visibility = View.VISIBLE
+            button.setImageResource(if (warning) R.drawable.ic_pref_quake else R.drawable.ic_quake_off)
+            val state = getString(if (warning) R.string.warning_connected else R.string.monitor_no_warning)
+            button.contentDescription = "$name · $state · ${getString(R.string.monitoring)}"
+            button.setOnClickListener { showMonitoring(requireContext(), prefs, id) }
+        }
+        bindWave(requireView().findViewById(R.id.personal_wave), null, getString(R.string.my_location),
+            snapshot.routes(null).any { it.earlyWarning })
         requireView().findViewById<Button>(R.id.review_sources).apply {
             visibility = if (snapshot.policy.pending.isEmpty()) View.GONE else View.VISIBLE
             setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
@@ -73,7 +81,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             val point = entry.place
             val routes = snapshot.routes(entry)
             val warning = routes.any { it.earlyWarning }
-            row.findViewById<View>(R.id.warning_wave).visibility = if (warning) View.VISIBLE else View.GONE
+            bindWave(row.findViewById(R.id.warning_wave), entry.id, point.name, warning)
             val hasFeed = snapshot.policy.activeFeeds.isNotEmpty()
             val note = when {
                 routes.none { it.status != R.string.monitor_no_slot } -> R.string.no_place_source

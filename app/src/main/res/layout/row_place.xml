@@ -63,12 +63,11 @@
             android:text="↓"
             android:textSize="22sp" />
 
-        <ImageView
+        <ImageButton
             android:id="@+id/warning_wave"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:contentDescription="@string/warning_connected"
-            android:src="@drawable/ic_pref_quake"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:visibility="gone" />
 
         <ImageButton

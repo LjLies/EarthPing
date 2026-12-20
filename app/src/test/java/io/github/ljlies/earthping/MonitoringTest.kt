@@ -5,6 +5,12 @@ import io.github.ljlies.earthping.feed.planPush
 import io.github.ljlies.earthping.provider.*
 import io.github.ljlies.earthping.service.ServiceStatus
 import io.github.ljlies.earthping.ui.Monitoring
+import io.github.ljlies.earthping.ui.warningReason
+import io.github.ljlies.earthping.ui.MainActivity
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import org.robolectric.Robolectric
+import org.robolectric.shadows.ShadowDialog
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +58,10 @@ class MonitoringTest {
             assertTrue(fourth.any { it.status == R.string.monitor_no_slot })
             assertEquals(R.string.monitor_circle, fourth.single { it.available }.scope)
             assertFalse(fourth.any { it.earlyWarning })
+            assertEquals(R.string.monitor_prioritise, warningReason(fourth, false))
+            assertEquals(R.string.monitor_move_up, warningReason(fourth, true))
+            assertEquals(R.string.monitor_reconnecting, warningReason(snapshot.routes(watches[1]), false))
+            assertNull(warningReason(first, false))
             prefs.feedServer = "localhost:38002"
             assertTrue(Monitoring(prefs) { "connected" }.routes(watches[3]).any { it.earlyWarning })
             assertFalse(Monitoring(prefs) { null }.routes(watches[3]).any { it.earlyWarning })
@@ -59,6 +69,23 @@ class MonitoringTest {
             ServiceStatus.state = ServiceStatus.State.STOPPED
             ServiceStatus.topics = emptyList()
         }
+    }
+
+    @Test fun crossedWaveOpensMonitoringForSavedPlace() {
+        prefs.serviceEnabled = false
+        prefs.onboardingDone = true
+        prefs.disclaimerShown = true
+        prefs.watchedPlaces = watches.take(1)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val fragment = io.github.ljlies.earthping.ui.PlacesFragment()
+        activity.supportFragmentManager.beginTransaction().add(android.R.id.content, fragment).commitNow()
+        val list = fragment.requireView().findViewById<LinearLayout>(R.id.watched_list)
+        val button = list.getChildAt(0).findViewById<ImageButton>(R.id.warning_wave)
+        assertTrue(button.contentDescription.contains(activity.getString(R.string.monitor_no_warning)))
+        assertTrue(button.performClick())
+        val dialog = ShadowDialog.getLatestDialog()
+        assertTrue(dialog.isShowing)
+        dialog.dismiss()
     }
 
     @Test fun sleepingPushNeedsCurrentRegistrationAndEnoughFilters() {

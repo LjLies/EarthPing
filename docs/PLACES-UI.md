@@ -79,10 +79,10 @@ without changing the watched list or spending a second slot on the same cell.
 Open the info icon beside a saved place name. Check the saved snapshot against
 the live connections. With only a cell provider and a catalogue, the fourth
 distinct watch outside home should show a missing cell slot and reports only.
-Prioritise it for early warning and save. After reconnection the wave should
-move to that place. Its cell covers the centre, while the catalogue checks the
+Prioritise it for early warning and save. After reconnection the crossed wave should
+change to a wave there. Its cell covers the centre, while the catalogue checks the
 circle. Check that My location keeps its slot. Turn off alerts and verify that
-the waves disappear. With push enabled, disabling the catalogue must leave the
+the waves are crossed out. With push enabled, disabling the catalogue must leave the
 warning server and registration intact.
 
 ### Source setup
@@ -94,3 +94,9 @@ only when parsing it reproduces the exact endpoint, including transport security
 Future work includes scanning a QR code into the address field. Treat it as untrusted
 draft text. Validate it through the provider, show the recipient and require normal
 consent before making a connection.
+
+Both wave buttons open the same saved monitoring snapshot as the editor info
+button. Check that the summary explains how to recover from exhausted slots,
+a disconnected warning source and disabled alerts. The Sources list shows the
+product on the left and a broken link for a missing connection on the right.
+A disabled source or a source on standby should have no broken link.

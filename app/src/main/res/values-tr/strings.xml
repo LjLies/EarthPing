@@ -403,8 +403,8 @@
         <item>Büyüklük 6 ve üzeri</item>
         <item>Büyüklük 7 ve üzeri</item>
     </string-array>
-    <string name="centre_only">Yalnızca merkez hücre</string>
-    <string name="feed_rule_hint">Eşiklerden birinin aşılması yeterlidir. Büyüklük, daire içindeki merkez üsleri için geçerlidir. Merkez hücrede hizmetin kuralları geçerlidir.</string>
-    <string name="places_desc">Yerleri önceliğe göre sıralayın. Dalga, erken uyarı kaynağının bağlı olduğunu gösterir. İzlenen yerler için geri sayım olmadan bildirim alırsınız.</string>
+    <string name="centre_only">Yalnızca merkez</string>
+    <string name="feed_rule_hint">Bir eşiğin aşılması yeterlidir. Büyüklük daire içinde geçerlidir.</string>
+    <string name="places_desc">Yerleri önceliğe göre sıralayın. Yerin nasıl izlendiğini görmek için dalgaya dokunun. İzlenen yerler için geri sayım olmadan bildirim alırsınız.</string>
     <string name="require_warning">Erken uyarıya öncelik ver</string>
 </resources>
