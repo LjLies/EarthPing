@@ -116,3 +116,89 @@ to every 12 hours.
 
 You can also set your location by hand. Precision doesn't matter much: the alert cell is about
 40 km wide.
+
+## Limits on estimated shaking
+
+See the [five-model comparison](SHAKING.md) for the numerical runs, observed
+threshold misses, sources and reproducible data behind these provisional limits.
+
+EarthPing has used the hypocentral form of [Allen, Wald and Worden
+(2012)](https://doi.org/10.1007/s10950-012-9278-7) since the initial Alertroid
+commit (00e4602). ShakePing introduced it for push matching in f3aa5047.
+ShakePing's older GlobalQuake acceleration and station intensity routines do
+not directly predict Modified Mercalli intensity. The published Allen domain
+is active crust, Mw 5.0–7.9, intensity II and up, distances below 300 km.
+Feed magnitudes are not necessarily Mw. Results outside that domain are
+extrapolations, especially for shallow events and distant great earthquakes.
+
+### Why keep a bounded estimate?
+
+[Teng, Baker and Wald (2022)](https://doi.org/10.1785/0120210150) compared
+Atkinson and Wald (2007) and Atkinson et al. (2014) against central US data.
+Both performed reasonably for M2–3 within 10 km. The latter performed better
+farther away. Below M2 data were sparse. The models have separate western
+and central US variants. This supports retaining small felt events but does
+not validate a worldwide switch or a particular depth floor. Likewise the
+[Baumont et al. (2018)](https://doi.org/10.1007/s10518-018-0344-6) models
+are regional. Before adopting a regional model, compare against independent
+felt and instrumental observations, including missed alerts as well as false
+alarms, stratified by magnitude scale, distance, depth quality and region.
+
+### Provisional application policy, shared with ShakePing push
+
+* For intensity only, use a minimum depth of 1 km. A missing depth retains
+  the 10 km fallback. Zero is ambiguous. Use the shallow bound rather than
+  assuming that every reported zero means 10 km. Preserve reported depth,
+  travel times, provider contours and independent magnitude filters.
+* Use the closest point of the watched circle. For M2 and below use at least
+  6 km hypocentral distance. Reduce this floor linearly to 5 km by M2.5
+  and keep it there through M4. The 5 km value is the lower end of
+  the 5–10 km fitting interval studied by Teng et al., chosen as an engineering
+  guardrail. Their paper does not prescribe it. Taper the distance floor
+  linearly to 1 km at M5 to avoid a sudden jump. Estimates for M5 and above
+  at depths of at least 1 km in the published range are unchanged.
+* Bound all estimates to I–8.31. The upper limit is the rounded M7.9 value
+  at 1 km. Continue attenuation beyond 300 km instead of holding intensity
+  constant. Clipping magnitude at 7.9 would reduce an M9 at 350 km from
+  about VII to V. Keep the actual magnitude in the attenuation calculation.
+* These are estimates, not measured maxima. They can understate very local
+  shaking. Compare both clients before deploying, updating EarthPing first.
+  Older phones could otherwise miss pushes they previously expected.
+
+| M | Depth km | At epicentre before | Bounded estimate |
+|---|---:|---:|---:|
+| 1.6 | 0 | 6.83 | 1.86 |
+| 1.6 | 3 | 2.83 | 1.86 |
+| 2.0 | 3 | 3.40 | 2.43 |
+| 2.1 | 3 | 3.54 | 2.62 |
+| 2.5 | 3 | 4.11 | 3.40 |
+| 4.0 | 3 | 6.23 | 5.53 |
+| 6.0 | 10 | 7.25 | 7.25 |
+
+A rule set to III matches an estimate of 2.5 or greater. For a watch containing
+the epicentre, M1.6 at 3 km no longer triggers III. A magnitude-only rule can
+still match. Test vectors are in QuakeRulesTest and ShakePing RegistrationTest.
+
+### Near-field sensitivity check
+
+Download this [2024 USGS catalogue query](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2024-01-01&endtime=2025-01-01&minlatitude=32&maxlatitude=42&minlongitude=-125&maxlongitude=-114&maxdepth=5&minmagnitude=1&maxmagnitude=4.9&producttype=dyfi&limit=2000)
+and run `python3 tools/check-shaking.py catalogue.geojson`. Of 881 entries in
+the sample, 174 were earthquakes with at least five responses and a positive
+community decimal intensity (CDI). Use the same one-decimal magnitudes as
+EarthPing. Assume a watched circle containing the epicentre for each event.
+The GlobalQuake comparison applies ShakePing's separate GeoUtils PGA function
+and MMIIntensityScale thresholds with a 1 km depth floor.
+
+| Series | Median | III and up | V and up | VII and up |
+|---|---:|---:|---:|---:|
+| USGS event CDI | 3.40 | 162 | 20 | 0 |
+| Original estimate | 4.59 | 166 | 91 | 27 |
+| Bounded estimate | 3.68 | 141 | 48 | 2 |
+| GlobalQuake PGA converted to MMI | 3.00 | 112 | 21 | 0 |
+
+This tests how often a decision changes. Event CDI is a maximum from reporting
+communities, potentially far from the epicentre. The sample favours populated
+areas and felt events. These counts cannot establish a false alarm rate. 22
+of the 25 lost III matches and six of the 43 lost V matches had CDI reaching
+the respective rounded threshold. Treat the choice of floor as provisional.
+A validation study needs site distances, independent data and other regions.

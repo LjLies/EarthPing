@@ -101,7 +101,7 @@ object AlertHistory {
         val center = a.center()
         val place = at ?: sub?.place?.latLng
         val mmi = if (q?.magnitude != null && q.epicenter != null && place != null)
-            Geo.estimateMmi(q.magnitude, Geo.hypocentralKm(Geo.distanceKm(place, q.epicenter), q.depthKm)) else null
+            Geo.shakingMmi(q.magnitude, Geo.distanceKm(place, q.epicenter), q.depthKm) else null
         val now = System.currentTimeMillis()
         val key = event ?: a.id
         val fresh = HistoryEntry(now, a.id, kind, summary, where, q?.magnitude, distanceKm, note,

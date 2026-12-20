@@ -15,7 +15,7 @@ data class QuakeRules(val minMmi: Int? = null, val minMagnitude: Double? = null)
         require(radiusKm.isFinite() && radiusKm >= 0)
         // ShakePing uses the closest point in the circle and rounds MMI before comparing.
         val nearest = (distanceKm - radiusKm).coerceAtLeast(0.0)
-        val mmi = Geo.estimateMmi(magnitude, Geo.hypocentralKm(nearest, depthKm))
+        val mmi = Geo.shakingMmi(magnitude, nearest, depthKm)
         return Match(
             mmi,
             minMmi != null && Math.round(mmi) >= minMmi,

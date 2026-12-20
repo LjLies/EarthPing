@@ -62,25 +62,39 @@ object Geo {
         return sqrt(epicentralKm * epicentralKm + d * d)
     }
 
+    /** Bound depth for intensity only. Do not delay the predicted wave arrival. */
+    fun shakingMmi(m: Double, surfaceKm: Double, depthKm: Double?): Double {
+        val depth = depthKm?.takeIf { it.isFinite() }?.coerceAtLeast(1.0) ?: 10.0
+        return estimateMmi(m, hypocentralKm(surfaceKm, depth))
+    }
+
     /**
-     * Median Modified Mercalli intensity at hypocentral distance [hypoKm] for magnitude [m]
-     * (Allen, Wald & Worden 2012, active crustal regions, hypocentral form).
+     * Allen, Wald & Worden (2012), hypocentral form, with application limits.
+     * Minimum distance is 6 km through M2, falling to 5 km at M2.5 through M4,
+     * tapering the minimum distance to 1 km by M5. See docs/TECHNICAL.md.
+     * Keep aligned with ShakePing Registration.estimateMmi.
      */
     fun estimateMmi(m: Double, hypoKm: Double): Double {
         val rm = -0.209 + 2.042 * exp(m - 5)
-        val r = hypoKm.coerceAtLeast(0.1)
+        val minDistance = when {
+            m <= 2.0 -> 6.0
+            m < 2.5 -> 6.0 - 2.0 * (m - 2.0)
+            else -> 1.0 + 4.0 * (5.0 - m).coerceIn(0.0, 1.0)
+        }
+        val r = hypoKm.coerceAtLeast(minDistance)
         var mmi = 2.085 + 1.428 * m - 1.402 * ln(sqrt(r * r + rm * rm))
         if (r > 50) mmi += 0.078 * ln(r / 50)
-        return mmi.coerceIn(1.0, 10.0)
+        // Rounded upper envelope at Mw 7.9 and 1 km. Keep attenuation at long range.
+        return mmi.coerceIn(1.0, 8.31)
     }
 
     /** Epicentral distance (km) at which [estimateMmi] drops to [target], by bisection. */
     fun radiusForMmi(m: Double, depthKm: Double, target: Double): Double? {
-        if (estimateMmi(m, depthKm) < target) return null
+        if (shakingMmi(m, 0.0, depthKm) < target) return null
         var lo = 0.0; var hi = 2000.0
         repeat(60) {
             val mid = (lo + hi) / 2
-            if (estimateMmi(m, hypocentralKm(mid, depthKm)) >= target) lo = mid else hi = mid
+            if (shakingMmi(m, mid, depthKm) >= target) lo = mid else hi = mid
         }
         return lo
     }
