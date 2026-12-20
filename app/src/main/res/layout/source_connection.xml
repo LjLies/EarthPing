@@ -1,0 +1,8 @@
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/source_offline"
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:layout_marginStart="8dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/ic_link_off"
+    android:visibility="gone" />

@@ -1,0 +1,156 @@
+package io.github.ljlies.earthping
+
+import android.app.NotificationManager
+import android.content.DialogInterface
+import androidx.appcompat.app.AlertDialog
+import androidx.preference.Preference
+import io.github.ljlies.earthping.alert.Notifications
+import io.github.ljlies.earthping.provider.*
+import io.github.ljlies.earthping.service.SourceReview
+import io.github.ljlies.earthping.ui.SourcesActivity
+import io.github.ljlies.earthping.ui.SourcesFragment
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SourceReviewTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val prefs = Prefs(app).apply {
+        onboardingDone = true
+        disclaimerShown = true
+        serviceEnabled = false
+    }
+
+    @Test fun modeOnlyEditKeepsConsentAndEndpoint() {
+        prefs.feedServer = "ljlbox:38002"
+        val recipient = SourcePolicy(prefs).pushServer!!
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        val row = fragment.findPreference<Preference>(ShakePingProvider.id)!!
+        for (mode in listOf(SourceMode.AUTOMATIC, SourceMode.ALWAYS)) {
+            row.performClick()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.listView.performItemClick(null, mode.ordinal, mode.ordinal.toLong())
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            assertEquals(mode, SourcePolicy(prefs).mode(ShakePingProvider))
+            assertEquals(recipient, SourcePolicy(prefs).pushServer)
+        }
+    }
+
+    @Test fun shortenOnlyRoundTrippableAddresses() {
+        val endpoint = ShakePingProvider.endpoint
+        fun edit(url: String) = io.github.ljlies.earthping.feed.FeedAddress.forEditing(endpoint, url)
+        assertEquals("ljlbox:38002", edit(endpoint.resolve("ljlbox:38002")!!))
+        for (url in listOf("wss://ljlbox:38002/realtime_events/v1", "wss://example.org/custom?filter=x")) {
+            assertEquals(url, edit(url))
+        }
+    }
+
+    @Test fun publicKeyIsScopedToCurrentRecipientWithoutEnablingPush() {
+        prefs.feedServer = "localhost:38002"
+        val url = io.github.ljlies.earthping.feed.FeedAddress.url(prefs.feedServer)!!
+        io.github.ljlies.earthping.push.PushSetup.onServerKey(app, url, "public")
+        assertEquals("$url public", prefs.feedVapid)
+        assertFalse(prefs.feedPush)
+        assertNull(prefs.pushEndpoint)
+        io.github.ljlies.earthping.push.PushSetup.onServerKey(app, "wss://previous.example", "other")
+        assertEquals("$url public", prefs.feedVapid)
+    }
+
+    @Test fun migratedFeedStaysActiveAndIsNeverReplacedAutomatically() {
+        for (address in listOf("localhost:38002", "seismicportal.eu")) {
+            prefs.feedServer = address
+            val policy = SourcePolicy(prefs)
+            assertEquals(SourceMode.ALWAYS, policy.mode(policy.approved.keys.single()))
+            assertEquals(policy.approved, policy.activeFeeds)
+            prefs.raw.edit().putString("feed_world", "all").apply()
+            assertTrue(SourcePolicy(prefs).pending.isEmpty())
+        }
+    }
+
+    @Test fun addingAndRemovingCataloguePreservesLegacyRecipientAndPush() {
+        prefs.feedServer = "localhost:38002"
+        val recipient = SourcePolicy(prefs).pushServer!!
+        prefs.raw.edit().putBoolean("feed_push", true).apply()
+        prefs.pushRegisteredServer = recipient
+        prefs.pushEndpoint = "https://example.org/push"
+        prefs.raw.edit().putString("feed_world", "5").apply()
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        val row = fragment.findPreference<Preference>("seismicportal")!!
+        for (mode in listOf(SourceMode.AUTOMATIC, SourceMode.DISABLED)) {
+            row.performClick()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.listView.performItemClick(null, mode.ordinal, mode.ordinal.toLong())
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val policy = SourcePolicy(prefs)
+            assertEquals(mode == SourceMode.AUTOMATIC, SeismicPortalProvider in policy.activeFeeds)
+            assertEquals(recipient, policy.pushServer)
+            assertEquals(recipient, prefs.pushRegisteredServer)
+            assertEquals("https://example.org/push", prefs.pushEndpoint)
+            assertTrue(prefs.feedPush)
+        }
+    }
+
+    @Test fun areaNeedsAndTravelRecomputeWithoutAuthorisingAConnection() {
+        val places = List(4) { WatchedPlace(Place("Watch $it", it * 5.0, 0.0)) }
+        prefs.watchedPlaces = places
+        prefs.manualLocationEnabled = true
+        prefs.manualLocation = places.first().place.latLng
+        assertNull(SourcePolicy(prefs).reason)
+        prefs.manualLocation = Place("Away", -30.0, 0.0).latLng
+        assertEquals(Reason.AREA, SourcePolicy(prefs).reason)
+        prefs.watchedPlaces = listOf(places.first().copy(radiusKm = 50))
+        assertEquals(listOf(SeismicPortalProvider), SourcePolicy(prefs).pending)
+        assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
+        prefs.raw.edit().putString("source_mode_seismicportal", "DISABLED").apply()
+        assertTrue(SourcePolicy(prefs).pending.isEmpty())
+    }
+
+    @Test fun reviewRequiresConfirmationAndAutomaticStopsWhenNoLongerRelevant() {
+        prefs.raw.edit().putString("feed_world", "5").apply()
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        val row = fragment.findPreference<Preference>("seismicportal")!!
+        fun accept() {
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        }
+        row.performClick()
+        accept()
+        assertEquals("", prefs.feedServer)
+        accept()
+        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
+        prefs.raw.edit().putString("feed_world", "0").apply()
+        assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
+        prefs.raw.edit().putString("feed_world", "all").apply()
+        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
+        assertFalse(prefs.feedPush)
+    }
+
+    @Test fun notificationDoesNotExposePlacesAndDismissalNeverApproves() {
+        prefs.serviceEnabled = true
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Private", 40.0, 10.0), radiusKm = 50))
+        Notifications.ensureChannels(app)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        SourceReview.refresh(app)
+        val notification = nm.activeNotifications.single { it.notification.channelId == Notifications.CH_REVIEW }
+        assertFalse(notification.notification.extras.toString().contains("Private"))
+        nm.cancel(notification.id)
+        SourceReview.refresh(app)
+        assertTrue(nm.activeNotifications.none { it.notification.channelId == Notifications.CH_REVIEW })
+        assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
+        assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
+    }
+}

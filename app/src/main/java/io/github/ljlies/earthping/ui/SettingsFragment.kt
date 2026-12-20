@@ -23,6 +23,7 @@ import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.feed.FeedAddress
+import io.github.ljlies.earthping.provider.SourcePolicy
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.service.ListenerService
 
@@ -37,25 +38,30 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         prefs = Prefs(requireContext())
         AlertCenter.init(requireContext())
 
-        FeedAddress.editor.suggested?.let { suggestion ->
-            findPreference<androidx.preference.EditTextPreference>("feed_server")
-                ?.setOnBindEditTextListener { field -> field.hint = suggestion }
-        }
+        click("sources") { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
         click("test_alarm") { startActivity(Intent(requireContext(), TestActivity::class.java).putExtra(TestActivity.EXTRA_SECTION, "tone")) }
         click("test_speech") { startActivity(Intent(requireContext(), TestActivity::class.java).putExtra(TestActivity.EXTRA_SECTION, "speech")) }
         findPreference<androidx.preference.ListPreference>("siren_min_mmi")?.summaryProvider =
             Preference.SummaryProvider<androidx.preference.ListPreference> { p -> "${p.entry}\n${getString(R.string.siren_threshold_note)}" }
         findPreference<androidx.preference.SwitchPreferenceCompat>("feed_push")?.setOnPreferenceChangeListener { pref, value ->
-            if (value == true) {
-                // Turned on only once a distributor is found; the switch flips when it is.
-                io.github.ljlies.earthping.push.PushSetup.enable(requireActivity()) { ok ->
-                    if (ok) (pref as androidx.preference.SwitchPreferenceCompat).isChecked = true
-                }
-                false
-            } else {
-                io.github.ljlies.earthping.push.PushSetup.disable(requireContext())
-                true
-            }
+            val server = SourcePolicy(prefs).pushServer ?: return@setOnPreferenceChangeListener false
+            val message = if (value == true) getString(R.string.source_push_consent, FeedAddress.label(server))
+                else getString(R.string.source_push_stop)
+            MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.prefer_push)
+                .setMessage(message).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    if (server != SourcePolicy(prefs).pushServer) return@setPositiveButton
+                    val toggle = pref as androidx.preference.SwitchPreferenceCompat
+                    if (value == true) {
+                        io.github.ljlies.earthping.push.PushSetup.enable(requireActivity()) { ok ->
+                            if (ok && server == SourcePolicy(prefs).pushServer) toggle.isChecked = true
+                        }
+                    } else {
+                        io.github.ljlies.earthping.push.PushSetup.disable(requireContext())
+                        toggle.isChecked = false
+                    }
+                }.show()
+            false
         }
         findPreference<androidx.preference.ListPreference>("feed_confidence")?.summaryProvider =
             Preference.SummaryProvider<androidx.preference.ListPreference> { p -> "${p.entry}\n${getString(R.string.feed_confidence_note)}" }
@@ -113,14 +119,16 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
     private fun updateSummaries() {
         if (!::prefs.isInitialized) return
         findPreference<Preference>("app_language")?.summary = currentAppLocaleName()
-        findPreference<Preference>("feed_server")?.summary = prefs.feedServer.ifBlank { null }?.let {
-            val status = io.github.ljlies.earthping.feed.FeedConnection.status
-            it + "\n" + when (status) {
-                null -> getString(R.string.feed_not_connected)
-                io.github.ljlies.earthping.feed.FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
-                else -> getString(R.string.feed_connected, status)
-            }
-        } ?: getString(R.string.feed_server_none)
+        val policy = SourcePolicy(prefs)
+        findPreference<Preference>("sources")?.summary = if (policy.pending.isNotEmpty())
+            getString(R.string.review_sources) else listOfNotNull(
+                io.github.ljlies.earthping.provider.GoogleProvider.displayName.takeIf { policy.googleEnabled },
+                *policy.activeFeeds.keys.map { it.displayName }.toTypedArray()
+            ).joinToString(" · ").ifBlank { getString(R.string.source_no_active) }
+        findPreference<androidx.preference.SwitchPreferenceCompat>("feed_push")?.apply {
+            isEnabled = policy.pushServer != null
+            if (isChecked != prefs.feedPush) isChecked = prefs.feedPush
+        }
         val missing = Perms.missing(requireContext())
         findPreference<Preference>("permissions")?.summary =
             if (missing.isEmpty()) getString(R.string.permissions_all_granted)

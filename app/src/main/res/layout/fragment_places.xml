@@ -82,6 +82,14 @@
             android:layout_height="wrap_content"
             android:text="@string/add_place" />
 
+        <Button
+            android:id="@+id/review_sources"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/review_sources"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/drag_hint"
             style="@style/Body"

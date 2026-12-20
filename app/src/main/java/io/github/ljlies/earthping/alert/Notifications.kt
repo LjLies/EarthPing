@@ -26,6 +26,7 @@ object Notifications {
     private const val GROUP_STATUS = "status"
 
     const val CH_SERVICE = "service"
+    const val CH_REVIEW = "source_review"
     const val CH_STATUS = "status"
     /** The loud warning for my location. The siren is played by the app; the channel only vibrates. */
     const val CH_QUAKE = "quake_warning"
@@ -104,6 +105,11 @@ object Notifications {
         // The app itself
         create(CH_SERVICE, GROUP_STATUS, R.string.ch_service, R.string.ch_service_desc, NotificationManager.IMPORTANCE_MIN) {
             setShowBadge(false)
+        }
+        create(CH_REVIEW, GROUP_STATUS, R.string.review_sources, R.string.review_summary, NotificationManager.IMPORTANCE_LOW) {
+            setSound(null, null)
+            enableVibration(false)
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         create(CH_STATUS, GROUP_STATUS, R.string.ch_status, R.string.ch_status_desc, NotificationManager.IMPORTANCE_DEFAULT)
     }

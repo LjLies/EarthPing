@@ -11,7 +11,7 @@ internal data class LayerId(val source: String, val product: Product, val scope:
 /** Built-in inference and server claims stay distinct from confirmed service. */
 internal class CoverageLayer(
     val id: LayerId,
-    private val default: Indication = Indication.UNKNOWN,
+    val default: Indication = Indication.UNKNOWN,
     entries: Map<Int, Indication> = emptyMap(),
 ) {
     private val entries = entries.toMap()

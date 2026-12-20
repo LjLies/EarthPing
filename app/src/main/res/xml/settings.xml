@@ -99,16 +99,13 @@
             app:defaultValue="true" />
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="@string/cat_feed">
-        <EditTextPreference
-            app:key="feed_server"
+    <PreferenceCategory app:title="@string/source_settings">
+        <Preference
+            app:key="sources"
             app:icon="@drawable/ic_pref_quake"
-            app:title="@string/feed_server"
-            app:dialogMessage="@string/feed_server_dialog"
-            app:defaultValue="" />
+            app:title="@string/sources" />
         <ListPreference
             app:key="feed_confidence"
-            app:dependency="feed_server"
             app:icon="@drawable/ic_pref_gauge"
             app:title="@string/feed_confidence"
             app:entries="@array/feed_confidence_entries"
@@ -116,14 +113,12 @@
             app:defaultValue="2" />
         <SwitchPreferenceCompat
             app:key="feed_push"
-            app:dependency="feed_server"
             app:icon="@drawable/ic_pref_heartbeat"
-            app:title="@string/feed_push"
-            app:summary="@string/feed_push_summary"
+            app:title="@string/prefer_push"
+            app:summary="@string/source_push_summary"
             app:defaultValue="false" />
         <ListPreference
             app:key="feed_world"
-            app:dependency="feed_server"
             app:icon="@drawable/ic_pref_bell"
             app:title="@string/feed_world"
             app:entries="@array/feed_world_entries"

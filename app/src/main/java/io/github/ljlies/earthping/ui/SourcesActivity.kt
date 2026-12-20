@@ -1,0 +1,196 @@
+package io.github.ljlies.earthping.ui
+
+import android.content.Context
+import android.os.Bundle
+import android.view.View
+import androidx.preference.PreferenceViewHolder
+import android.text.InputType
+import android.widget.EditText
+import androidx.appcompat.app.AppCompatActivity
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.github.ljlies.earthping.Prefs
+import io.github.ljlies.earthping.R
+import io.github.ljlies.earthping.feed.FeedAddress
+import io.github.ljlies.earthping.feed.FeedConnection
+import io.github.ljlies.earthping.provider.Endpoint
+import io.github.ljlies.earthping.provider.Product
+import io.github.ljlies.earthping.provider.Provider
+import io.github.ljlies.earthping.provider.Providers
+import io.github.ljlies.earthping.provider.Reason
+import io.github.ljlies.earthping.provider.SourceMode
+import io.github.ljlies.earthping.provider.SourcePolicy
+import io.github.ljlies.earthping.push.PushSetup
+import io.github.ljlies.earthping.service.ListenerService
+import io.github.ljlies.earthping.service.ServiceStatus
+import io.github.ljlies.earthping.service.SourceReview
+
+class SourcesActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setTitle(R.string.sources)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        if (savedInstanceState == null) supportFragmentManager.beginTransaction()
+            .replace(android.R.id.content, SourcesFragment()).commit()
+    }
+
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+}
+
+private class SourceRow(context: Context) : Preference(context) {
+    var offline = false
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyChanged()
+        }
+
+    override fun onBindViewHolder(holder: PreferenceViewHolder) {
+        super.onBindViewHolder(holder)
+        holder.findViewById(R.id.source_offline)?.visibility = if (offline) View.VISIBLE else View.GONE
+    }
+}
+
+class SourcesFragment : PreferenceFragmentCompat() {
+    private val prefs by lazy { Prefs(requireContext()) }
+    private val choices by lazy { resources.getStringArray(R.array.source_modes) }
+
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
+        for (provider in Providers.byId.values) {
+            preferenceScreen.addPreference(SourceRow(requireContext()).apply {
+                key = provider.id
+                title = provider.displayName
+                setIcon(if (Product.EARLY_WARNING in provider.products) R.drawable.ic_pref_quake else R.drawable.ic_pref_log)
+                widgetLayoutResource = R.layout.source_connection
+                setOnPreferenceClickListener { edit(provider); true }
+            })
+        }
+    }
+
+    private val statusChanged: () -> Unit = {
+        view?.post { if (isResumed) refresh() }
+    }
+
+    override fun onPause() {
+        ServiceStatus.removeListener(statusChanged)
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ServiceStatus.addListener(statusChanged)
+        refresh()
+    }
+
+    private fun refresh() {
+        val policy = SourcePolicy(prefs)
+        val pending = policy.pending
+        for (provider in Providers.byId.values) {
+            val server = policy.approved[provider]
+            val current = server != null
+            val status = server?.let { FeedConnection.statusFor(it) }
+            val mode = policy.mode(provider)
+            val managed = provider.endpoint == Endpoint.Managed
+            val state = when {
+                mode == SourceMode.DISABLED -> R.string.chip_off
+                provider in pending -> if (policy.reason == Reason.WORLD) R.string.source_world else R.string.source_area
+                provider.endpoint is Endpoint.Editable && !current -> R.string.source_needs_server
+                !managed && !current -> R.string.source_unapproved
+                !managed && provider !in policy.activeFeeds -> R.string.source_standby
+                !prefs.serviceEnabled -> R.string.state_disabled
+                managed && ServiceStatus.state == ServiceStatus.State.CONNECTED -> R.string.source_connected
+                managed && ServiceStatus.state == ServiceStatus.State.CONNECTING -> R.string.fg_connecting
+                status == FeedConnection.SLEEPING -> R.string.feed_sleeping
+                status != null -> R.string.source_connected
+                else -> R.string.feed_not_connected
+            }
+            val product = if (Product.EARLY_WARNING in provider.products) R.string.source_warning else R.string.source_catalogue
+            findPreference<SourceRow>(provider.id)?.apply {
+                offline = state == R.string.feed_not_connected
+                summary = getString(product) + " · " + getString(state) + "\n" +
+                    listOfNotNull(choices[mode.ordinal], server?.let(FeedAddress::label)).joinToString(" · ")
+            }
+        }
+    }
+
+    private fun edit(provider: Provider) {
+        val policy = SourcePolicy(prefs)
+        val endpoint = provider.endpoint
+        val input = if (endpoint is Endpoint.Editable) EditText(requireContext()).apply {
+            hint = endpoint.suggested ?: getString(R.string.feed_server)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine()
+            val saved = policy.approved[provider] ?: prefs.raw.getString("draft_${provider.id}", null)
+            setText(saved?.let { FeedAddress.forEditing(endpoint, it) })
+            val margin = (24 * resources.displayMetrics.density).toInt()
+            setPaddingRelative(margin, paddingTop, margin, paddingBottom)
+        } else null
+        var mode = policy.mode(provider)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(provider.displayName)
+            .setSingleChoiceItems(choices, mode.ordinal) { _, i -> mode = SourceMode.entries[i] }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+        if (input != null) dialog.setView(input)
+        val shown = dialog.show()
+        shown.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val address = when (endpoint) {
+                Endpoint.Managed -> null
+                is Endpoint.Fixed -> endpoint.url
+                is Endpoint.Editable -> endpoint.resolve(input!!.text.toString())
+            }
+            if (mode != SourceMode.DISABLED && input != null &&
+                (address == null || FeedAddress.source(address).provider != provider)) {
+                input.error = getString(R.string.source_needs_server)
+                input.requestFocus()
+                return@setOnClickListener
+            }
+            shown.dismiss()
+            val old = SourcePolicy(prefs)
+            val sameRecipient = when (endpoint) {
+                Endpoint.Managed -> prefs.disclaimerShown
+                else -> address != null && old.approved[provider] == address
+            }
+            if (mode != SourceMode.DISABLED && old.mode(provider) != SourceMode.DISABLED && sameRecipient) {
+                if (old.mode(provider) != mode) applyChoice(provider, mode, address)
+                refresh()
+                return@setOnClickListener
+            }
+            val message = when {
+                mode == SourceMode.DISABLED -> getString(R.string.source_disable, provider.displayName)
+                endpoint == Endpoint.Managed -> getString(R.string.disclaimer_full)
+                else -> buildList {
+                    add(getString(R.string.source_disclosure, FeedAddress.label(address!!)))
+                    if (Product.EARLY_WARNING !in provider.products) add(getString(R.string.source_reports))
+                    if (address.startsWith("ws://", true)) add(getString(R.string.source_insecure))
+                    if (old.pushServer != null && old.approved[provider] == old.pushServer &&
+                        address != old.pushServer && prefs.feedPush) add(getString(R.string.source_change_push))
+                }.joinToString("\n\n")
+            }
+            MaterialAlertDialogBuilder(requireContext()).setTitle(provider.displayName)
+                .setMessage(message).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save) { _, _ ->
+                    if (old.approved[provider] == SourcePolicy(prefs).approved[provider]) applyChoice(provider, mode, address)
+                    refresh()
+                }.show()
+        }
+    }
+
+    private fun applyChoice(provider: Provider, mode: SourceMode, address: String?) {
+        val old = SourcePolicy(prefs)
+        val recipient = old.pushServer
+        if (recipient != null && old.approved[provider] == recipient &&
+            (mode == SourceMode.DISABLED || address != recipient)) {
+            if (prefs.feedPush) PushSetup.disable(requireContext())
+            prefs.raw.edit().putBoolean("feed_push", false).remove("push_device").apply()
+            prefs.feedVapid = null
+            prefs.pushRegisteredServer = null
+            PushSetup.forget(requireContext())
+        }
+        old.save(provider, mode, address)
+        SourceReview.refresh(requireContext())
+        ListenerService.refresh(requireContext())
+    }
+}

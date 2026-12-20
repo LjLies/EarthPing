@@ -23,6 +23,8 @@ import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertHistory
 import io.github.ljlies.earthping.service.ListenerService
 import io.github.ljlies.earthping.service.ServiceStatus
+import io.github.ljlies.earthping.provider.SourcePolicy
+import io.github.ljlies.earthping.feed.FeedConnection
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -208,19 +210,25 @@ class StatusFragment : Fragment() {
         val ctx = requireContext()
         val s = ServiceStatus
         val enabled = prefs.serviceEnabled
-        val connected = enabled && s.state == ServiceStatus.State.CONNECTED
+        val policy = SourcePolicy(prefs)
+        val google = policy.googleEnabled
+        val feed = FeedConnection.status
+        val connected = enabled && (if (google) s.state == ServiceStatus.State.CONNECTED else feed != null)
 
         // Chip and status card
         val chipView = root.findViewById<TextView>(R.id.chip)
         when {
             !enabled -> chip(chipView, getString(R.string.chip_off), R.color.chip_error_bg, R.color.chip_error_fg)
             connected -> chip(chipView, getString(R.string.chip_listening), R.color.chip_ok_bg, R.color.chip_ok_fg)
+            !google -> chip(chipView, getString(R.string.chip_offline), R.color.chip_warn_bg, R.color.chip_warn_fg)
             s.state == ServiceStatus.State.CONNECTING || s.state == ServiceStatus.State.STOPPED ->
                 chip(chipView, getString(R.string.chip_connecting), R.color.chip_neutral_bg, R.color.chip_neutral_fg)
             else -> chip(chipView, getString(R.string.chip_offline), R.color.chip_warn_bg, R.color.chip_warn_fg)
         }
         root.findViewById<TextView>(R.id.status).text = when {
             !enabled -> getString(R.string.state_disabled)
+            !google && policy.activeFeeds.isEmpty() -> getString(R.string.source_no_active)
+            !google && feed == null -> getString(R.string.feed_not_connected)
             connected -> getString(R.string.state_connected_title)
             s.state == ServiceStatus.State.NO_NETWORK -> getString(R.string.state_no_network)
             s.state == ServiceStatus.State.WAITING -> getString(R.string.state_waiting_title)
@@ -228,6 +236,9 @@ class StatusFragment : Fragment() {
         }
         val details = when {
             !enabled -> getString(R.string.state_disabled_detail)
+            !google && feed == FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
+            !google && feed != null -> getString(R.string.feed_connected, feed)
+            !google -> getString(R.string.sources)
             connected -> getString(R.string.state_connected_detail, ago(s.connectedSinceMs), ago(s.lastRxMs))
             s.state == ServiceStatus.State.WAITING -> listOfNotNull(
                 getString(R.string.state_waiting, ago(s.nextAttemptMs)),

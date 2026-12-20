@@ -25,6 +25,9 @@ import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.alert.Notifications
 import io.github.ljlies.earthping.location.LocationTracker
+import io.github.ljlies.earthping.provider.SourcePolicy
+import io.github.ljlies.earthping.feed.FeedConnection
+import io.github.ljlies.earthping.feed.FeedConnections
 import io.github.ljlies.earthping.ui.MainActivity
 
 /**
@@ -97,7 +100,7 @@ class ListenerService : Service() {
     lateinit var controller: ConnectionController
         private set
     /** The earthquake feed set in Settings (ShakePing, seismicportal.eu), if any. */
-    private lateinit var feed: io.github.ljlies.earthping.feed.FeedConnection
+    private lateinit var feed: FeedConnections
     private var dndWatch: DndWatch? = null
     private lateinit var prefs: Prefs
     private lateinit var location: LocationTracker
@@ -106,6 +109,7 @@ class ListenerService : Service() {
     private var netCallback: ConnectivityManager.NetworkCallback? = null
     private var lastTopicChangeElapsed = 0L
     private var locationGranted = false
+    private var googleRunning = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -130,14 +134,13 @@ class ListenerService : Service() {
         AlertCenter.init(this)
         dndWatch = DndWatch(this).also { it.start() }
         controller = ConnectionController(this) { AlertCenter.onDataMessage(it) }
-        feed = io.github.ljlies.earthping.feed.FeedConnection(this)
+        feed = FeedConnections(this)
         location = LocationTracker(this) { onLocation(it) }
         location.start()
         locationGranted = location.hasCoarse
         registerNetwork()
         keepTvAwake()
-        controller.start(Places.subscriptions(this).map { it.topic })
-        feed.update()
+        refreshSources(force = true)
         WatchdogJob.schedule(this)
         ServiceStatus.addListener(statusListener)
         updateNotification()
@@ -244,8 +247,7 @@ class ListenerService : Service() {
                 checkFullScreenPermission()
                 if (!AlertCenter.speaker.available) AlertCenter.speaker.warmUp()
                 if (location.hasCoarse != locationGranted) { locationGranted = location.hasCoarse; location.restart() }
-                refreshTopics(force = true)
-                feed.update()
+                refreshSources(force = true)
                 goForeground()
             }
             else -> controller.onAlarm(ConnectionController.ACTION_RECONNECT)
@@ -281,7 +283,14 @@ class ListenerService : Service() {
 
     private fun buildNotification(): Notification {
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val text = when (ServiceStatus.state) {
+        val text = if (!SourcePolicy(prefs).googleEnabled) {
+            when {
+                SourcePolicy(prefs).activeFeeds.isEmpty() -> getString(R.string.source_no_active)
+                FeedConnection.status == FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
+                FeedConnection.status == null -> getString(R.string.feed_not_connected)
+                else -> getString(R.string.feed_connected, FeedConnection.status)
+            }
+        } else when (ServiceStatus.state) {
             ServiceStatus.State.CONNECTED -> getString(R.string.fg_connected, ServiceStatus.topics.size)
             ServiceStatus.State.CONNECTING -> getString(R.string.fg_connecting)
             ServiceStatus.State.NO_NETWORK -> getString(R.string.fg_no_network)
@@ -304,6 +313,14 @@ class ListenerService : Service() {
 
     private fun updateNotification() {
         val s = ServiceStatus.state
+        if (!googleRunning) {
+            lastNotifiedState = null
+            disconnectedSince = 0L
+            main.removeCallbacks(disconnectedCheck)
+            getSystemService(NotificationManager::class.java).cancel(Notifications.ID_STATUS)
+            getSystemService(NotificationManager::class.java).notify(Notifications.ID_SERVICE, buildNotification())
+            return
+        }
         if (s == lastNotifiedState) return
         lastNotifiedState = s
         getSystemService(NotificationManager::class.java).notify(Notifications.ID_SERVICE, buildNotification())
@@ -335,11 +352,23 @@ class ListenerService : Service() {
         val src = l.provider ?: "?"
         prefs.setLastLocation(l.latitude, l.longitude, src, System.currentTimeMillis())
         ServiceStatus.locationInfo = String.format(java.util.Locale.US, "%.3f, %.3f (%s)", l.latitude, l.longitude, src)
-        refreshTopics(force = false)
-        feed.onFiltersChanged()
+        refreshSources(force = false)
+    }
+
+    private fun refreshSources(force: Boolean) {
+        val google = SourcePolicy(prefs).googleEnabled
+        if (google != googleRunning) {
+            googleRunning = google
+            main.removeCallbacks(deferredRefresh)
+            if (google) controller.start(Places.subscriptions(this).map { it.topic }) else controller.stop()
+        } else if (google) refreshTopics(force)
+        feed.update()
+        SourceReview.refresh(this)
+        updateNotification()
     }
 
     private fun refreshTopics(force: Boolean) {
+        if (!googleRunning) return
         val topics = Places.subscriptions(this).map { it.topic }
         if (topics == ServiceStatus.topics) return
         // Moving between cells: don't churn the connection more than once a minute.
@@ -453,6 +482,7 @@ class ListenerService : Service() {
         netCallback?.let { try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } catch (_: Exception) {} }
         controller.stop()
         feed.stop()
+        if (!prefs.serviceEnabled) SourceReview.refresh(this)
         releaseTvAwake()
         EventLog.log("Service stopped")
         if (prefs.serviceEnabled) scheduleRestart(this, 5_000)

@@ -62,12 +62,18 @@ later is needed.
     checks every place. Watched alerts have no countdown.
 - **Other public alerts.** Google uses the same channel for floods, storms, fires and similar
   alerts ("crisis alerts"). You are notified about the ones for your area and your watched places.
-- **An earthquake server (optional).** In Settings → Earthquake server you can add a
-  [ShakePing](https://github.com/LjLies/ShakePing) server you run yourself (`name:port`), or
-  `www.seismicportal.eu`. EarthPing stays connected to it while alerts are on and works out
-  whether you should feel shaking (intensity III or more) or a watched rule matches.
-  For you, it warns as it does for Google's alerts. For a watched place, it notifies. Google's alert and the server's for the same earthquake become
-  one warning, and once Google has sent one, Google's updates are the ones shown.
+- **Settings → Sources.** Choose Automatic, Always enabled or Disabled for each
+  source. Sources can run together. Enter a
+  [ShakePing](https://github.com/LjLies/ShakePing) address (`name:port`) or also
+  select SeismicPortal for reports. Confirm the recipient before connecting.
+  Changing the push server requires turning on push again. Adding a catalogue leaves push alone.
+  - Existing manually selected feeds stay enabled. In Automatic, Google and a
+    configured ShakePing stay available for warnings. SeismicPortal is useful for
+    worldwide reports, circles and watches outside Google's selected cells.
+    EarthPing offers a review if no feed is configured. Dismissing it changes
+    nothing. You can also review suggestions in Places or Settings.
+  - A ShakePing and Google warning for the same earthquake can merge into one
+    warning. Once Google has sent one, Google's updates lead.
   - ShakePing rates each estimate from a first guess to well constrained. "Full warning from"
     sets which one sounds the alarm; earlier ones show a quiet notification. If ShakePing
     later withdraws a detection, the warning stops and says so.
@@ -75,7 +81,7 @@ later is needed.
   - seismicportal.eu publishes earthquakes a few minutes after they happen, too late for a
     warning: with it, you get notifications for watched places and "earthquakes anywhere".
   - The connection keeps the phone's radio busier than Google's alone, so it uses more battery.
-    With **push notifications**, a ShakePing server instead wakes EarthPing through a
+    With **Prefer push delivery**, a ShakePing server instead wakes EarthPing through a
     [UnifiedPush](https://unifiedpush.org) distributor app of your choice (for example ntfy,
     a microG-based one, or Conversations), and EarthPing closes its connection when no
     earthquake is going on. This needs a distributor installed, and a server that offers push.
