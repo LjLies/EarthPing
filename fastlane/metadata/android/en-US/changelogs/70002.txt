@@ -1,0 +1,5 @@
+• Manage My location and watched places together in Places.
+• Watch more than three places. Set a radius, minimum shaking or magnitude for each.
+• Reorder places and prioritise early warning where slots are limited.
+• Tap the wave beside a place to see which sources cover it and whether early warning is available.
+• Run ShakePing and SeismicPortal together. Choose Automatic, Always enabled or Disabled for each source in Settings.
