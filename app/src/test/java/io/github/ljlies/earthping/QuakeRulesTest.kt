@@ -6,6 +6,37 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class QuakeRulesTest {
+    @Test fun shallowShockInsideLargeWatch() {
+        val rules = QuakeRules(minMmi = 3, minMagnitude = 4.0)
+        // Synthetic epicentre within a 500 km circle, as in the Santa Barbara report.
+        for (z in listOf(null, -1.0, 0.0, 0.01, 3.0)) {
+            assertFalse(rules.evaluate(440.0, 500.0, 1.6, z).matches)
+        }
+        assertTrue(rules.evaluate(440.0, 500.0, 2.5, 3.0).shaking)
+        assertTrue(QuakeRules(minMagnitude = 1.5).evaluate(440.0, 500.0, 1.6, 0.0).epicentre)
+        assertNull(Geo.radiusForMmi(1.6, 0.0, 2.5))
+        val r = Geo.radiusForMmi(4.0, 0.0, 3.0)!!
+        assertEquals(3.0, Geo.shakingMmi(4.0, r, 0.0), 1e-8)
+    }
+
+    @Test fun sameShakingLimitsAsShakePing() {
+        assertEquals(2.112812, Geo.shakingMmi(1.6, 0.0, 0.0), 1e-6)
+        assertEquals(2.112812, Geo.shakingMmi(1.6, 0.0, 3.0), 1e-6)
+        assertEquals(1.141437, Geo.shakingMmi(1.6, 0.0, null), 1e-6)
+        assertEquals(5.532373, Geo.shakingMmi(4.0, 0.0, 0.1), 1e-6)
+        assertEquals(6.892698, Geo.shakingMmi(4.5, 0.0, 0.0), 1e-6)
+        assertEquals(8.192815, Geo.shakingMmi(5.0, 0.0, 0.0), 1e-6)
+        assertEquals(7.248808, Geo.shakingMmi(6.0, 0.0, 10.0), 1e-6)
+        assertEquals(8.31, Geo.shakingMmi(9.0, 0.0, 0.0), 1e-6)
+        assertEquals(6.808453, Geo.shakingMmi(9.0, 0.0, 350.0), 1e-6)
+        assertEquals(Geo.shakingMmi(5.0, 3.0, 1.0), Geo.shakingMmi(5.0, 3.0, 0.0), 0.0)
+        assertEquals(0.0, Geo.hypocentralKm(0.0, 0.0), 0.0) // no extra countdown time
+        for (boundary in listOf(4.0, 5.0, 7.9)) {
+            assertEquals(Geo.shakingMmi(boundary - 1e-8, 0.0, 0.0),
+                Geo.shakingMmi(boundary + 1e-8, 0.0, 0.0), 1e-6)
+        }
+    }
+
     @Test fun shakingOutsideCircle() {
         val rules = QuakeRules(minMmi = 4, minMagnitude = 5.0)
         val result = rules.evaluate(510.0, 500.0, 6.0, 10.0)

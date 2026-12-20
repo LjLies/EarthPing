@@ -80,7 +80,7 @@ class LocalQuake(
     val sArrivalMs: Long? get() { val o = originMs ?: return null; val h = hypoKm ?: return null; return o + (h / sSpeedKms * 1000).toLong() }
     val pArrivalMs: Long? get() { val o = originMs ?: return null; val h = hypoKm ?: return null; return o + (h / pSpeedKms * 1000).toLong() }
 
-    val estimatedMmi: Double? get() { val m = magnitude ?: return null; val h = hypoKm ?: return null; return Geo.estimateMmi(m, h) }
+    val estimatedMmi: Double? get() { val m = magnitude ?: return null; val d = distanceKm ?: return null; return Geo.shakingMmi(m, d, quake?.depthKm) }
 
     /** Highest-intensity contour the user is inside (5 = MMI5+, 4, 3), or null. */
     val contourMmi: Int? get() = alert.contours.filter { c ->
@@ -709,7 +709,7 @@ object AlertCenter {
             if (areaMmi != null) {
                 append(" · ").append(str(R.string.area_mmi, Geo.roman(areaMmi)))
             } else if (q?.magnitude != null && dist != null) {
-                append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.estimateMmi(q.magnitude, Geo.hypocentralKm(dist, q.depthKm)))))
+                append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.shakingMmi(q.magnitude, dist, q.depthKm))))
             }
         }
         notifyOther(a.id, Notifications.CH_WATCHED, title, text, silent)
@@ -784,9 +784,10 @@ object AlertCenter {
         if (!a.isEarthquake) return
         val user = prefs.effectiveLocation()
         val localMmi = if (user != null && q.originMs != null) {
-            val distance = Geo.hypocentralKm(Geo.distanceKm(user, epi), q.depthKm)
+            val surface = Geo.distanceKm(user, epi)
+            val distance = Geo.hypocentralKm(surface, q.depthKm)
             val arrival = q.originMs + (distance / Geo.S_WAVE_KMS * 1000).toLong()
-            Geo.estimateMmi(mag, distance).takeIf {
+            Geo.shakingMmi(mag, surface, q.depthKm).takeIf {
                 Math.round(it) >= FEED_MIN_MMI && arrival > System.currentTimeMillis() + prefs.clockOffsetMs - 60_000
             }
         } else null

@@ -116,3 +116,59 @@ to every 12 hours.
 
 You can also set your location by hand. Precision doesn't matter much: the alert cell is about
 40 km wide.
+
+## Limits on estimated shaking
+
+EarthPing has used the hypocentral form of [Allen, Wald and Worden
+(2012)](https://doi.org/10.1007/s10950-012-9278-7) since the initial Alertroid
+commit (00e4602). ShakePing introduced it for push matching in f3aa5047.
+ShakePing's older GlobalQuake acceleration and station intensity routines do
+not directly predict Modified Mercalli intensity. The published Allen domain
+is active crust, Mw 5.0–7.9, intensity II and up, distances below 300 km.
+Feed magnitudes are not necessarily Mw. Results outside that domain are
+extrapolations, especially for shallow events and distant great earthquakes.
+
+### Why keep a bounded estimate?
+
+[Teng, Baker and Wald (2022)](https://doi.org/10.1785/0120210150) compared
+Atkinson and Wald (2007) and Atkinson et al. (2014) against central US data.
+Both performed reasonably for M2–3 within 10 km. The latter performed better
+farther away. Below M2 data were sparse. The models have separate western
+and central US variants. This supports retaining small felt events but does
+not validate a worldwide switch or a particular depth floor. Likewise the
+[Baumont et al. (2018)](https://doi.org/10.1007/s10518-018-0344-6) models
+are regional. Before adopting a regional model, compare against independent
+felt and instrumental observations, including missed alerts as well as false
+alarms, stratified by magnitude scale, distance, depth quality and region.
+
+### Provisional application policy, shared with ShakePing push
+
+* For intensity only, use a minimum depth of 1 km. A missing depth retains
+  the 10 km fallback. Zero is ambiguous. Use the shallow bound rather than
+  assuming that every reported zero means 10 km. Preserve reported depth,
+  travel times, provider contours and independent magnitude filters.
+* Use the closest point of the watched circle. Through M4, limit intensity
+  to the estimate at 5 km hypocentral distance. This is the lower end of
+  the 5–10 km fitting interval studied by Teng et al., chosen as an engineering
+  guardrail. Their paper does not prescribe it. Taper the distance floor
+  linearly to 1 km at M5 to avoid a sudden jump. Estimates for M5 and above
+  at depths of at least 1 km in the published range are unchanged.
+* Bound all estimates to I–8.31. The upper limit is the rounded M7.9 value
+  at 1 km. Continue attenuation beyond 300 km instead of holding intensity
+  constant. Clipping magnitude at 7.9 would reduce an M9 at 350 km from
+  about VII to V. Keep the actual magnitude in the attenuation calculation.
+* These are estimates, not measured maxima. They can understate very local
+  shaking. Compare both clients before deploying, updating EarthPing first.
+  Older phones could otherwise miss pushes they previously expected.
+
+| M | Depth km | At epicentre before | Bounded estimate |
+|---|---:|---:|---:|
+| 1.6 | 0 | 6.83 | 2.11 |
+| 1.6 | 3 | 2.83 | 2.11 |
+| 2.5 | 3 | 4.11 | 3.40 |
+| 4.0 | 3 | 6.23 | 5.53 |
+| 6.0 | 10 | 7.25 | 7.25 |
+
+A rule set to III matches an estimate of 2.5 or greater. For a watch containing
+the epicentre, M1.6 at 3 km no longer triggers III. A magnitude-only rule can
+still match. Test vectors are in QuakeRulesTest and ShakePing RegistrationTest.
