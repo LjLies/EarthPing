@@ -43,10 +43,36 @@ class SourceReviewTest {
         for (address in listOf("localhost:38002", "seismicportal.eu")) {
             prefs.feedServer = address
             val policy = SourcePolicy(prefs)
-            assertEquals(SourceMode.ALWAYS, policy.mode(policy.selected!!))
-            assertEquals(policy.server, policy.activeServer)
+            assertEquals(SourceMode.ALWAYS, policy.mode(policy.approved.keys.single()))
+            assertEquals(policy.approved, policy.activeFeeds)
             prefs.raw.edit().putString("feed_world", "all").apply()
             assertTrue(SourcePolicy(prefs).pending.isEmpty())
+        }
+    }
+
+    @Test fun addingAndRemovingCataloguePreservesLegacyRecipientAndPush() {
+        prefs.feedServer = "localhost:38002"
+        val recipient = SourcePolicy(prefs).pushServer!!
+        prefs.raw.edit().putBoolean("feed_push", true).apply()
+        prefs.pushRegisteredServer = recipient
+        prefs.pushEndpoint = "https://example.org/push"
+        prefs.raw.edit().putString("feed_world", "5").apply()
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        val row = fragment.findPreference<Preference>("seismicportal")!!
+        for (mode in listOf(SourceMode.AUTOMATIC, SourceMode.DISABLED)) {
+            row.performClick()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.listView.performItemClick(null, mode.ordinal, mode.ordinal.toLong())
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val policy = SourcePolicy(prefs)
+            assertEquals(mode == SourceMode.AUTOMATIC, SeismicPortalProvider in policy.activeFeeds)
+            assertEquals(recipient, policy.pushServer)
+            assertEquals(recipient, prefs.pushRegisteredServer)
+            assertEquals("https://example.org/push", prefs.pushEndpoint)
+            assertTrue(prefs.feedPush)
         }
     }
 
@@ -60,7 +86,7 @@ class SourceReviewTest {
         assertEquals(Reason.AREA, SourcePolicy(prefs).reason)
         prefs.watchedPlaces = listOf(places.first().copy(radiusKm = 50))
         assertEquals(listOf(SeismicPortalProvider), SourcePolicy(prefs).pending)
-        assertNull(SourcePolicy(prefs).activeServer)
+        assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         prefs.raw.edit().putString("source_mode_seismicportal", "DISABLED").apply()
         assertTrue(SourcePolicy(prefs).pending.isEmpty())
     }
@@ -79,11 +105,11 @@ class SourceReviewTest {
         accept()
         assertEquals("", prefs.feedServer)
         accept()
-        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeServer)
+        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         prefs.raw.edit().putString("feed_world", "0").apply()
-        assertNull(SourcePolicy(prefs).activeServer)
+        assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         prefs.raw.edit().putString("feed_world", "all").apply()
-        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeServer)
+        assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         assertFalse(prefs.feedPush)
     }
 
@@ -98,7 +124,7 @@ class SourceReviewTest {
         nm.cancel(notification.id)
         SourceReview.refresh(app)
         assertTrue(nm.activeNotifications.none { it.notification.channelId == Notifications.CH_REVIEW })
-        assertNull(SourcePolicy(prefs).activeServer)
+        assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
     }
 }

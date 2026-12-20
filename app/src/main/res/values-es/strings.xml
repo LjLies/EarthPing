@@ -386,19 +386,16 @@
     <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
     <string name="cat_feed">Servidor de terremotos</string>
     <string name="feed_server">Servidor</string>
-    <string name="feed_server_none">Ninguno. Un servidor ShakePing, o www.seismicportal.eu</string>
-    <string name="feed_server_dialog">La dirección de un servidor ShakePing (nombre:puerto), o www.seismicportal.eu. EarthPing se mantiene conectado mientras las alertas están activadas y avisa de sus terremotos igual que de los de Google.</string>
     <string name="feed_connected">Conectado a %s</string>
     <string name="feed_not_connected">No conectado</string>
     <string name="feed_confidence">Alerta completa desde</string>
-    <string name="feed_confidence_note">Antes, una notificación discreta. Solo los servidores ShakePing califican sus estimaciones.</string>
+    <string name="feed_confidence_note">Hasta entonces, notificaciones silenciosas. Algunos servicios no indican el nivel de confianza.</string>
     <string name="feed_world">Terremotos en cualquier lugar</string>
     <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
     <string name="warning_withdrawn">Alerta de terremoto retirada</string>
     <string name="tts_withdrawn">La alerta de terremoto ha sido retirada.</string>
     <string name="note_withdrawn">retirada</string>
     <string name="feed_push">Notificaciones push (UnifiedPush)</string>
-    <string name="feed_push_summary">Permite que el servidor despierte a EarthPing mediante una app distribuidora de UnifiedPush, para que la conexión pueda cerrarse entre terremotos. Solo servidores ShakePing.</string>
     <string name="feed_push_no_distributor">No hay ningún distribuidor de UnifiedPush instalado.</string>
     <string name="feed_push_choose">Distribuidor de UnifiedPush</string>
     <string name="feed_sleeping">Cerrada; el servidor despertará a EarthPing por push</string>

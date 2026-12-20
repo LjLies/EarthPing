@@ -3,7 +3,7 @@
 See [Places UI and device checks](PLACES-UI.md) for interaction decisions and phone feedback.
 
 Design for incremental implementation. [How EarthPing works](TECHNICAL.md) describes the
-shipping behaviour. In particular, today's three watched slots and single feed address are
+shipping behaviour. In particular, the original three watched slots and single feed address are
 migration inputs. They should never become limits on the number of saved places or sources.
 
 ## What people see
@@ -48,12 +48,10 @@ A suggestion is a hint. Never use it when the field is empty, probe it, overwrit
 existing address on upgrade or infer consent from its presence. A future Sources
 editor should offer an explicit action to copy a suggestion into the draft.
 
-Keep one configurable instance per provider in the first Sources UI. The current
-legacy server field still selects only one WebSocket feed in total. Keep instance IDs
-separate from provider IDs. A changed recipient requires fresh consent and isolation
-of push credentials, pending callbacks and coverage. Before allowing multiple servers
-for the same plugin, move the single connection, push registration and revision tracker
-to instance ownership. Two servers may relay the same originating agency.
+Each WebSocket provider has its own approved address and independent socket lifecycle.
+Keep one configurable instance per plugin. Push registration is still scoped to the sole
+push-capable provider. Before adding another push adapter, separate credentials,
+callbacks and subscription acknowledgements by recipient.
 
 ### Shared alert preferences
 
@@ -96,11 +94,11 @@ for missing consent. A catalogue recommendation alone cannot use the EEW excepti
 
 ### Current Sources implementation
 
-The app can run Google and one approved WebSocket feed. The server address
-records the selected feed. Older addresses retain Always enabled behaviour.
-Switching providers explicitly replaces the feed, disables its push option and
-clears its local registration. Unregistering at the old server is best effort
-when connected. The previous registration can remain at the server until expiry.
+Approved providers run concurrently. Older addresses retain Always enabled behaviour.
+Changing or disabling the push recipient clears its local registration. Adding or removing
+a separate catalogue leaves that registration and the live warning socket alone.
+Unregistering at the old server is best effort when connected. The previous registration
+can remain at the server until expiry.
 
 Automatic keeps the existing warning sources available because geographic
 uncertainty alone is unsafe grounds to stop them. An approved report feed can
@@ -111,7 +109,7 @@ review as Settings and Places. Disabled choices are excluded. The initial
 disclosure covers the ongoing connection and its potential battery cost.
 
 No regional warning provider is bundled yet. Future work includes scope-versioned
-consent records, regional travel recommendations, concurrent feed support and
+consent records, regional travel recommendations and
 connection health scoring. The worldwide threshold already applies both to
 local matching and to the ShakePing registration.
 

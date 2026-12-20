@@ -60,7 +60,9 @@ class SourcesFragment : PreferenceFragmentCompat() {
         val policy = SourcePolicy(prefs)
         val pending = policy.pending
         for (provider in Providers.byId.values) {
-            val current = policy.selected == provider
+            val server = policy.approved[provider]
+            val current = server != null
+            val status = server?.let { FeedConnection.statusFor(it) }
             val mode = policy.mode(provider)
             val state = when {
                 mode == SourceMode.DISABLED -> null
@@ -69,14 +71,14 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 provider.endpoint == Endpoint.Managed -> getString(if (prefs.serviceEnabled &&
                     ServiceStatus.state == ServiceStatus.State.CONNECTED) R.string.chip_listening else R.string.feed_not_connected)
                 !current -> getString(R.string.source_unapproved)
-                policy.activeServer == null -> getString(R.string.source_standby)
+                provider !in policy.activeFeeds -> getString(R.string.source_standby)
                 !prefs.serviceEnabled -> getString(R.string.state_disabled)
-                FeedConnection.status == FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
-                FeedConnection.status != null -> getString(R.string.feed_connected, FeedConnection.status)
+                status == FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
+                status != null -> getString(R.string.feed_connected, status)
                 else -> getString(R.string.feed_not_connected)
             }
             findPreference<Preference>(provider.id)?.summary = listOfNotNull(
-                choices[mode.ordinal], policy.server?.takeIf { current }?.let(FeedAddress::label), state
+                choices[mode.ordinal], server?.let(FeedAddress::label), state
             ).joinToString(" · ")
         }
     }
@@ -88,7 +90,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
             hint = endpoint.suggested ?: getString(R.string.feed_server)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
-            setText(if (policy.selected == provider) prefs.feedServer else prefs.raw.getString("draft_${provider.id}", ""))
+            setText(policy.approved[provider] ?: prefs.raw.getString("draft_${provider.id}", ""))
             val margin = (24 * resources.displayMetrics.density).toInt()
             setPaddingRelative(margin, paddingTop, margin, paddingBottom)
         } else null
@@ -121,13 +123,14 @@ class SourcesFragment : PreferenceFragmentCompat() {
                     add(getString(R.string.source_disclosure, FeedAddress.label(address!!)))
                     if (Product.EARLY_WARNING !in provider.products) add(getString(R.string.source_reports))
                     if (address.startsWith("ws://", true)) add(getString(R.string.source_insecure))
-                    if (old.server != null && old.server != address) add(getString(R.string.source_replace, FeedAddress.label(old.server)))
+                    if (old.pushServer != null && old.approved[provider] == old.pushServer &&
+                        address != old.pushServer && prefs.feedPush) add(getString(R.string.source_change_push))
                 }.joinToString("\n\n")
             }
             MaterialAlertDialogBuilder(requireContext()).setTitle(provider.displayName)
                 .setMessage(message).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save) { _, _ ->
-                    if (old.server == SourcePolicy(prefs).server) applyChoice(provider, mode, address)
+                    if (old.approved[provider] == SourcePolicy(prefs).approved[provider]) applyChoice(provider, mode, address)
                     refresh()
                 }.show()
         }
@@ -135,26 +138,16 @@ class SourcesFragment : PreferenceFragmentCompat() {
 
     private fun applyChoice(provider: Provider, mode: SourceMode, address: String?) {
         val old = SourcePolicy(prefs)
-        val changes = prefs.raw.edit().putString("source_mode_${provider.id}", mode.name)
-        if (provider.endpoint != Endpoint.Managed && (mode != SourceMode.DISABLED || old.selected == provider)) {
-            val next = address.takeUnless { mode == SourceMode.DISABLED }
-            if (old.server != next) {
-                // A new recipient never inherits push delivery or the old server's keys.
-                if (prefs.feedPush) PushSetup.disable(requireContext())
-                changes.putBoolean("feed_push", false).remove("push_device")
-                prefs.feedVapid = null
-                prefs.pushRegisteredServer = null
-                PushSetup.forget(requireContext())
-                if (old.selected != null && old.selected != provider) {
-                    changes.putString("source_mode_${old.selected.id}", SourceMode.DISABLED.name)
-                }
-                if (old.selected?.endpoint is Endpoint.Editable) {
-                    changes.putString("draft_${old.selected.id}", prefs.feedServer)
-                }
-            }
-            changes.putString("feed_server", next.orEmpty())
+        val recipient = old.pushServer
+        if (recipient != null && old.approved[provider] == recipient &&
+            (mode == SourceMode.DISABLED || address != recipient)) {
+            if (prefs.feedPush) PushSetup.disable(requireContext())
+            prefs.raw.edit().putBoolean("feed_push", false).remove("push_device").apply()
+            prefs.feedVapid = null
+            prefs.pushRegisteredServer = null
+            PushSetup.forget(requireContext())
         }
-        changes.apply()
+        old.save(provider, mode, address)
         SourceReview.refresh(requireContext())
         ListenerService.refresh(requireContext())
     }

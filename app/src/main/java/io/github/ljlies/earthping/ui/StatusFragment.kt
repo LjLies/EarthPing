@@ -227,7 +227,7 @@ class StatusFragment : Fragment() {
         }
         root.findViewById<TextView>(R.id.status).text = when {
             !enabled -> getString(R.string.state_disabled)
-            !google && policy.activeServer == null -> getString(R.string.source_no_active)
+            !google && policy.activeFeeds.isEmpty() -> getString(R.string.source_no_active)
             !google && feed == null -> getString(R.string.feed_not_connected)
             connected -> getString(R.string.state_connected_title)
             s.state == ServiceStatus.State.NO_NETWORK -> getString(R.string.state_no_network)

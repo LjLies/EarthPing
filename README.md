@@ -63,10 +63,10 @@ later is needed.
 - **Other public alerts.** Google uses the same channel for floods, storms, fires and similar
   alerts ("crisis alerts"). You are notified about the ones for your area and your watched places.
 - **Settings → Sources.** Choose Automatic, Always enabled or Disabled for each
-  source. Google can run alongside one earthquake feed. Enter a
-  [ShakePing](https://github.com/LjLies/ShakePing) address (`name:port`), or
+  source. Sources can run together. Enter a
+  [ShakePing](https://github.com/LjLies/ShakePing) address (`name:port`) or also
   select SeismicPortal for reports. Confirm the recipient before connecting.
-  Changing feeds requires turning on push again for the new server.
+  Changing the push server requires turning on push again. Adding a catalogue leaves push alone.
   - Existing manually selected feeds stay enabled. In Automatic, Google and a
     configured ShakePing stay available for warnings. SeismicPortal is useful for
     worldwide reports, circles and watches outside Google's selected cells.

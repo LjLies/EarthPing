@@ -16,7 +16,7 @@ import io.github.ljlies.earthping.service.ServiceStatus
 import io.github.ljlies.earthping.ui.AppVisibility
 
 /**
- * The earthquake feed set in Settings, run by ListenerService next to Google's connection.
+ * One approved earthquake feed, managed by FeedConnections.
  * Passes events to [AlertCenter], which decides what they mean for the user.
  *
  * Without push, the WebSocket stays open all the time. With push (UnifiedPush, set up in
@@ -34,25 +34,22 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     /** The last register message sent, to tell when the filters changed. */
     private var lastRegister: String? = null
 
-    /** Connects to the server in Settings, or disconnects if there is none; also after settings changes. */
+    @Volatile var state: String? = null
+        private set
+    private var pushOffered = false
+
     @Synchronized
-    fun update() {
-        instance = this
-        val newUrl = SourcePolicy(prefs).activeServer
-        if (newUrl != url) {
-            stopClient()
-            pushOffered = false
+    fun update(newUrl: String) {
+        if (url == null) {
             url = newUrl
-            lastRegister = null
-            if (newUrl != null) startClient("settings")
-            ServiceStatus.changed()
-        } else if (newUrl != null && client == null && !pushReady()) {
+            startClient("settings")
+        } else if (client == null && !pushReady()) {
             startClient("push is off")
         } else {
-            if (newUrl != null) onFiltersChanged()
+            onFiltersChanged()
         }
         main.removeCallbacks(idleCheck)
-        if (newUrl != null) main.postDelayed(idleCheck, IDLE_CHECK_MS)
+        if (newUrl == SourcePolicy(prefs).pushServer) main.postDelayed(idleCheck, IDLE_CHECK_MS)
     }
 
     /** Opens the WebSocket if it is asleep. */
@@ -98,7 +95,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     fun stop() {
         main.removeCallbacks(idleCheck)
         stopClient()
-        if (instance === this) instance = null
+        url = null
     }
 
     @Synchronized
@@ -113,7 +110,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     private fun stopClient() {
         client?.stop()
         client = null
-        status = null
+        state = null
     }
 
     /** The server accepted our push registration for this address, and it hasn't expired. */
@@ -132,7 +129,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
                 if (c != null && pushReady() && idleMs > IDLE_MS && !AppVisibility.visible && !warning) {
                     EventLog.log("Feed: nothing happening; closing until a push wakes it")
                     stopClient()
-                    status = SLEEPING
+                    state = SLEEPING
                     ServiceStatus.changed()
                 } else if (c == null && url != null) {
                     when {
@@ -149,14 +146,14 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     @Synchronized
     override fun onState(client: FeedClient, connected: Boolean) {
         if (client !== this.client) return
-        status = if (connected) client.source.name else null
+        state = if (connected) client.source.name else null
         ServiceStatus.changed()
         if (connected) lastActivity = SystemClock.elapsedRealtime()
     }
 
     @Synchronized
     override fun onMessage(client: FeedClient, message: FeedMessage) {
-        if (client !== this.client || client.url != FeedAddress.url(prefs.feedServer)) return
+        if (client !== this.client || client.url !in SourcePolicy(prefs).activeFeeds.values) return
         val pushCapable = client.source.provider?.delivery?.containsKey(Transport.UNIFIED_PUSH) == true
         when (message) {
             is FeedMessage.Hello -> {
@@ -186,7 +183,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
     /** The register message for the current endpoint and filters, or null when push isn't set up. */
     private fun registerMessage(): String? {
-        if (!prefs.feedPush || !pushOffered || url != FeedAddress.url(prefs.feedServer)) return null
+        if (!prefs.feedPush || !pushOffered || url != SourcePolicy(prefs).pushServer) return null
         val endpoint = prefs.pushEndpoint ?: return null
         val p256dh = prefs.pushP256dh ?: return null
         val auth = prefs.pushAuth ?: return null
@@ -218,28 +215,19 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         private const val RENEW_MS = 24 * 3600_000L
         const val SLEEPING = "\u0000sleeping"
 
-        @Volatile var instance: FeedConnection? = null
-            private set
+        @Volatile var instance: FeedConnections? = null
+            internal set
+        val status get() = instance?.status
+        fun statusFor(url: String) = instance?.statusFor(url)
 
-        /**
-         * The connected server's name for the status line, [SLEEPING] while closed and waiting
-         * for a push, null while not connected.
-         */
-        @Volatile var status: String? = null
-            private set
-
-        /** The server said it can push (its last hello). */
-        @Volatile var pushOffered = false
-            private set
-
-        /** Shared by the WebSocket and push, which may bring the same message twice. */
+        /** Shared by the WebSocket and push. Feed event IDs include the source. */
         private val tracker = FeedTracker()
 
         /** A message that came by push: handled like the WebSocket's, then the WebSocket opens for revisions. */
         fun onPush(ctx: Context, text: String) {
             val prefs = Prefs(ctx)
             if (!prefs.serviceEnabled || !prefs.feedPush) return
-            val url = SourcePolicy(prefs).activeServer ?: return
+            val url = SourcePolicy(prefs).pushServer ?: return
             if (prefs.pushRegisteredServer != url) return
             val source = FeedAddress.source(url)
             if (source.provider?.delivery?.containsKey(Transport.UNIFIED_PUSH) != true) return
@@ -249,7 +237,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
             AlertCenter.init(ctx)
             // Push messages come from ShakePing, which sends cancel: a remove can be ignored.
             handle(ctx, m, sendsCancel = true, source)
-            instance?.wake("push") ?: io.github.ljlies.earthping.service.ListenerService.start(ctx, "push")
+            instance?.wake(url) ?: io.github.ljlies.earthping.service.ListenerService.start(ctx, "push")
         }
 
         private fun handle(ctx: Context, message: FeedMessage, sendsCancel: Boolean, source: Source) {

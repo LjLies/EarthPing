@@ -27,6 +27,7 @@ import io.github.ljlies.earthping.alert.Notifications
 import io.github.ljlies.earthping.location.LocationTracker
 import io.github.ljlies.earthping.provider.SourcePolicy
 import io.github.ljlies.earthping.feed.FeedConnection
+import io.github.ljlies.earthping.feed.FeedConnections
 import io.github.ljlies.earthping.ui.MainActivity
 
 /**
@@ -99,7 +100,7 @@ class ListenerService : Service() {
     lateinit var controller: ConnectionController
         private set
     /** The earthquake feed set in Settings (ShakePing, seismicportal.eu), if any. */
-    private lateinit var feed: io.github.ljlies.earthping.feed.FeedConnection
+    private lateinit var feed: FeedConnections
     private var dndWatch: DndWatch? = null
     private lateinit var prefs: Prefs
     private lateinit var location: LocationTracker
@@ -133,7 +134,7 @@ class ListenerService : Service() {
         AlertCenter.init(this)
         dndWatch = DndWatch(this).also { it.start() }
         controller = ConnectionController(this) { AlertCenter.onDataMessage(it) }
-        feed = io.github.ljlies.earthping.feed.FeedConnection(this)
+        feed = FeedConnections(this)
         location = LocationTracker(this) { onLocation(it) }
         location.start()
         locationGranted = location.hasCoarse
@@ -284,7 +285,7 @@ class ListenerService : Service() {
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val text = if (!SourcePolicy(prefs).googleEnabled) {
             when {
-                SourcePolicy(prefs).activeServer == null -> getString(R.string.source_no_active)
+                SourcePolicy(prefs).activeFeeds.isEmpty() -> getString(R.string.source_no_active)
                 FeedConnection.status == FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
                 FeedConnection.status == null -> getString(R.string.feed_not_connected)
                 else -> getString(R.string.feed_connected, FeedConnection.status)

@@ -73,7 +73,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             visibility = if (policy.pending.isEmpty()) View.GONE else View.VISIBLE
             setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
         }
-        val hasFeed = policy.activeServer != null
+        val hasFeed = policy.activeFeeds.isNotEmpty()
         val push = planPush(me, entries)
         entries.forEachIndexed { index, entry ->
             val row = rows[entry.id] ?: layoutInflater.inflate(R.layout.row_place, list, false)

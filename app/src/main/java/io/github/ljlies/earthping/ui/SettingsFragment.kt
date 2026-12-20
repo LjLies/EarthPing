@@ -24,7 +24,6 @@ import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.provider.SourcePolicy
-import io.github.ljlies.earthping.provider.Transport
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.service.ListenerService
 
@@ -45,17 +44,17 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         findPreference<androidx.preference.ListPreference>("siren_min_mmi")?.summaryProvider =
             Preference.SummaryProvider<androidx.preference.ListPreference> { p -> "${p.entry}\n${getString(R.string.siren_threshold_note)}" }
         findPreference<androidx.preference.SwitchPreferenceCompat>("feed_push")?.setOnPreferenceChangeListener { pref, value ->
-            val server = SourcePolicy(prefs).activeServer ?: return@setOnPreferenceChangeListener false
+            val server = SourcePolicy(prefs).pushServer ?: return@setOnPreferenceChangeListener false
             val message = if (value == true) getString(R.string.source_push_consent, FeedAddress.label(server))
                 else getString(R.string.source_push_stop)
             MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.prefer_push)
                 .setMessage(message).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok) { _, _ ->
-                    if (server != SourcePolicy(prefs).activeServer) return@setPositiveButton
+                    if (server != SourcePolicy(prefs).pushServer) return@setPositiveButton
                     val toggle = pref as androidx.preference.SwitchPreferenceCompat
                     if (value == true) {
                         io.github.ljlies.earthping.push.PushSetup.enable(requireActivity()) { ok ->
-                            if (ok && server == SourcePolicy(prefs).activeServer) toggle.isChecked = true
+                            if (ok && server == SourcePolicy(prefs).pushServer) toggle.isChecked = true
                         }
                     } else {
                         io.github.ljlies.earthping.push.PushSetup.disable(requireContext())
@@ -124,10 +123,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         findPreference<Preference>("sources")?.summary = if (policy.pending.isNotEmpty())
             getString(R.string.review_sources) else listOfNotNull(
                 io.github.ljlies.earthping.provider.GoogleProvider.displayName.takeIf { policy.googleEnabled },
-                policy.selected?.displayName?.takeIf { policy.activeServer != null }
+                *policy.activeFeeds.keys.map { it.displayName }.toTypedArray()
             ).joinToString(" · ").ifBlank { getString(R.string.source_no_active) }
         findPreference<androidx.preference.SwitchPreferenceCompat>("feed_push")?.apply {
-            isEnabled = policy.activeServer != null && policy.selected?.delivery?.containsKey(Transport.UNIFIED_PUSH) == true
+            isEnabled = policy.pushServer != null
             if (isChecked != prefs.feedPush) isChecked = prefs.feedPush
         }
         val missing = Perms.missing(requireContext())

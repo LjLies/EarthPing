@@ -8,18 +8,33 @@ import io.github.ljlies.earthping.feed.FeedAddress
 internal enum class SourceMode { AUTOMATIC, ALWAYS, DISABLED }
 internal enum class Reason { WORLD, AREA }
 
-/**
- * Today there is one WebSocket transport slot alongside MCS. The saved URL is the
- * approved recipient. Never choose a different server just because it is available.
- */
+/** Each provider owns its consent. A legacy URL authorises only its original recipient. */
 internal class SourcePolicy(private val prefs: Prefs) {
-    val server = FeedAddress.url(prefs.feedServer)
-    val selected = server?.let { FeedAddress.source(it).provider }
+    private val legacy = FeedAddress.url(prefs.feedServer)
+    private val previous = legacy?.let { FeedAddress.source(it).provider }
+    val approved = Providers.byId.values.mapNotNull { provider ->
+        if (Transport.WEBSOCKET !in provider.delivery) return@mapNotNull null
+        val address = prefs.raw.getString("source_url_${provider.id}", null)
+            ?: legacy?.takeIf { provider == previous } ?: return@mapNotNull null
+        provider to address
+    }.toMap()
+
+    fun save(provider: Provider, mode: SourceMode, address: String?) {
+        val changes = prefs.raw.edit().putString("source_mode_${provider.id}", mode.name)
+        if (Transport.WEBSOCKET in provider.delivery) {
+            if (previous == provider) changes.remove("feed_server")
+            if (mode == SourceMode.DISABLED && provider.endpoint is Endpoint.Editable) {
+                approved[provider]?.let { changes.putString("draft_${provider.id}", it) }
+            }
+            changes.putString("source_url_${provider.id}", address.takeUnless { mode == SourceMode.DISABLED })
+        }
+        changes.apply()
+    }
 
     fun mode(provider: Provider): SourceMode {
         val saved = prefs.raw.getString("source_mode_${provider.id}", null)
         return SourceMode.entries.find { it.name == saved }
-            ?: if (provider == selected) SourceMode.ALWAYS else SourceMode.AUTOMATIC
+            ?: if (provider in approved) SourceMode.ALWAYS else SourceMode.AUTOMATIC
     }
 
     val googleEnabled = mode(GoogleProvider) != SourceMode.DISABLED
@@ -41,14 +56,18 @@ internal class SourcePolicy(private val prefs: Prefs) {
         }
     }
 
-    val activeServer: String? get() {
-        val provider = selected ?: return null
-        return when (mode(provider)) {
-            SourceMode.DISABLED -> null
-            SourceMode.ALWAYS -> server
-            SourceMode.AUTOMATIC -> server.takeIf { Product.EARLY_WARNING in provider.products || reason != null }
+    val activeFeeds by lazy {
+        approved.filterKeys { provider ->
+            when (mode(provider)) {
+                SourceMode.DISABLED -> false
+                SourceMode.ALWAYS -> true
+                SourceMode.AUTOMATIC -> Product.EARLY_WARNING in provider.products || reason != null
+            }
         }
     }
+
+    // One distributor registration today. Never send it to a second recipient.
+    val pushServer get() = activeFeeds.filterKeys { Transport.UNIFIED_PUSH in it.delivery }.values.singleOrNull()
 
     private companion object {
         // Bundled metadata is immutable. Avoid reading resources on each location callback.
@@ -67,7 +86,7 @@ internal class SourcePolicy(private val prefs: Prefs) {
     /** Only recommend configured, addressable products. A blank editable server
      * is not a configured source. A refusal persists until changed in Sources. */
     val pending: List<Provider> get() {
-        if (selected != null || prefs.feedServer.isNotBlank() || reason == null) return emptyList()
+        if (approved.isNotEmpty() || prefs.feedServer.isNotBlank() || reason == null) return emptyList()
         return catalogues.filter { mode(it) == SourceMode.AUTOMATIC }
     }
 }

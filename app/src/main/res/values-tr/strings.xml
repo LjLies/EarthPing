@@ -382,19 +382,16 @@
     <!-- Earthquake feeds (ShakePing, seismicportal.eu) -->
     <string name="cat_feed">Deprem sunucusu</string>
     <string name="feed_server">Sunucu</string>
-    <string name="feed_server_none">Yok. Bir ShakePing sunucusu veya www.seismicportal.eu</string>
-    <string name="feed_server_dialog">Bir ShakePing sunucusunun adresi (ad:bağlantı noktası) veya www.seismicportal.eu. Uyarılar açıkken EarthPing ona bağlı kalır ve onun depremleri için Google\'ınkiler gibi uyarır.</string>
     <string name="feed_connected">%s sunucusuna bağlı</string>
     <string name="feed_not_connected">Bağlı değil</string>
     <string name="feed_confidence">Tam uyarı için</string>
-    <string name="feed_confidence_note">Öncesinde sessiz bir bildirim. Tahminlerini yalnızca ShakePing sunucuları derecelendirir.</string>
+    <string name="feed_confidence_note">O zamana kadar sessiz bildirim. Bazı hizmetler güven düzeyini belirtmez.</string>
     <string name="feed_world">Her yerdeki depremler</string>
     <string name="notif_world_quake">%1$s deprem: %2$s</string>
     <string name="warning_withdrawn">Deprem uyarısı geri çekildi</string>
     <string name="tts_withdrawn">Deprem uyarısı geri çekildi.</string>
     <string name="note_withdrawn">geri çekildi</string>
     <string name="feed_push">Anlık bildirimler (UnifiedPush)</string>
-    <string name="feed_push_summary">Sunucunun EarthPing\'i bir UnifiedPush dağıtıcı uygulamasıyla uyandırmasını sağlar; böylece bağlantı depremler arasında kapanabilir. Yalnızca ShakePing sunucuları.</string>
     <string name="feed_push_no_distributor">Yüklü bir UnifiedPush dağıtıcısı yok.</string>
     <string name="feed_push_choose">UnifiedPush dağıtıcısı</string>
     <string name="feed_sleeping">Kapalı; sunucu EarthPing\'i anlık bildirimle uyandıracak</string>
