@@ -3,6 +3,7 @@ package io.github.ljlies.earthping
 import io.github.ljlies.earthping.alert.Alert
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.provider.SeismicPortalProvider
+import io.github.ljlies.earthping.feed.FeedRequest
 import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
 import io.github.ljlies.earthping.feed.FeedTracker
@@ -97,7 +98,7 @@ class FeedTest {
         assertEquals(FeedMessage.Registered("dev1", null, "too_many_devices", "full"),
             FeedParser.parse("""{"action": "registered", "data": "dev1", "error": "too_many_devices", "reason": "full"}""", src))
         val r = org.json.JSONObject(io.github.ljlies.earthping.feed.FeedRequest.register("dev1", "https://push.example.org/x", "pk", "au",
-            listOf(io.github.ljlies.earthping.feed.FeedRequest.Area(45.4642, 9.1900, 10.0, mmi = 3)), null, 1))
+            listOf(io.github.ljlies.earthping.feed.FeedRequest.Area(45.4642, 9.1900, 10.0, mmi = 3)), null, 1, serverIntensityVersion = 2))
         assertEquals("register", r.getString("action"))
         assertEquals("dev1", r.getString("device"))
         val area = r.getJSONArray("areas").getJSONObject(0)
@@ -108,8 +109,34 @@ class FeedTest {
         assertFalse("no worldwide threshold", r.has("world"))
         // "Every magnitude" (stored as -10) goes out as 0, the lowest ShakePing accepts
         val every = org.json.JSONObject(io.github.ljlies.earthping.feed.FeedRequest.register("dev1", "https://push.example.org/x", "pk", "au",
-            emptyList(), -10.0, 1))
+            emptyList(), -10.0, 1, serverIntensityVersion = null))
         assertEquals(0.0, every.getDouble("world"), 1e-9)
+    }
+
+    @Test fun negotiatePushIntensity() {
+        val areas = listOf(FeedRequest.Area(0.0, 0.0, 10.0, mmi = 4),
+            FeedRequest.Area(0.0, 0.0, 10.0, mmi = 1),
+            FeedRequest.Area(0.0, 0.0, 10.0, magnitude = 4.5))
+        fun check(field: String, expected: Int?, threshold: Double) {
+            val hello = FeedParser.parse("""{"action":"hello","data":"ShakePing"$field}""", src) as FeedMessage.Hello
+            val wire = org.json.JSONObject(FeedRequest.register("dev", "endpoint", "pk", "auth",
+                areas, 6.0, 2, hello.intensityVersion))
+            assertEquals(expected, wire.opt("intensity_version"))
+            val filters = wire.getJSONArray("areas")
+            assertEquals(threshold, filters.getJSONObject(0).getDouble("mmi"), 0.0)
+            assertEquals(1, filters.getJSONObject(1).getInt("mmi"))
+            assertEquals(4.5, filters.getJSONObject(2).getDouble("mag"), 0.0)
+            assertFalse(filters.getJSONObject(2).has("mmi"))
+            assertEquals(6.0, wire.getDouble("world"), 0.0)
+            assertEquals(2, wire.getInt("min_confidence"))
+            assertEquals(4, areas.first().mmi)
+        }
+        check("", null, 3.0)
+        check(""","intensity_version":0""", null, 3.0)
+        check(""","intensity_version":1.5""", null, 3.0)
+        check(""","intensity_version":1""", 1, 3.5)
+        check(""","intensity_version":2""", 2, 4.0)
+        check(""","intensity_version":3""", 2, 4.0)
     }
 
     @Test fun addresses() {

@@ -37,6 +37,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     @Volatile var state: String? = null
         private set
     private var pushOffered = false
+    private var serverIntensityVersion: Int? = null
 
     @Synchronized
     fun update(newUrl: String) {
@@ -103,6 +104,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         val u = url ?: return
         EventLog.log("Feed: opening ($why)")
         lastActivity = SystemClock.elapsedRealtime()
+        pushOffered = false // Wait for this socket’s hello before sending changed filters.
         client = FeedClient(u, this, clock = SystemClock::elapsedRealtime) { EventLog.log(it) }.also { it.start() }
     }
 
@@ -149,6 +151,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         state = if (connected) client.source.name else null
         ServiceStatus.changed()
         if (connected) lastActivity = SystemClock.elapsedRealtime()
+        else pushOffered = false
     }
 
     @Synchronized
@@ -158,6 +161,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         when (message) {
             is FeedMessage.Hello -> {
                 // A server that offers push tells us its key; one that doesn't gets no registration.
+                serverIntensityVersion = message.intensityVersion
                 pushOffered = pushCapable && "push" in message.features && message.vapid != null
                 if (pushOffered) PushSetup.onServerKey(ctx, client.url, message.vapid!!)
                 // Register on every new connection, even if nothing changed: that is how the
@@ -189,7 +193,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         val auth = prefs.pushAuth ?: return null
         val areas = planPush(prefs.effectiveLocation(), prefs.watchedPlaces).areas
         return FeedRequest.register(prefs.pushDevice, endpoint, p256dh, auth, areas,
-            prefs.feedWorldMinMag, minConfidence = 1)
+            prefs.feedWorldMinMag, minConfidence = 1, serverIntensityVersion = serverIntensityVersion)
     }
 
     private fun sendRegister(client: FeedClient) {
