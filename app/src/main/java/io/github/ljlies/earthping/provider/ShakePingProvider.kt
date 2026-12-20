@@ -27,6 +27,20 @@ object ShakePingProvider : Provider {
         return withScheme
     }
 
+    // Versions describe complete shaking policies, independent of the app and server builds.
+    const val INTENSITY_VERSION = 2
+
+    class PushIntensity(serverMax: Int?) {
+        val version = serverMax?.takeIf { it > 0 }?.coerceAtMost(INTENSITY_VERSION)
+
+        // Legacy servers truncate fractions. Keep the phone's own thresholds unchanged.
+        fun threshold(mmi: Int): Number = when {
+            version == null -> (mmi - 1).coerceAtLeast(1)
+            version < INTENSITY_VERSION && mmi > 1 -> mmi - 0.5
+            else -> mmi
+        }
+    }
+
     const val MAX_AREAS = 20
     val pushGeometry = AreaGeometry.Circle(decimals = 1, paddingKm = 10.0)
     override val id = "shakeping"

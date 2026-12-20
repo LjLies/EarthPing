@@ -4,6 +4,7 @@ import io.github.ljlies.earthping.alert.Alert
 import io.github.ljlies.earthping.alert.Quake
 import io.github.ljlies.earthping.alert.Source
 import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.provider.ShakePingProvider
 import org.json.JSONObject
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -31,7 +32,7 @@ sealed class FeedMessage {
      * "push" among them, [vapid] is the key the server signs its pushes with.
      */
     data class Hello(val server: String, val version: String?, val timeMs: Long?, val features: List<String>,
-                     val vapid: String? = null) : FeedMessage()
+                     val vapid: String? = null, val intensityVersion: Int? = null) : FeedMessage()
 
     /** Answer to our [FeedRequest.register]: accepted until [expiresMs], or refused with [error]. */
     data class Registered(val device: String, val expiresMs: Long?, val error: String?, val reason: String?) : FeedMessage()
@@ -60,7 +61,10 @@ object FeedParser {
             "final" -> o.optString("data").ifEmpty { null }?.let { FeedMessage.Final(key(source, it), o.optIntOrNull("rev")) }
             "hello" -> FeedMessage.Hello(o.optString("data"), o.optString("version").ifEmpty { null }, o.optLongOrNull("time"),
                 o.optJSONArray("features")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
-                o.optString("vapid").ifEmpty { null })
+                o.optString("vapid").ifEmpty { null },
+                (o.opt("intensity_version") as? Number)?.toDouble()?.let { n ->
+                    n.toInt().takeIf { it > 0 && it.toDouble() == n }
+                })
             "registered" -> FeedMessage.Registered(o.optString("data"), o.optLongOrNull("expires"),
                 o.optString("error").ifEmpty { null }, o.optString("reason").ifEmpty { null })
             else -> null
@@ -131,7 +135,9 @@ object FeedRequest {
      * Positions are rounded to 0.1° (about 10 km): the server needs no more.
      */
     fun register(device: String, endpoint: String, p256dh: String, auth: String, areas: List<Area>,
-                 worldMagnitude: Double?, minConfidence: Int): String = JSONObject().apply {
+                 worldMagnitude: Double?, minConfidence: Int, serverIntensityVersion: Int?): String = JSONObject().apply {
+        val intensity = ShakePingProvider.PushIntensity(serverIntensityVersion)
+        intensity.version?.let { put("intensity_version", it) }
         put("action", "register")
         put("device", device)
         put("endpoint", endpoint)
@@ -143,7 +149,7 @@ object FeedRequest {
                     put("lat", Math.round(a.lat * 10) / 10.0)
                     put("lon", Math.round(a.lon * 10) / 10.0)
                     put("r", a.radiusKm)
-                    a.mmi?.let { put("mmi", it) }
+                    a.mmi?.let { put("mmi", intensity.threshold(it)) }
                     a.magnitude?.let { put("mag", it) }
                 })
             }

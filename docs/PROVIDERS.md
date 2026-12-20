@@ -386,3 +386,31 @@ Land each conceptual change in its own PR.
    Test stale data, border movement, denied notifications, refusal and revocation.
 5. Exercise the extension contract with a regional source. Check direct and relayed copies,
    revisions, cancellation, attribution and that reports cannot become personal early warnings.
+
+### ShakePing push intensity compatibility
+
+Only the ShakePing adapter negotiates this policy. Local decisions always
+use the installed estimator and the user's own thresholds. The WebSocket
+event stream, provider contours, magnitude rules, confidence and existing
+geographic padding are independent. See [shaking estimates](SHAKING.md)
+for the current limits and the future interpolation proposal.
+
+On each push-capable hello, read the highest supported positive integer
+`intensity_version`. Request the lower of that value and EarthPing's
+version (2) in register. This selects the complete matching policy,
+including depth limits. It is independent of the server build and URL.
+Version 1 uses the original Allen calculation. Version 2 uses bounded
+Allen. Future versions must retain the previous calculators.
+
+| Server maximum | Requested version | Wire MMI for a IV watch | Push comparison |
+|---|---|---|---|
+| absent or unusable | omit | 3 | estimate ≥ 2.5 |
+| 1 | 1 | 3.5 | estimate ≥ 3.0 |
+| 2 or above | 2 | 4 | estimate ≥ 3.5 |
+
+A server advertising versions supports half steps. A legacy server truncates
+fractions, so use a whole step there. Clamp to I and apply the margin once,
+only to outgoing shaking rules, including the personal point. A newer server
+can run the client's exact version. Extra pushes cost battery but the phone
+rechecks them before notifying. A margin cannot cover arbitrary future model
+differences. Replay threshold misses before assigning a new version.
