@@ -32,6 +32,7 @@
     <string name="km_away">距離 %s 公里</string>
     <string name="km_from">距離%2$s %1$s 公里</string>
     <string name="est_intensity">估計強度 %s</string>
+    <string name="est_intensity_max">估計強度 %1$s (最高\u00a0%2$s)</string>
     <string name="notif_update_title">更新 · %s</string>
     <string name="stop_alarm">停止警報音</string>
     <string name="close">關閉</string>

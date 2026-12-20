@@ -36,6 +36,7 @@
     <string name="km_away">a %s km</string>
     <string name="km_from">%1$s km da %2$s</string>
     <string name="est_intensity">intensità stimata %s</string>
+    <string name="est_intensity_max">intensità stimata %1$s (max\u00a0%2$s)</string>
     <string name="notif_update_title">Aggiornamento · %s</string>
     <string name="stop_alarm">Ferma l\'allarme</string>
     <string name="close">Chiudi</string>

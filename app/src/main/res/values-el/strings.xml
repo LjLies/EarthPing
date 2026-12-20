@@ -32,6 +32,7 @@
     <string name="km_away">σε απόσταση %s km</string>
     <string name="km_from">%1$s km από: %2$s</string>
     <string name="est_intensity">εκτιμ. ένταση %s</string>
+    <string name="est_intensity_max">εκτιμ. ένταση %1$s (μέγ.\u00a0%2$s)</string>
     <string name="notif_update_title">Ενημέρωση · %s</string>
     <string name="stop_alarm">Σίγαση</string>
     <string name="close">Κλείσιμο</string>

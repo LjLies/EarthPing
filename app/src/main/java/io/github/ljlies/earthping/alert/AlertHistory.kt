@@ -34,6 +34,8 @@ data class HistoryEntry(
     val area: List<List<LatLng>>? = null,
     /** Where the alert came from, when not Google: an earthquake feed's server. */
     val source: String? = null,
+    /** Highest estimate inside the matched watch at receipt, independent of later edits. */
+    val areaMmi: Double? = null,
 ) {
     val position: LatLng? get() = if (lat != null && lon != null) LatLng(lat, lon) else null
     val isEarthquake get() = kind == "earthquake"
@@ -68,7 +70,7 @@ object AlertHistory {
                     entries += HistoryEntry(o.getLong("t"), id, o.getString("k"), o.getString("s"), o.getString("w"),
                         d("m"), d("d"), o.optString("n").ifEmpty { null },
                         event = o.optString("e").ifEmpty { id }, lat = d("lat"), lon = d("lon"), depthKm = d("z"),
-                        originMs = l("o"), mmi = d("i"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"),
+                        originMs = l("o"), mmi = d("i"), areaMmi = d("areaMmi"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"),
                         area = o.optJSONArray("a")?.let { readArea(it) }, source = o.optString("src").ifEmpty { null })
                 }
             }
@@ -81,7 +83,8 @@ object AlertHistory {
      */
     @Synchronized
     fun add(ctx: Context, a: Alert, sub: Subscription?, note: String? = null, local: Boolean = false,
-            distanceKm: Double? = null, event: String? = null, at: LatLng? = null, where: String? = null) {
+            distanceKm: Double? = null, event: String? = null, at: LatLng? = null, where: String? = null,
+            areaMmi: Double? = null) {
         init(ctx)
         val kind = when {
             a.isEarthquake -> "earthquake"
@@ -106,14 +109,17 @@ object AlertHistory {
         val key = event ?: a.id
         val fresh = HistoryEntry(now, a.id, kind, summary, where, q?.magnitude, distanceKm, note,
             event = key, lat = center?.lat, lon = center?.lon, depthKm = q?.depthKm, originMs = q?.originMs, mmi = mmi,
+            areaMmi = areaMmi,
             expiresMs = a.expiresMs.takeIf { !a.isEarthquake },
             area = a.areaRings().takeIf { !a.isEarthquake && it.isNotEmpty() },
             source = a.source.name.takeIf { a.source.type == Source.Type.FEED })
         val i = entries.indexOfFirst { it.event == key && now - it.timeMs < 24 * 3600_000L }
         if (i >= 0) {
             val old = entries[i]
-            entries[i] = fresh.copy(timeMs = old.timeMs, note = old.note, where = old.where.takeIf { it != "?" } ?: where,
+            entries[i] = fresh.copy(timeMs = old.timeMs, note = old.note,
+                where = if (mmi != null || old.where == "?") where else old.where,
                 distanceKm = distanceKm ?: old.distanceKm, mmi = mmi ?: old.mmi,
+                areaMmi = if (mmi != null) areaMmi else old.areaMmi,
                 lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon, expiresMs = fresh.expiresMs ?: old.expiresMs,
                 area = fresh.area ?: old.area, source = fresh.source ?: old.source,
                 revisions = old.revisions + 1, updatedMs = now)
@@ -166,6 +172,7 @@ object AlertHistory {
                     if (e.event != e.id) put("e", e.event)
                     e.lat?.let { put("lat", it) }; e.lon?.let { put("lon", it) }; e.depthKm?.let { put("z", it) }
                     e.originMs?.let { put("o", it) }; e.mmi?.let { put("i", it) }
+                    e.areaMmi?.let { put("areaMmi", it) }
                     if (e.revisions > 0) put("r", e.revisions); e.updatedMs?.let { put("u", it) }
                     e.expiresMs?.let { put("x", it) }
                     e.area?.let { put("a", writeArea(it)) }

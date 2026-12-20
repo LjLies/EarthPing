@@ -32,6 +32,7 @@
     <string name="km_away">%s km jauhnya</string>
     <string name="km_from">%1$s km dari %2$s</string>
     <string name="est_intensity">perkiraan intensitas %s</string>
+    <string name="est_intensity_max">perkiraan intensitas %1$s (maks.\u00a0%2$s)</string>
     <string name="notif_update_title">Pembaruan · %s</string>
     <string name="stop_alarm">Hentikan alarm</string>
     <string name="close">Tutup</string>

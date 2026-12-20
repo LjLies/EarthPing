@@ -701,7 +701,7 @@ object AlertCenter {
         val q = a.quake
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
-        AlertHistory.add(app, a, sub, distanceKm = dist, note = if (a.isTestEvent) "Test" else null)
+        AlertHistory.add(app, a, sub, distanceKm = dist, note = if (a.isTestEvent) "Test" else null, areaMmi = areaMmi)
         if (place == null || sub.automaticDecoy) return
         val title = testPrefix(a) + str(R.string.notif_watched_quake, place.name, q?.magnitude?.let { "M${fmt1(it)}" } ?: "")
         val text = buildString {

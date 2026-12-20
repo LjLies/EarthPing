@@ -1,5 +1,6 @@
 package io.github.ljlies.earthping.ui
 
+import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -146,7 +147,7 @@ class HistoryMapActivity : AppCompatActivity() {
                     if (e.where == "my location") getString(R.string.history_km_from_you, Math.round(it).toString())
                     else getString(R.string.km_from, Math.round(it).toString(), where)
                 },
-                e.mmi?.let { getString(R.string.est_intensity, Geo.roman(it)) })
+                e.intensityLabel(this))
             if (parts.isNotEmpty()) lines += parts.joinToString(" · ")
         }
         if (e.revisions > 0 && e.updatedMs != null) {
@@ -218,4 +219,13 @@ class HistoryMapActivity : AppCompatActivity() {
         }.orEmpty()
         s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(FeatureCollection.fromFeatures(area))
     }
+}
+
+/** The maximum is for the watched circle, which may exclude the epicentre. */
+internal fun HistoryEntry.intensityLabel(ctx: Context): String? {
+    val centre = mmi?.let(Geo::roman) ?: return null
+    val maximum = areaMmi?.let(Geo::roman)
+    return if (maximum != null && maximum != centre)
+        ctx.getString(R.string.est_intensity_max, centre, maximum)
+    else ctx.getString(R.string.est_intensity, centre)
 }

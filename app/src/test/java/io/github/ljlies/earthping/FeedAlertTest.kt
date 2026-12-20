@@ -10,6 +10,7 @@ import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.ui.intensityLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -59,6 +60,36 @@ class FeedAlertTest {
         assertTrue(AlertHistory.list().isEmpty())
         AlertCenter.onFeedEvent(event(1, 4.5, 3, inside, id = "threshold"))
         assertEquals("Watch", AlertHistory.list().single().where)
+    }
+
+    @Test fun historyDistinguishesTheCentreFromTheWatchedMaximum() {
+        val prefs = setUp()
+        val app = RuntimeEnvironment.getApplication()
+        val place = Place("Santa Barbara", 34.42213, -119.70267)
+        prefs.watchedPlaces = listOf(WatchedPlace(place, radiusKm = 500, rules = QuakeRules(3, 4.0)))
+        val portal = FeedAddress.source(io.github.ljlies.earthping.provider.SeismicPortalProvider.URL)
+        val quake = event(1, 2.9, 3, LatLng(33.5809, -118.3748))
+        val report = quake.copy(source = portal, id = "portal#san-pedro", quake = quake.quake!!.copy(depthKm = 10.0))
+        AlertCenter.onFeedEvent(report)
+        val entry = AlertHistory.list().single()
+        assertEquals(154.0, entry.distanceKm!!, 0.1)
+        assertEquals(1.0, entry.mmi!!, 0.001)
+        assertEquals(2.998, entry.areaMmi!!, 0.001)
+        assertEquals("est. intensity I (max III)", entry.intensityLabel(app)!!.replace('\u00a0', ' '))
+        val stored = org.json.JSONArray(java.io.File(Storage.of(app).filesDir, "history.json").readText())
+        assertEquals(entry.areaMmi!!, stored.getJSONObject(0).getDouble("areaMmi"), 0.0)
+
+        // Legacy entries and equal rounded estimates keep the short label.
+        assertEquals("est. intensity I", entry.copy(areaMmi = null).intensityLabel(app))
+        assertEquals("est. intensity I", entry.copy(areaMmi = 1.4).intensityLabel(app))
+
+        // A revision matching a point must not inherit the previous circle's maximum.
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Channel", 33.5809, -118.3748)))
+        AlertCenter.onFeedEvent(report.copy(revision = 2))
+        val revised = AlertHistory.list().single()
+        assertEquals("Channel", revised.where)
+        assertEquals("est. intensity III", revised.intensityLabel(app))
+        assertTrue(revised.areaMmi == null)
     }
 
     @Test fun watchedCircleMatchesShakingBeyondEdgeWithoutPersonalWarning() {
