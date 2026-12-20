@@ -140,9 +140,11 @@ language and speak in another.
   anonymous checkin. By default the checkin uses a generic device profile, not your phone's
   build fingerprint.
 - **Earthquake server:** if you add one, it sees your IP address while EarthPing is connected.
-  Without push, nothing else is sent to it: every earthquake comes to the phone, which decides
-  alone which ones concern you. With push, EarthPing sends it your location and watched places
-  rounded to about 10 km, the worldwide magnitude if set, and your distributor's push address.
+  Without UnifiedPush, the phone filters the full stream locally without sending locations
+  to that server. Enabling UnifiedPush also sends a registration over the live connection.
+  The earthquake server receives your location and watched places rounded to 0.1°, radii,
+  thresholds, any worldwide magnitude, a device ID, the push address and encryption details.
+  No decoys are added to these filters. Sources shows whether registration is current.
   The push messages are encrypted for the phone, so the distributor's server sees only their
   size and timing.
 - **Maps** are offline: the world map is inside the app, and nothing is downloaded to show it.

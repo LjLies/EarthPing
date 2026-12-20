@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
 import androidx.preference.PreferenceViewHolder
@@ -21,6 +22,7 @@ import io.github.ljlies.earthping.provider.Providers
 import io.github.ljlies.earthping.provider.Reason
 import io.github.ljlies.earthping.provider.SourceMode
 import io.github.ljlies.earthping.provider.SourcePolicy
+import io.github.ljlies.earthping.provider.Transport
 import io.github.ljlies.earthping.push.PushSetup
 import io.github.ljlies.earthping.service.ListenerService
 import io.github.ljlies.earthping.service.ServiceStatus
@@ -73,7 +75,14 @@ class SourcesFragment : PreferenceFragmentCompat() {
         view?.post { if (isResumed) refresh() }
     }
 
+    private val registrationChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "push_until" || key == "push_server" || key == "feed_push") statusChanged()
+    }
+    private val expiry = Runnable { if (isResumed) refresh() }
+
     override fun onPause() {
+        view?.removeCallbacks(expiry)
+        prefs.raw.unregisterOnSharedPreferenceChangeListener(registrationChanged)
         ServiceStatus.removeListener(statusChanged)
         super.onPause()
     }
@@ -81,18 +90,30 @@ class SourcesFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
         ServiceStatus.addListener(statusChanged)
+        prefs.raw.registerOnSharedPreferenceChangeListener(registrationChanged)
         refresh()
     }
 
     private fun refresh() {
         val policy = SourcePolicy(prefs)
         val pending = policy.pending
+        view?.removeCallbacks(expiry)
+        val recipient = policy.pushServer
+        if (recipient != null && prefs.hasPushRegistration(recipient)) {
+            view?.postDelayed(expiry, (prefs.pushRegisteredUntil - System.currentTimeMillis()).coerceAtLeast(1L))
+        }
         for (provider in Providers.byId.values) {
             val server = policy.approved[provider]
             val current = server != null
             val status = server?.let { FeedConnection.statusFor(it) }
             val mode = policy.mode(provider)
             val managed = provider.endpoint == Endpoint.Managed
+            val push = when {
+                recipient == null || server != recipient -> null
+                !prefs.feedPush -> R.string.source_push_off
+                prefs.hasPushRegistration(recipient) -> R.string.source_push_registered
+                else -> R.string.source_push_unregistered
+            }
             val state = when {
                 mode == SourceMode.DISABLED -> R.string.chip_off
                 provider in pending -> if (policy.reason == Reason.WORLD) R.string.source_world else R.string.source_area
@@ -102,15 +123,18 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 !prefs.serviceEnabled -> R.string.state_disabled
                 managed && ServiceStatus.state == ServiceStatus.State.CONNECTED -> R.string.source_connected
                 managed && ServiceStatus.state == ServiceStatus.State.CONNECTING -> R.string.fg_connecting
-                status == FeedConnection.SLEEPING -> R.string.feed_sleeping
-                status != null -> R.string.source_connected
+                status == FeedConnection.SLEEPING && push == R.string.source_push_registered -> R.string.source_stream_idle
+                status == FeedConnection.SLEEPING -> R.string.feed_not_connected
+                status != null -> R.string.source_stream_live
+                push == R.string.source_push_registered -> R.string.source_stream_offline
                 else -> R.string.feed_not_connected
             }
             val product = if (Product.EARLY_WARNING in provider.products) R.string.source_warning else R.string.source_catalogue
             findPreference<SourceRow>(provider.id)?.apply {
                 offline = state == R.string.feed_not_connected
                 summary = getString(product) + " · " + getString(state) + "\n" +
-                    listOfNotNull(choices[mode.ordinal], server?.let(FeedAddress::label)).joinToString(" · ")
+                    listOfNotNull(choices[mode.ordinal], server?.let(FeedAddress::label)).joinToString(" · ") +
+                    (push?.let { "\n" + getString(it) } ?: "")
             }
         }
     }
@@ -163,6 +187,8 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 endpoint == Endpoint.Managed -> getString(R.string.disclaimer_full)
                 else -> buildList {
                     add(getString(R.string.source_disclosure, FeedAddress.label(address!!)))
+                    add(getString(if (Transport.UNIFIED_PUSH in provider.delivery)
+                        R.string.source_push_disclosure else R.string.source_local_only))
                     if (Product.EARLY_WARNING !in provider.products) add(getString(R.string.source_reports))
                     if (address.startsWith("ws://", true)) add(getString(R.string.source_insecure))
                     if (old.pushServer != null && old.approved[provider] == old.pushServer &&

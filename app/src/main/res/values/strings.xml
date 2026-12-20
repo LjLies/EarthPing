@@ -486,16 +486,22 @@
     <string name="source_unapproved">Not enabled</string>
     <string name="source_standby">Waiting for a relevant watch or worldwide threshold</string>
     <string name="source_disable">Disable %s? You may lose warnings or reports from this source.</string>
-    <string name="source_disclosure">Connect to %s? The server sees your network address. Live delivery receives the full stream without sending your location. Keeping this connection open can increase battery use.
-
-Automatic keeps early warning sources available and uses a report feed when a watched area or worldwide threshold needs it.</string>
+    <string name="source_disclosure">Connect to %s? The server sees your IP address. EarthPing receives all earthquakes from this server and checks them on your phone. Keeping the connection open can use more battery.\n\nAutomatic keeps early warning sources available and uses a report feed when a watched area or worldwide threshold needs it.</string>
+    <string name="source_local_only">EarthPing sends this server no locations.</string>
+    <string name="source_push_disclosure">Without push, EarthPing sends this server no locations. If you separately enable UnifiedPush, EarthPing sends this server your approximate location, watched areas and alert rules, even while connected. No decoys are added.</string>
+    <string name="source_stream_live">Live feed connected</string>
+    <string name="source_stream_idle">Live feed paused</string>
+    <string name="source_stream_offline">Live feed disconnected</string>
+    <string name="source_push_off">UnifiedPush off</string>
+    <string name="source_push_registered">UnifiedPush registered</string>
+    <string name="source_push_unregistered">UnifiedPush not registered</string>
     <string name="source_insecure">This connection is unencrypted. Others on the network could see or change messages.</string>
     <string name="source_reports">This source provides reports only. It cannot start a personal countdown.</string>
     <string name="source_change_push">Changing this server turns off its push registration. You can enable push again for the new server.</string>
     <string name="prefer_push">Prefer push delivery</string>
-    <string name="source_push_summary">Use UnifiedPush when the configured feed supports it. Otherwise a live connection stays open.</string>
-    <string name="source_push_consent">Allow %s to send via your UnifiedPush distributor? It receives a device identifier, push endpoint, rounded locations, radii, thresholds and your worldwide magnitude setting. No decoys are added. Live delivery may resume if push becomes unavailable.</string>
-    <string name="source_push_stop">Switch to live delivery? Keeping the connection open can increase battery use.</string>
+    <string name="source_push_summary">Let a server wake your phone for matching earthquakes. This shares approximate locations with that server. Check registration in Sources.</string>
+    <string name="source_push_consent">Allow %s to wake your phone for matching earthquakes? This lets EarthPing close the live connection to save battery.\n\nEarthPing sends the earthquake server your location and watched places rounded to 0.1°, search radii, alert thresholds and any worldwide magnitude setting. No decoys are added.\n\nThe server also receives a device ID, your UnifiedPush delivery address and encryption details. EarthPing updates the registration over the live connection and keeps listening directly if push is unavailable.</string>
+    <string name="source_push_stop">Stop sharing areas for push and keep the live connection open? This can use more battery. If the server cannot be reached, your previous registration may remain until it expires.</string>
     <string name="review_sources">Review earthquake sources</string>
     <string name="review_summary">An additional source could provide more reports. Review coverage and battery use before connecting.</string>
     <string name="source_no_active">No active earthquake source</string>

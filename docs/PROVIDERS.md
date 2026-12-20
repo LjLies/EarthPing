@@ -55,6 +55,26 @@ Keep one configurable instance per plugin. Push registration is still scoped to 
 push-capable provider. Before adding another push adapter, separate credentials,
 callbacks and subscription acknowledgements by recipient.
 
+### Location disclosure and future decoys
+
+A whole stream can share a socket with a location-bearing subscription. ShakePing
+streams all events for local filtering. With separate UnifiedPush consent, EarthPing
+also sends registration and filter updates on that same WebSocket. The earthquake
+server sees the rounded areas, radii, thresholds, device ID, delivery endpoint and
+encryption parameters. The distributor transports encrypted notifications. Sources
+shows server registration separately from socket status. Registration requires an
+unexpired acknowledgement for that recipient and does not prove end-to-end delivery.
+
+Plan privacy decoys for **every provider and delivery mode that receives locations**,
+including server-side push filters. ShakePing currently receives no decoys. Each
+adapter should declare support, geometry, capacity and costs. Allocate real areas
+first, including both rules where requested. Never displace a real subscription.
+Mix eligible synthetic areas with real ones without identifying the personal point
+by position. Exclude decoys from monitoring and local alert decisions. Account for
+extra wakes and traffic, explain the limits before consent, and test that decoy-only
+matches never trigger an alert unless an independent real rule also matches.
+Whole-stream delivery with no location input needs no decoys.
+
 ### Shared alert preferences
 
 - **Full warning from** sets a common confidence preference for personal warnings.
