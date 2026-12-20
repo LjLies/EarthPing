@@ -73,3 +73,13 @@ the separate push disclosure and the fallback to a live connection. Check with
 the screen off and after a network change. Turn Google off briefly and verify
 feed status and receipt, then restore it. Check re-enabling Google reconnects
 without changing the watched list or spending a second slot on the same cell.
+
+### Source setup
+
+Changing Automatic to Always enabled or back keeps approval for the same recipient.
+Check that editing the address still requires disclosure. Show a short host and port
+only when parsing it reproduces the exact endpoint, including transport security.
+
+Future work includes scanning a QR code into the address field. Treat it as untrusted
+draft text. Validate it through the provider, show the recipient and require normal
+consent before making a connection.

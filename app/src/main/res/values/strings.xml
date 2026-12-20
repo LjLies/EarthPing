@@ -503,4 +503,7 @@ Automatic keeps early warning sources available and uses a report feed when a wa
     <string name="review_sources">Review earthquake sources</string>
     <string name="review_summary">An additional source could provide more reports. Review coverage and battery use before connecting.</string>
     <string name="source_no_active">No active earthquake source</string>
+    <string name="source_connected">Connected</string>
+    <string name="source_warning">Early warning</string>
+    <string name="source_catalogue">Reports only</string>
 </resources>
