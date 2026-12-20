@@ -150,8 +150,9 @@ alarms, stratified by magnitude scale, distance, depth quality and region.
   the 10 km fallback. Zero is ambiguous. Use the shallow bound rather than
   assuming that every reported zero means 10 km. Preserve reported depth,
   travel times, provider contours and independent magnitude filters.
-* Use the closest point of the watched circle. Through M4, limit intensity
-  to the estimate at 5 km hypocentral distance. This is the lower end of
+* Use the closest point of the watched circle. For M2 and below use at least
+  6 km hypocentral distance. Reduce this floor linearly to 5 km by M2.5
+  and keep it there through M4. The 5 km value is the lower end of
   the 5–10 km fitting interval studied by Teng et al., chosen as an engineering
   guardrail. Their paper does not prescribe it. Taper the distance floor
   linearly to 1 km at M5 to avoid a sudden jump. Estimates for M5 and above
@@ -166,8 +167,10 @@ alarms, stratified by magnitude scale, distance, depth quality and region.
 
 | M | Depth km | At epicentre before | Bounded estimate |
 |---|---:|---:|---:|
-| 1.6 | 0 | 6.83 | 2.11 |
-| 1.6 | 3 | 2.83 | 2.11 |
+| 1.6 | 0 | 6.83 | 1.86 |
+| 1.6 | 3 | 2.83 | 1.86 |
+| 2.0 | 3 | 3.40 | 2.43 |
+| 2.1 | 3 | 3.54 | 2.62 |
 | 2.5 | 3 | 4.11 | 3.40 |
 | 4.0 | 3 | 6.23 | 5.53 |
 | 6.0 | 10 | 7.25 | 7.25 |
@@ -190,12 +193,12 @@ and MMIIntensityScale thresholds with a 1 km depth floor.
 |---|---:|---:|---:|---:|
 | USGS event CDI | 3.40 | 162 | 20 | 0 |
 | Original estimate | 4.59 | 166 | 91 | 27 |
-| Bounded estimate | 3.68 | 160 | 48 | 2 |
+| Bounded estimate | 3.68 | 141 | 48 | 2 |
 | GlobalQuake PGA converted to MMI | 3.00 | 112 | 21 | 0 |
 
 This tests how often a decision changes. Event CDI is a maximum from reporting
 communities, potentially far from the epicentre. The sample favours populated
-areas and felt events. These counts cannot establish a false alarm rate. Four
-of the six lost III matches and six of the 43 lost V matches had CDI reaching
+areas and felt events. These counts cannot establish a false alarm rate. 22
+of the 25 lost III matches and six of the 43 lost V matches had CDI reaching
 the respective rounded threshold. Treat the choice of floor as provisional.
 A validation study needs site distances, independent data and other regions.

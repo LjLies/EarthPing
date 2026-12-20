@@ -70,13 +70,17 @@ object Geo {
 
     /**
      * Allen, Wald & Worden (2012), hypocentral form, with application limits.
-     * Below Mw 5 cap the near-field estimate at its value at 5 km through M4,
+     * Minimum distance is 6 km through M2, falling to 5 km at M2.5 through M4,
      * tapering the minimum distance to 1 km by M5. See docs/TECHNICAL.md.
      * Keep aligned with ShakePing Registration.estimateMmi.
      */
     fun estimateMmi(m: Double, hypoKm: Double): Double {
         val rm = -0.209 + 2.042 * exp(m - 5)
-        val minDistance = 1.0 + 4.0 * (5.0 - m).coerceIn(0.0, 1.0)
+        val minDistance = when {
+            m <= 2.0 -> 6.0
+            m < 2.5 -> 6.0 - 2.0 * (m - 2.0)
+            else -> 1.0 + 4.0 * (5.0 - m).coerceIn(0.0, 1.0)
+        }
         val r = hypoKm.coerceAtLeast(minDistance)
         var mmi = 2.085 + 1.428 * m - 1.402 * ln(sqrt(r * r + rm * rm))
         if (r > 50) mmi += 0.078 * ln(r / 50)

@@ -37,7 +37,7 @@ def sample(catalogue):
         depth = max(0, feature["geometry"]["coordinates"][2])
         if depth > 5 or not 1 <= m <= 5:
             continue
-        old, bounded, _, _, gq = predictions(m, depth, 0)
+        old, _, _, _, gq, bounded = predictions(m, depth, 0)
         yield event["cdi"], old, bounded, gq
 
 
@@ -48,12 +48,12 @@ def catalogue_report():
     for name, values in zip(("reported CDI", "old", "bounded", "GlobalQuake"), zip(*rows)):
         print(name, round(statistics.median(values), 2),
               *(sum(v >= level - 0.5 for v in values) for level in (3, 5, 7)), sep=", ")
-    lost_matches(rows)
+    lost_matches([row[:3] for row in rows])
 
 
 def lost_matches(rows):
     for level in (3, 5, 7):
-        removed = [cdi for cdi, old, new, _ in rows if old >= level - 0.5 > new]
+        removed = [cdi for cdi, old, new in rows if old >= level - 0.5 > new]
         print("threshold", level, "lost matches", len(removed),
               "with comparable or higher CDI", sum(cdi >= level - 0.5 for cdi in removed))
 
@@ -65,16 +65,19 @@ def predictions(m, depth, km):
     limit = 1 + 4 * min(1, max(0, 5 - m))
     old = allen(m, max(0.1, r))
     bounded = min(8.31, allen(m, max(limit, math.hypot(km, z))))
+    # Preserve the initial draft for comparison with the revised tiny-event limit.
+    revised_limit = limit + min(1, max(0, 2 * (2.5 - m)))
+    revised = min(8.31, allen(m, max(revised_limit, math.hypot(km, z))))
     reach = math.hypot(r, 14)
     log = math.log10(reach)
     aw07 = (12.27 + 2.27*(m-6) + 0.1304*(m-6)**2 - (1.30 + 0.577*m)*log
             - 0.000707*reach + 1.95*max(0, math.log10(reach/30)))
     aww14 = (0.309 + 1.864*m - (1.672 + 0.383*m)*log
              - 0.00219*reach + 1.77*max(0, math.log10(reach/50)))
-    return [max(1, v) for v in (old, bounded, aw07, aww14, globalquake(m, z, km))]
+    return [max(1, v) for v in (old, bounded, aw07, aww14, globalquake(m, z, km), revised)]
 
 
-NAMES = ("Allen", "Bounded", "AW07", "AWW14", "GlobalQuake")
+NAMES = ("Allen", "Bounded", "AW07", "AWW14", "GlobalQuake", "Revised")
 
 
 def compare(label, rows, threshold):
@@ -92,7 +95,7 @@ def offline_report():
     with path.open() as stream:
         data = list(csv.DictReader(stream))
     print("M, depth,", ", ".join(NAMES))
-    for m, z in [(1.6, 0), (1.6, 3), (2, 3), (2.5, 3), (3, 3), (4, 3), (5, 3),
+    for m, z in [(1.6, 0), (1.6, 3), (2, 3), (2.1, 3), (2.5, 3), (2.6, 3), (3, 3), (4, 3), (5, 3),
                  (6, 3), (7, 3), (6, 10)]:
         print(m, z, *(f"{v:.2f}" for v in predictions(m, z, 0)), sep=", ")
     print("M, surface km at 3 km depth,", ", ".join(NAMES))
@@ -112,7 +115,10 @@ def offline_report():
     for name, col in zip(("CDI", *NAMES), zip(*epicentres)):
         print(name, round(statistics.median(col), 2),
               *(sum(v >= level for v in col) for level in (2.5, 4.5, 6.5)))
-    lost_matches([row[:4] for row in epicentres])
+    print("Original to first draft")
+    lost_matches([row[:3] for row in epicentres])
+    print("Original to revised")
+    lost_matches([(row[0], row[1], row[-1]) for row in epicentres])
     for low, high in [(1, 5), (1, 3), (3, 5)]:
         compare(f"M{low} to <{high}", [r for m, _, r in cells if low <= m < high], 2.5)
     for limit in (30, 10):

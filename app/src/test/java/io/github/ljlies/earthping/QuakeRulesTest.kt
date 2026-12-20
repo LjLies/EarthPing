@@ -19,9 +19,23 @@ class QuakeRulesTest {
         assertEquals(3.0, Geo.shakingMmi(4.0, r, 0.0), 1e-8)
     }
 
+    @Test fun tinyEventLimitPreservesNearbyFeltEventsAndExplicitWatches() {
+        val usual = QuakeRules(minMmi = 3)
+        for (m in 0..20) {
+            assertFalse(usual.evaluate(0.0, 0.0, m / 10.0, 0.0).matches)
+            assertFalse(usual.evaluate(440.0, 500.0, m / 10.0, 3.0).matches)
+        }
+        assertTrue(QuakeRules(minMmi = 2).evaluate(0.0, 0.0, 1.6, 3.0).matches)
+        assertTrue(usual.evaluate(0.0, 0.0, 2.1, 0.0).matches)
+        assertTrue(usual.evaluate(0.0, 0.0, 2.6, 3.0).matches)
+        assertNull(Geo.radiusForMmi(2.0, 0.0, 2.5))
+        assertEquals(2.428729, Geo.shakingMmi(2.0, 0.0, 0.0), 1e-6)
+        assertEquals(2.619089, Geo.shakingMmi(2.1, 0.0, 0.0), 1e-6)
+    }
+
     @Test fun sameShakingLimitsAsShakePing() {
-        assertEquals(2.112812, Geo.shakingMmi(1.6, 0.0, 0.0), 1e-6)
-        assertEquals(2.112812, Geo.shakingMmi(1.6, 0.0, 3.0), 1e-6)
+        assertEquals(1.857367, Geo.shakingMmi(1.6, 0.0, 0.0), 1e-6)
+        assertEquals(1.857367, Geo.shakingMmi(1.6, 0.0, 3.0), 1e-6)
         assertEquals(1.141437, Geo.shakingMmi(1.6, 0.0, null), 1e-6)
         assertEquals(5.532373, Geo.shakingMmi(4.0, 0.0, 0.1), 1e-6)
         assertEquals(6.892698, Geo.shakingMmi(4.5, 0.0, 0.0), 1e-6)
@@ -31,7 +45,7 @@ class QuakeRulesTest {
         assertEquals(6.808453, Geo.shakingMmi(9.0, 0.0, 350.0), 1e-6)
         assertEquals(Geo.shakingMmi(5.0, 3.0, 1.0), Geo.shakingMmi(5.0, 3.0, 0.0), 0.0)
         assertEquals(0.0, Geo.hypocentralKm(0.0, 0.0), 0.0) // no extra countdown time
-        for (boundary in listOf(4.0, 5.0, 7.9)) {
+        for (boundary in listOf(2.0, 2.5, 4.0, 5.0, 7.9)) {
             assertEquals(Geo.shakingMmi(boundary - 1e-8, 0.0, 0.0),
                 Geo.shakingMmi(boundary + 1e-8, 0.0, 0.0), 1e-6)
         }

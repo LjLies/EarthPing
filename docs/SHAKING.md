@@ -2,7 +2,7 @@
 
 This is a research record for [EarthPing #72](https://github.com/LjLies/EarthPing/pull/72)
 and [ShakePing #17](https://github.com/LjLies/ShakePing/pull/17). The drafts
-use [bounded Allen](TECHNICAL.md#limits-on-estimated-shaking). All other
+use the [revised limits](#revised-tiny-event-limit) for [bounded Allen](TECHNICAL.md#limits-on-estimated-shaking). All other
 models here are comparisons. A change to the phone alone can leave a
 server-side push filter suppressing events the phone would have shown.
 
@@ -15,6 +15,9 @@ included it, the old estimate of 2.83 rounded to III regardless of the
 distance to the watch centre. The radius at receipt is uncertain. This
 reconstructs a possible match without asserting III at Santa Barbara itself.
 VII was a zero-depth stress test, not the reported intensity.
+
+The tables through the larger earthquake comparison preserve the first draft
+(“Bounded” in the script). The current implementation is “Revised”.
 
 Estimates directly above the source, with magnitudes as supplied and a
 minimum displayed intensity of I, are below. GQ returns whole levels.
@@ -52,7 +55,7 @@ Each entry gives estimates at 10 / 30 / 50 km surface distance.
   EarthPing uses hypocentral distance. The magnitude-dependent smoothing
   term approaches zero for small events, making the logarithm very sensitive
   to shallow depth. The old 0.1 km distance floor still permits VII. The
-  draft uses at least 1 km depth for shaking, 10 km for missing depth,
+  first draft uses at least 1 km depth for shaking, 10 km for missing depth,
   a 5 km minimum distance through M4 tapering to 1 km at M5 and a ceiling
   of 8.31. These are engineering choices. Travel times keep their own depth.
 * [Atkinson & Wald (2007)](https://doi.org/10.1785/gssrl.78.3.362), AW07,
@@ -168,6 +171,64 @@ For [Ridgecrest M7.1](https://earthquake.usgs.gov/earthquakes/eventpage/ci384575
 the closest eligible cell has CDI 3.7 from 32 responses, 0.325 km from
 the epicentre, while event CDI is 8.7. We retained the cell under the
 same rule as all others. A point source poorly represents a long rupture.
+
+## Revised tiny-event limit
+
+EarthPing uses rounded III (2.5) for the personal feed and as the initial
+watch setting. ShakePing uses the same rounding for push. A fresh personal
+early warning can sound by default, subject to confidence and arrival time.
+Watched places receive notices. The default full-volume siren starts at VII.
+These are different decisions from whether a push wakes a device.
+
+The first draft still reached III at M1.9. Choose a minimum effective
+hypocentral distance of 6 km through M2.0 for estimated intensity only.
+At M2.0 this gives at most 2.429, below the rounding boundary. Subtract
+2 km per magnitude unit between M2.0 and M2.5 to meet the original 5 km
+floor continuously. The drafts agree from M2.5 upward. At 3 km depth
+directly above the source the revised estimates are 1.86 at M1.6, 2.43
+at M2.0, 2.62 at M2.1 and 3.54 at M2.6. A later larger estimate can qualify.
+
+This is an alerting compromise. Very shallow volcanic events and vulnerable
+buildings can produce exceptional local impacts. The model cannot rule
+out damage. No magnitude veto applies to provider warnings, independent
+magnitude rules or worldwide subscriptions. An explicit II watch can still
+match the M1.6 example. An older server may send additional pushes until
+updated. Deploy EarthPing first.
+
+* Of 174 epicentral estimates, 141 reached III, 48 reached V and two
+  reached VII. Median 3.68. Of 25 III matches lost versus original Allen,
+  22 had event CDI of III or more, possibly elsewhere.
+* In the 53 matched cells, MAE was 0.577 and bias +0.293. Excess III
+  decisions fell from five to one versus the first draft. Missed III
+  reports rose from four to six. Two of the six newly suppressed cells
+  had CDI at or above III (2.6 and 3.3). Below M3, MAE was 0.449 and
+  bias +0.039. All M3+ results were unchanged.
+
+## Future interpolation across models
+
+Evaluate all four approaches together. Start with published applicability
+ranges, then estimate where each performs well on independent data by
+magnitude scale, source distance, depth quality and tectonic region.
+Record the sample size, uncertainty and provenance for each proposed
+transition. The California results suggest testing AW07 at small magnitudes,
+GQ alongside it at M3–4.9, AWW14 for larger nearby events and Allen within
+its active-crust range. These are hypotheses. California coefficients
+need separate evaluation elsewhere.
+
+Use overlapping ranges with smooth, nonnegative weights normalized to sum
+to one. Fade each contribution in or out across the overlap. For example,
+use 3t² − 2t³ for fractional position t clamped to [0,1]. Convert GQ peak
+acceleration to continuous intensity first by testing interpolation in log
+acceleration between adjacent MMI threshold boundaries. Preserve its category
+crossings and compare with its native integer output. Combine unrounded
+intensities, apply shared safeguards and round once for the decision.
+Keep the bounded estimate as a fallback where evidence is missing.
+
+Reject blends that increase shaking with distance, introduce jumps on
+small revisions or break the inverse radius search. Compare on held-out
+events and regions with both missed VII alerts and excess III notices
+reported. Replay both clients on identical vectors before deployment.
+No interpolation weights are active in these drafts.
 
 ## Implications and open questions
 
