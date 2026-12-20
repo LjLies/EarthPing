@@ -262,6 +262,10 @@ class Prefs(context: Context) {
         get() = p.getLong("push_until", 0)
         set(v) = p.edit().putLong("push_until", v).apply()
 
+    /** Server acknowledgement for this recipient, independent of the current socket state. */
+    fun hasPushRegistration(server: String): Boolean =
+        feedPush && pushRegisteredServer == server && pushRegisteredUntil > System.currentTimeMillis()
+
     /** Notify about feed earthquakes anywhere from this magnitude; null: off. "all" (for testing) is every one. */
     val feedWorldMinMag: Double?
         get() = when (val v = p.getString("feed_world", null)) {

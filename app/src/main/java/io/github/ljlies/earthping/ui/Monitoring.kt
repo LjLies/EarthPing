@@ -49,8 +49,7 @@ internal class Monitoring(
     private val topics = ServiceStatus.topics.toSet()
     private val push = policy.pushServer?.takeIf { prefs.feedPush }
     private val incomplete = if (push != null) planPush(home?.latLng, watches).incomplete else emptySet()
-    private val registered = push != null && prefs.pushRegisteredServer == push &&
-        prefs.pushRegisteredUntil > System.currentTimeMillis()
+    private val registered = push != null && prefs.hasPushRegistration(push)
 
     fun routes(watch: WatchedPlace?): List<Route> {
         val point = watch?.place ?: home ?: return emptyList()

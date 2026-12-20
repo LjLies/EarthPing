@@ -118,7 +118,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     /** The server accepted our push registration for this address, and it hasn't expired. */
     private fun pushReady(): Boolean {
         val u = url ?: return false
-        return prefs.feedPush && prefs.pushRegisteredServer == u && prefs.pushRegisteredUntil > System.currentTimeMillis()
+        return prefs.hasPushRegistration(u)
     }
 
     /** Every minute: close an idle WebSocket when push will wake us, and renew a registration that runs out. */
@@ -164,6 +164,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
                 serverIntensityVersion = message.intensityVersion
                 pushOffered = pushCapable && "push" in message.features && message.vapid != null
                 if (pushOffered) PushSetup.onServerKey(ctx, client.url, message.vapid!!)
+                else if (prefs.pushRegisteredServer == client.url) prefs.pushRegisteredUntil = 0
                 // Register on every new connection, even if nothing changed: that is how the
                 // server knows the phone is connected and stops pushing it revisions.
                 lastRegister = null

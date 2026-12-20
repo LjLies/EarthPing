@@ -28,6 +28,34 @@ class SourceReviewTest {
         serviceEnabled = false
     }
 
+    @Test fun pushStatusTracksOnlyTheApprovedServerWhileSourcesIsOpen() {
+        prefs.feedServer = "localhost:38002"
+        val recipient = SourcePolicy(prefs).pushServer!!
+        SourcePolicy(prefs).save(SeismicPortalProvider, SourceMode.ALWAYS, SeismicPortalProvider.URL)
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        fun checkStatus(expected: Int) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val source = fragment.findPreference<Preference>(ShakePingProvider.id)!!
+            val catalogue = fragment.findPreference<Preference>(SeismicPortalProvider.id)!!
+            assertTrue(source.summary.toString().contains(activity.getString(expected)))
+            assertFalse(catalogue.summary.toString().contains("UnifiedPush"))
+        }
+        checkStatus(R.string.source_push_off)
+        prefs.raw.edit().putBoolean("feed_push", true).apply()
+        checkStatus(R.string.source_push_unregistered)
+        prefs.pushRegisteredServer = "wss://previous.example"
+        prefs.pushRegisteredUntil = System.currentTimeMillis() + 60_000
+        checkStatus(R.string.source_push_unregistered)
+        prefs.pushRegisteredServer = recipient
+        checkStatus(R.string.source_push_registered)
+        prefs.pushRegisteredUntil = System.currentTimeMillis() - 1
+        checkStatus(R.string.source_push_unregistered)
+        prefs.pushRegisteredUntil = System.currentTimeMillis() + 60_000
+        io.github.ljlies.earthping.push.PushSetup.forget(app)
+        checkStatus(R.string.source_push_unregistered)
+    }
+
     @Test fun modeOnlyEditKeepsConsentAndEndpoint() {
         prefs.feedServer = "ljlbox:38002"
         val recipient = SourcePolicy(prefs).pushServer!!
