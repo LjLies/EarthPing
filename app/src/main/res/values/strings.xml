@@ -517,4 +517,7 @@ Automatic keeps early warning sources available and uses a report feed when a wa
     <string name="monitor_point">Point · Local shaking</string>
     <string name="monitor_cell">Centre cell · Service rules</string>
     <string name="monitor_note">This snapshot uses your saved settings. A connection cannot guarantee advance notice.</string>
+    <string name="source_connected">Connected</string>
+    <string name="source_warning">Early warning</string>
+    <string name="source_catalogue">Reports only</string>
 </resources>

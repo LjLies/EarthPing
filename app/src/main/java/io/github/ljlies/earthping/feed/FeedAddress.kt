@@ -36,6 +36,10 @@ object FeedAddress {
         return Source.feed(label(url), provider)
     }
 
+    /** Shorten only if saving the shorthand preserves TLS, path and all other details. */
+    fun forEditing(endpoint: Endpoint.Editable, url: String): String =
+        label(url).takeIf { endpoint.resolve(it) == url } ?: url
+
     /** A short name for the server, for logs and notifications: its host (and port, if any). */
     fun label(url: String): String = try {
         URI(url).let { if (it.port > 0) "${it.host}:${it.port}" else it.host }

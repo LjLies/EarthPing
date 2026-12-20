@@ -28,6 +28,32 @@ class SourceReviewTest {
         serviceEnabled = false
     }
 
+    @Test fun modeOnlyEditKeepsConsentAndEndpoint() {
+        prefs.feedServer = "ljlbox:38002"
+        val recipient = SourcePolicy(prefs).pushServer!!
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        val row = fragment.findPreference<Preference>(ShakePingProvider.id)!!
+        for (mode in listOf(SourceMode.AUTOMATIC, SourceMode.ALWAYS)) {
+            row.performClick()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.listView.performItemClick(null, mode.ordinal, mode.ordinal.toLong())
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            assertEquals(mode, SourcePolicy(prefs).mode(ShakePingProvider))
+            assertEquals(recipient, SourcePolicy(prefs).pushServer)
+        }
+    }
+
+    @Test fun shortenOnlyRoundTrippableAddresses() {
+        val endpoint = ShakePingProvider.endpoint
+        fun edit(url: String) = io.github.ljlies.earthping.feed.FeedAddress.forEditing(endpoint, url)
+        assertEquals("ljlbox:38002", edit(endpoint.resolve("ljlbox:38002")!!))
+        for (url in listOf("wss://ljlbox:38002/realtime_events/v1", "wss://example.org/custom?filter=x")) {
+            assertEquals(url, edit(url))
+        }
+    }
+
     @Test fun publicKeyIsScopedToCurrentRecipientWithoutEnablingPush() {
         prefs.feedServer = "localhost:38002"
         val url = io.github.ljlies.earthping.feed.FeedAddress.url(prefs.feedServer)!!

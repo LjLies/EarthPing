@@ -1,6 +1,9 @@
 package io.github.ljlies.earthping.ui
 
+import android.content.Context
 import android.os.Bundle
+import android.view.View
+import androidx.preference.PreferenceViewHolder
 import android.text.InputType
 import android.widget.EditText
 import androidx.appcompat.app.AppCompatActivity
@@ -35,6 +38,20 @@ class SourcesActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 }
 
+private class SourceRow(context: Context) : Preference(context) {
+    var offline = false
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyChanged()
+        }
+
+    override fun onBindViewHolder(holder: PreferenceViewHolder) {
+        super.onBindViewHolder(holder)
+        holder.findViewById(R.id.source_offline)?.visibility = if (offline) View.VISIBLE else View.GONE
+    }
+}
+
 class SourcesFragment : PreferenceFragmentCompat() {
     private val prefs by lazy { Prefs(requireContext()) }
     private val choices by lazy { resources.getStringArray(R.array.source_modes) }
@@ -42,17 +59,28 @@ class SourcesFragment : PreferenceFragmentCompat() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
         for (provider in Providers.byId.values) {
-            preferenceScreen.addPreference(Preference(requireContext()).apply {
+            preferenceScreen.addPreference(SourceRow(requireContext()).apply {
                 key = provider.id
                 title = provider.displayName
-                isIconSpaceReserved = false
+                setIcon(if (Product.EARLY_WARNING in provider.products) R.drawable.ic_pref_quake else R.drawable.ic_pref_log)
+                widgetLayoutResource = R.layout.source_connection
                 setOnPreferenceClickListener { edit(provider); true }
             })
         }
     }
 
+    private val statusChanged: () -> Unit = {
+        view?.post { if (isResumed) refresh() }
+    }
+
+    override fun onPause() {
+        ServiceStatus.removeListener(statusChanged)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        ServiceStatus.addListener(statusChanged)
         refresh()
     }
 
@@ -64,22 +92,26 @@ class SourcesFragment : PreferenceFragmentCompat() {
             val current = server != null
             val status = server?.let { FeedConnection.statusFor(it) }
             val mode = policy.mode(provider)
+            val managed = provider.endpoint == Endpoint.Managed
             val state = when {
-                mode == SourceMode.DISABLED -> null
-                provider in pending -> getString(if (policy.reason == Reason.WORLD) R.string.source_world else R.string.source_area)
-                provider.endpoint is Endpoint.Editable && !current -> getString(R.string.source_needs_server)
-                provider.endpoint == Endpoint.Managed -> getString(if (prefs.serviceEnabled &&
-                    ServiceStatus.state == ServiceStatus.State.CONNECTED) R.string.chip_listening else R.string.feed_not_connected)
-                !current -> getString(R.string.source_unapproved)
-                provider !in policy.activeFeeds -> getString(R.string.source_standby)
-                !prefs.serviceEnabled -> getString(R.string.state_disabled)
-                status == FeedConnection.SLEEPING -> getString(R.string.feed_sleeping)
-                status != null -> getString(R.string.feed_connected, status)
-                else -> getString(R.string.feed_not_connected)
+                mode == SourceMode.DISABLED -> R.string.chip_off
+                provider in pending -> if (policy.reason == Reason.WORLD) R.string.source_world else R.string.source_area
+                provider.endpoint is Endpoint.Editable && !current -> R.string.source_needs_server
+                !managed && !current -> R.string.source_unapproved
+                !managed && provider !in policy.activeFeeds -> R.string.source_standby
+                !prefs.serviceEnabled -> R.string.state_disabled
+                managed && ServiceStatus.state == ServiceStatus.State.CONNECTED -> R.string.source_connected
+                managed && ServiceStatus.state == ServiceStatus.State.CONNECTING -> R.string.fg_connecting
+                status == FeedConnection.SLEEPING -> R.string.feed_sleeping
+                status != null -> R.string.source_connected
+                else -> R.string.feed_not_connected
             }
-            findPreference<Preference>(provider.id)?.summary = listOfNotNull(
-                choices[mode.ordinal], server?.let(FeedAddress::label), state
-            ).joinToString(" · ")
+            val product = if (Product.EARLY_WARNING in provider.products) R.string.source_warning else R.string.source_catalogue
+            findPreference<SourceRow>(provider.id)?.apply {
+                offline = state == R.string.feed_not_connected
+                summary = getString(product) + " · " + getString(state) + "\n" +
+                    listOfNotNull(choices[mode.ordinal], server?.let(FeedAddress::label)).joinToString(" · ")
+            }
         }
     }
 
@@ -90,7 +122,8 @@ class SourcesFragment : PreferenceFragmentCompat() {
             hint = endpoint.suggested ?: getString(R.string.feed_server)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
-            setText(policy.approved[provider] ?: prefs.raw.getString("draft_${provider.id}", ""))
+            val saved = policy.approved[provider] ?: prefs.raw.getString("draft_${provider.id}", null)
+            setText(saved?.let { FeedAddress.forEditing(endpoint, it) })
             val margin = (24 * resources.displayMetrics.density).toInt()
             setPaddingRelative(margin, paddingTop, margin, paddingBottom)
         } else null
@@ -116,6 +149,15 @@ class SourcesFragment : PreferenceFragmentCompat() {
             }
             shown.dismiss()
             val old = SourcePolicy(prefs)
+            val sameRecipient = when (endpoint) {
+                Endpoint.Managed -> prefs.disclaimerShown
+                else -> address != null && old.approved[provider] == address
+            }
+            if (mode != SourceMode.DISABLED && old.mode(provider) != SourceMode.DISABLED && sameRecipient) {
+                if (old.mode(provider) != mode) applyChoice(provider, mode, address)
+                refresh()
+                return@setOnClickListener
+            }
             val message = when {
                 mode == SourceMode.DISABLED -> getString(R.string.source_disable, provider.displayName)
                 endpoint == Endpoint.Managed -> getString(R.string.disclaimer_full)

@@ -84,3 +84,13 @@ move to that place. Its cell covers the centre, while the catalogue checks the
 circle. Check that My location keeps its slot. Turn off alerts and verify that
 the waves disappear. With push enabled, disabling the catalogue must leave the
 warning server and registration intact.
+
+### Source setup
+
+Changing Automatic to Always enabled or back keeps approval for the same recipient.
+Check that editing the address still requires disclosure. Show a short host and port
+only when parsing it reproduces the exact endpoint, including transport security.
+
+Future work includes scanning a QR code into the address field. Treat it as untrusted
+draft text. Validate it through the provider, show the recipient and require normal
+consent before making a connection.
