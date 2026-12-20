@@ -206,6 +206,10 @@ updated. Deploy EarthPing first.
 
 ## Future interpolation across models
 
+The [intensity version reference](https://github.com/LjLies/ShakePing/blob/ba692e4c473c0c44c11407416a8574d4820f67cf/docs/INTENSITY-VERSIONS.md)
+defines the calculations for this protocol revision. Any blend that
+changes matching needs a new documented version and compatibility tests.
+
 Evaluate all four approaches together. Start with published applicability
 ranges, then estimate where each performs well on independent data by
 magnitude scale, source distance, depth quality and tectonic region.

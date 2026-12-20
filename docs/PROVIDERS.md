@@ -389,6 +389,11 @@ Land each conceptual change in its own PR.
 
 ### ShakePing push intensity compatibility
 
+[ShakePing's intensity version reference](https://github.com/LjLies/ShakePing/blob/ba692e4c473c0c44c11407416a8574d4820f67cf/docs/INTENSITY-VERSIONS.md)
+defines each policy and its test cases. Follow its upgrade checklist before
+changing the calculation. When bumping `ShakePingProvider.INTENSITY_VERSION`,
+update both this link and the one in SHAKING.md to the corresponding revision.
+
 Only the ShakePing adapter negotiates this policy. Local decisions always
 use the installed estimator and the user's own thresholds. The WebSocket
 event stream, provider contours, magnitude rules, confidence and existing
