@@ -120,12 +120,9 @@
     <string name="watch_epicentre">最低規模</string>
     <string name="watch_choose_rule">請至少啟用一項規則。</string>
     <string name="watch_need_radius">若要使用規模，請將半徑設為大於零。</string>
-    <string name="centre_only">僅限 Google 中心網格</string>
     <string name="live_rules">部分規則需要即時串流</string>
-    <string name="feed_rule_hint">地震資料來源達到任一門檻即會通知。規模僅適用於震央在圓內的地震。Google 會在圓心套用自己的標準。</string>
     <string name="area_mmi">區域內預估最高達 MMI %s</string>
     <string name="watch_km">%d km</string>
-    <string name="places_desc">依優先順序排列地點。Google 會監看你所在地區以外的前三個不同區域。其他地點需要地震資料來源。監看地點的通知沒有倒數計時。</string>
     <string name="drag_hint">長按並拖曳來排序，或輕觸拖曳控點。</string>
     <string name="reorder_place">重新排列 %s</string>
     <string name="unsaved_place">尚未儲存變更</string>
@@ -136,7 +133,6 @@
     <string name="move_down">下移 %s</string>
     <string name="no_place_source">尚未設定來源</string>
     <string name="live_only">僅限即時串流</string>
-    <string name="feed_only">僅限地震資料來源</string>
     <string name="place_n">地點 %d</string>
     <string name="place_name">名稱</string>
     <string name="latitude">緯度</string>
@@ -403,4 +399,8 @@
         <item>規模 6 以上</item>
         <item>規模 7 以上</item>
     </string-array>
+    <string name="centre_only">僅限中心</string>
+    <string name="feed_rule_hint">達到任一門檻即可觸發通知。規模僅適用於圓內。</string>
+    <string name="places_desc">依優先順序排列地點。輕觸波形查看監測方式。關注地點的通知不會倒數。</string>
+    <string name="require_warning">優先提供地震預警</string>
 </resources>

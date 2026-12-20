@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping.feed
 
 import io.github.ljlies.earthping.WatchedPlace
+import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.feed.FeedRequest.Area
 import io.github.ljlies.earthping.geo.LatLng
@@ -27,7 +28,7 @@ fun planPush(primary: LatLng?, watches: List<WatchedPlace>): PushPlan {
 
     val pool = SlotPool(ShakePingProvider.id, ShakePingProvider.MAX_AREAS,
         primary?.let { area(it, 0, mmi = AlertCenter.FEED_MIN_MMI) })
-    val requested = watches.associate { watch ->
+    val requested = Places.warningOrder(watches).associate { watch ->
         val point = watch.place.latLng
         watch.id to listOfNotNull(
             watch.rules.minMmi?.let { area(point, watch.radiusKm, mmi = it) },

@@ -131,12 +131,9 @@
     <string name="watch_epicentre">Magnitudo minima</string>
     <string name="watch_choose_rule">Attiva almeno una regola.</string>
     <string name="watch_need_radius">Per la magnitudo scegli un raggio maggiore di zero.</string>
-    <string name="centre_only">Solo cella centrale Google</string>
     <string name="live_rules">Alcune regole richiedono il feed in diretta</string>
-    <string name="feed_rule_hint">I feed avvisano al raggiungimento di una delle due soglie. La magnitudo vale per gli epicentri nel cerchio. Google usa criteri propri al centro.</string>
     <string name="area_mmi">Stima fino a MMI %s nella zona</string>
     <string name="watch_km">%d km</string>
-    <string name="places_desc">Ordina i luoghi per priorità. Google monitora le prime tre aree distinte oltre alla tua. Per le altre serve un feed sismico. Gli avvisi non hanno conto alla rovescia.</string>
     <string name="drag_hint">Tieni premuto e trascina per riordinare, oppure tocca la maniglia.</string>
     <string name="reorder_place">Riordina %s</string>
     <string name="unsaved_place">Modifiche non salvate</string>
@@ -147,7 +144,6 @@
     <string name="move_down">Sposta %s in basso</string>
     <string name="no_place_source">Nessuna fonte configurata</string>
     <string name="live_only">Solo feed in diretta</string>
-    <string name="feed_only">Solo feed sismico</string>
     <string name="place_n">Luogo %d</string>
     <string name="place_name">Nome</string>
     <string name="latitude">Latitudine</string>
@@ -423,4 +419,8 @@
         <item>Magnitudo 6 e oltre</item>
         <item>Magnitudo 7 e oltre</item>
     </string-array>
+    <string name="centre_only">Solo centro</string>
+    <string name="feed_rule_hint">Basta una delle due soglie. La magnitudo vale nel cerchio.</string>
+    <string name="places_desc">Ordina i luoghi per priorità. Tocca l’onda per vedere come viene monitorato un luogo. I luoghi osservati ricevono notifiche senza conto alla rovescia.</string>
+    <string name="require_warning">Dai priorità all’allerta precoce</string>
 </resources>

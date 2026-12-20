@@ -64,6 +64,13 @@
             android:textSize="22sp" />
 
         <ImageButton
+            android:id="@+id/warning_wave"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/remove_place"
             android:layout_width="48dp"
             android:layout_height="48dp"

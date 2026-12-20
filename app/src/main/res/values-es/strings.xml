@@ -124,12 +124,9 @@
     <string name="watch_epicentre">Magnitud mínima</string>
     <string name="watch_choose_rule">Activa al menos una regla.</string>
     <string name="watch_need_radius">Para usar la magnitud, elige un radio mayor que cero.</string>
-    <string name="centre_only">Solo celda central de Google</string>
     <string name="live_rules">Algunas reglas necesitan conexión en directo</string>
-    <string name="feed_rule_hint">Las fuentes avisan al alcanzar cualquiera de los umbrales. La magnitud se aplica a epicentros dentro del círculo. Google usa sus propios criterios en el centro.</string>
     <string name="area_mmi">Hasta MMI %s estimado en la zona</string>
     <string name="watch_km">%d km</string>
-    <string name="places_desc">Ordena los lugares por prioridad. Google vigila las tres primeras zonas distintas de la tuya. Las demás necesitan una fuente sísmica. Los avisos no tienen cuenta atrás.</string>
     <string name="drag_hint">Mantén pulsado y arrastra para reordenar o toca el asa.</string>
     <string name="reorder_place">Reordenar %s</string>
     <string name="unsaved_place">Cambios sin guardar</string>
@@ -140,7 +137,6 @@
     <string name="move_down">Bajar %s</string>
     <string name="no_place_source">Sin fuente configurada</string>
     <string name="live_only">Solo en directo</string>
-    <string name="feed_only">Solo fuente sísmica</string>
     <string name="place_n">Lugar %d</string>
     <string name="place_name">Nombre</string>
     <string name="latitude">Latitud</string>
@@ -411,4 +407,8 @@
         <item>Magnitud 6 o más</item>
         <item>Magnitud 7 o más</item>
     </string-array>
+    <string name="centre_only">Solo el centro</string>
+    <string name="feed_rule_hint">Basta con alcanzar un umbral. La magnitud se aplica dentro del círculo.</string>
+    <string name="places_desc">Ordena los lugares por prioridad. Toca la onda para ver cómo se vigila el lugar. Los lugares vigilados reciben notificaciones sin cuenta atrás.</string>
+    <string name="require_warning">Dar prioridad a la alerta temprana</string>
 </resources>
