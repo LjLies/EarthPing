@@ -319,6 +319,7 @@
     <string name="history_map_empty">Konumu olan son uyarı yok.</string>
     <string name="history_quake_title">%s büyüklüğünde deprem</string>
     <string name="history_occurred">Oluş zamanı: %s</string>
+    <string name="history_occurred_received">Oluş zamanı: %1$s · %2$s sonra alındı</string>
     <string name="history_received">Alındı: %s</string>
     <string name="history_epicentre">Merkez üssü: %s</string>
     <string name="depth_km">derinlik %s km</string>

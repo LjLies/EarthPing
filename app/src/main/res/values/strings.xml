@@ -368,6 +368,7 @@
     <string name="history_map_empty">No recent alerts with a location.</string>
     <string name="history_quake_title">Magnitude %s earthquake</string>
     <string name="history_occurred">Occurred: %s</string>
+    <string name="history_occurred_received">Occurred: %1$s · received %2$s later</string>
     <string name="history_received">Received: %s</string>
     <string name="history_epicentre">Epicenter: %s</string>
     <string name="depth_km">depth %s km</string>

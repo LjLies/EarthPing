@@ -332,6 +332,7 @@
     <string name="history_map_empty">Nessuna allerta recente con una posizione.</string>
     <string name="history_quake_title">Terremoto di magnitudo %s</string>
     <string name="history_occurred">Avvenuto: %s</string>
+    <string name="history_occurred_received">Avvenuto: %1$s · ricevuta %2$s dopo</string>
     <string name="history_received">Ricevuta: %s</string>
     <string name="history_epicentre">Epicentro: %s</string>
     <string name="depth_km">profondità %s km</string>

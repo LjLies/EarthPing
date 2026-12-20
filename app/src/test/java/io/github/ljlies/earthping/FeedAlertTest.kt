@@ -10,7 +10,9 @@ import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
+import android.icu.util.MeasureUnit
 import io.github.ljlies.earthping.ui.intensityLabel
+import io.github.ljlies.earthping.ui.receiptDelay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -60,6 +62,19 @@ class FeedAlertTest {
         assertTrue(AlertHistory.list().isEmpty())
         AlertCenter.onFeedEvent(event(1, 4.5, 3, inside, id = "threshold"))
         assertEquals("Watch", AlertHistory.list().single().where)
+    }
+
+    @Test fun historyReceiptDelayUsesOneCompactUnit() {
+        fun check(ms: Long, value: Long, unit: MeasureUnit) {
+            val elapsed = receiptDelay(ms)
+            assertEquals(unit, elapsed.unit)
+            assertEquals(value, elapsed.number.toLong())
+        }
+        check(250, 250, MeasureUnit.MILLISECOND)
+        check(1200, 1, MeasureUnit.SECOND)
+        check(59_500, 1, MeasureUnit.MINUTE)
+        check(3_570_000, 1, MeasureUnit.HOUR)
+        check((30 * 60 + 58) * 60_000L, 31, MeasureUnit.HOUR)
     }
 
     @Test fun historyDistinguishesTheCentreFromTheWatchedMaximum() {

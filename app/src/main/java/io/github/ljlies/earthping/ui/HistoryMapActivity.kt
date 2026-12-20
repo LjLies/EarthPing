@@ -2,6 +2,9 @@ package io.github.ljlies.earthping.ui
 
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.widget.Button
@@ -132,8 +135,17 @@ class HistoryMapActivity : AppCompatActivity() {
         val lines = ArrayList<String>()
         if (!e.isEarthquake) lines += e.summary
         e.expiresMs?.let { lines += getString(R.string.history_until, at(it)) }
-        e.originMs?.let { lines += getString(R.string.history_occurred, at(it)) }
-        lines += getString(R.string.history_received, at(e.timeMs))
+        val origin = e.originMs
+        if (origin != null && origin <= e.timeMs) {
+            val occurred = DateFormat.getDateFormat(this).format(Date(origin)) + " " + tf.format(Date(origin))
+            val elapsed = receiptDelay(e.timeMs - origin)
+            val units = MeasureFormat.getInstance(resources.configuration.locales[0], MeasureFormat.FormatWidth.NARROW)
+            lines += getString(R.string.history_occurred_received, occurred, units.formatMeasures(elapsed))
+        } else {
+            // Missing origin or clock skew. Never describe a negative delay as "later".
+            origin?.let { lines += getString(R.string.history_occurred, at(it)) }
+            lines += getString(R.string.history_received, at(e.timeMs))
+        }
         e.position?.let { p ->
             val coords = String.format(Locale.US, "%.2f, %.2f", p.lat, p.lon)
             lines += if (e.isEarthquake) {
@@ -228,4 +240,12 @@ internal fun HistoryEntry.intensityLabel(ctx: Context): String? {
     return if (maximum != null && maximum != centre)
         ctx.getString(R.string.est_intensity_max, centre, maximum)
     else ctx.getString(R.string.est_intensity, centre)
+}
+
+/** Use the first receipt, even when later updates revise the origin. */
+internal fun receiptDelay(ms: Long): Measure = when {
+    ms < 1000 -> Measure(ms, MeasureUnit.MILLISECOND)
+    ms < 59_500 -> Measure(Math.round(ms / 1000.0), MeasureUnit.SECOND)
+    ms < 3_570_000 -> Measure(Math.round(ms / 60_000.0), MeasureUnit.MINUTE)
+    else -> Measure(Math.round(ms / 3_600_000.0), MeasureUnit.HOUR)
 }
