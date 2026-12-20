@@ -137,10 +137,9 @@ class HistoryMapActivity : AppCompatActivity() {
         e.expiresMs?.let { lines += getString(R.string.history_until, at(it)) }
         val origin = e.originMs
         if (origin != null && origin <= e.timeMs) {
-            val occurred = DateFormat.getDateFormat(this).format(Date(origin)) + " " + tf.format(Date(origin))
             val elapsed = receiptDelay(e.timeMs - origin)
             val units = MeasureFormat.getInstance(resources.configuration.locales[0], MeasureFormat.FormatWidth.NARROW)
-            lines += getString(R.string.history_occurred_received, occurred, units.formatMeasures(elapsed))
+            lines += getString(R.string.history_occurred_received, at(origin), units.formatMeasures(elapsed))
         } else {
             // Missing origin or clock skew. Never describe a negative delay as "later".
             origin?.let { lines += getString(R.string.history_occurred, at(it)) }
