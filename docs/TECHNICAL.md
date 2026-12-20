@@ -119,6 +119,9 @@ You can also set your location by hand. Precision doesn't matter much: the alert
 
 ## Limits on estimated shaking
 
+See the [five-model comparison](SHAKING.md) for the numerical runs, observed
+threshold misses, sources and reproducible data behind these provisional limits.
+
 EarthPing has used the hypocentral form of [Allen, Wald and Worden
 (2012)](https://doi.org/10.1007/s10950-012-9278-7) since the initial Alertroid
 commit (00e4602). ShakePing introduced it for push matching in f3aa5047.
