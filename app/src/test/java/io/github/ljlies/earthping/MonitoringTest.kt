@@ -1,0 +1,76 @@
+package io.github.ljlies.earthping
+
+import io.github.ljlies.earthping.feed.FeedConnection
+import io.github.ljlies.earthping.feed.planPush
+import io.github.ljlies.earthping.provider.*
+import io.github.ljlies.earthping.service.ServiceStatus
+import io.github.ljlies.earthping.ui.Monitoring
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class MonitoringTest {
+    private val prefs = Prefs(RuntimeEnvironment.getApplication()).apply {
+        serviceEnabled = true
+        manualLocationEnabled = true
+        manualLocation = Place("Home", -20.0, 0.0).latLng
+    }
+    private val watches = List(22) { WatchedPlace(Place("P$it", it * 2.0, 0.0), radiusKm = 50) }
+
+    @Test fun warningPreferenceSurvivesReorderAndReservesHomeInBothPlans() {
+        val important = watches.last().copy(requireEarlyWarning = true)
+        prefs.watchedPlaces = watches.dropLast(1) + important
+        val snapshot = Monitoring(prefs)
+        assertEquals(important, snapshot.watches.last())
+        val cells = Places.googleCells(snapshot.home, snapshot.watches)
+        assertTrue(cells.first().primary)
+        assertEquals(listOf(important.place, watches[0].place, watches[1].place), cells.drop(1).map { it.place })
+        val push = planPush(snapshot.home!!.latLng, snapshot.watches)
+        assertFalse(important.id in push.incomplete)
+        assertTrue(watches[18].id in push.incomplete)
+        prefs.watchedPlaces = snapshot.watches.reversed()
+        assertEquals(important, prefs.watchedPlaces.first())
+        assertFalse(prefs.raw.contains("decoy_21_eew") && prefs.raw.getBoolean("decoy_21_eew", false))
+    }
+
+    @Test fun onlyConnectedAllocatedWarningsShowWave() {
+        prefs.watchedPlaces = watches.take(4)
+        SourcePolicy(prefs).save(SeismicPortalProvider, SourceMode.ALWAYS, SeismicPortalProvider.URL)
+        ServiceStatus.state = ServiceStatus.State.CONNECTED
+        ServiceStatus.topics = listOf("ea.${watches.first().place.token}")
+        try {
+            val snapshot = Monitoring(prefs) { "connected" }
+            val first = snapshot.routes(watches.first())
+            assertEquals(R.string.centre_only, first.single { it.earlyWarning }.scope)
+            assertFalse(snapshot.routes(watches[1]).any { it.earlyWarning })
+            val fourth = snapshot.routes(watches[3])
+            assertTrue(fourth.any { it.status == R.string.monitor_no_slot })
+            assertEquals(R.string.monitor_circle, fourth.single { it.available }.scope)
+            assertFalse(fourth.any { it.earlyWarning })
+            prefs.feedServer = "localhost:38002"
+            assertTrue(Monitoring(prefs) { "connected" }.routes(watches[3]).any { it.earlyWarning })
+            assertFalse(Monitoring(prefs) { null }.routes(watches[3]).any { it.earlyWarning })
+        } finally {
+            ServiceStatus.state = ServiceStatus.State.STOPPED
+            ServiceStatus.topics = emptyList()
+        }
+    }
+
+    @Test fun sleepingPushNeedsCurrentRegistrationAndEnoughFilters() {
+        prefs.watchedPlaces = watches
+        prefs.feedServer = "localhost:38002"
+        prefs.raw.edit().putBoolean("feed_push", true).apply()
+        prefs.pushRegisteredServer = SourcePolicy(prefs).pushServer
+        fun covered(watch: WatchedPlace) =
+            Monitoring(prefs) { FeedConnection.SLEEPING }.routes(watch).any { it.earlyWarning }
+        assertFalse(covered(watches[3]))
+        prefs.pushRegisteredUntil = System.currentTimeMillis() + 60_000
+        assertTrue(covered(watches[3]))
+        assertFalse(covered(watches.last()))
+    }
+}

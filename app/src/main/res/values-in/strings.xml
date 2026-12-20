@@ -120,12 +120,9 @@
     <string name="watch_epicentre">Magnitudo minimum</string>
     <string name="watch_choose_rule">Aktifkan minimal satu aturan.</string>
     <string name="watch_need_radius">Untuk magnitudo, pilih radius lebih dari nol.</string>
-    <string name="centre_only">Hanya sel pusat Google</string>
     <string name="live_rules">Beberapa aturan perlu siaran langsung</string>
-    <string name="feed_rule_hint">Sumber gempa memberi tahu jika salah satu ambang tercapai. Magnitudo berlaku untuk episentrum dalam lingkaran. Google memakai kriteria sendiri di pusat lingkaran.</string>
     <string name="area_mmi">Perkiraan hingga MMI %s di area</string>
     <string name="watch_km">%d km</string>
-    <string name="places_desc">Urutkan tempat berdasarkan prioritas. Google memantau tiga wilayah berbeda pertama selain wilayah Anda. Tempat lain perlu sumber data gempa. Peringatan tanpa hitung mundur.</string>
     <string name="drag_hint">Tekan lama dan seret untuk mengubah urutan, atau ketuk gagang.</string>
     <string name="reorder_place">Ubah urutan %s</string>
     <string name="unsaved_place">Perubahan belum disimpan</string>
@@ -136,7 +133,6 @@
     <string name="move_down">Turunkan %s</string>
     <string name="no_place_source">Belum ada sumber</string>
     <string name="live_only">Hanya siaran langsung</string>
-    <string name="feed_only">Hanya sumber data gempa</string>
     <string name="place_n">Tempat %d</string>
     <string name="place_name">Nama</string>
     <string name="latitude">Lintang</string>
@@ -403,4 +399,8 @@
         <item>Magnitudo 6 ke atas</item>
         <item>Magnitudo 7 ke atas</item>
     </string-array>
+    <string name="centre_only">Hanya sel pusat</string>
+    <string name="feed_rule_hint">Salah satu ambang cukup untuk memicu notifikasi. Magnitudo berlaku untuk episentrum di dalam lingkaran. Sel pusat mengikuti aturan layanan.</string>
+    <string name="places_desc">Urutkan tempat berdasarkan prioritas. Gelombang menandakan sumber peringatan dini terhubung. Tempat yang dipantau menerima notifikasi tanpa hitung mundur.</string>
+    <string name="require_warning">Prioritaskan untuk peringatan dini</string>
 </resources>

@@ -68,6 +68,13 @@
         </LinearLayout>
     </LinearLayout>
 
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/require_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/require_warning" />
+
     <TextView
         android:id="@+id/rule_hint"
         style="@style/Body"

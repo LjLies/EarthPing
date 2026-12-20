@@ -31,13 +31,16 @@ object Places {
     // Keep the personal slot free even while waiting for the first location fix.
     private const val GOOGLE_WATCHED_CELLS = GoogleProvider.MAX_CELLS - 1
 
+    /** The personal slot is reserved separately. Preserve list order within each group. */
+    fun warningOrder(watches: List<WatchedPlace>) = watches.sortedByDescending { it.requireEarlyWarning }
+
     fun googleCells(primary: Place?, watches: List<WatchedPlace>): List<Subscription> {
         val home = primary?.let { Subscription(it, primary = true) }
         val capacity = if (home == null) GOOGLE_WATCHED_CELLS else GoogleProvider.MAX_CELLS
         val pool = SlotPool(GoogleProvider.id, capacity, home?.token)
         val cells = mutableMapOf<String, Subscription>()
         home?.let { cells[it.token] = it }
-        val demands = watches.map { watch ->
+        val demands = warningOrder(watches).map { watch ->
             val cell = Subscription(watch.place, primary = false)
             cells.putIfAbsent(cell.token, cell)
             Demand(watch.id, listOf(Offer(pool, listOf(cell.token))))

@@ -16,6 +16,8 @@ import io.github.ljlies.earthping.alert.QuakeRules
 import io.github.ljlies.earthping.geo.Geo
 
 internal class WatchControls(private val activity: Activity, existing: WatchedPlace?) {
+    private val warning = activity.findViewById<android.widget.CompoundButton>(R.id.require_warning)
+    val requireEarlyWarning get() = warning.isChecked
     private val radius = activity.findViewById<SeekBar>(R.id.radius)
     private val shaking = activity.findViewById<Spinner>(R.id.shaking)
     private val epicentre = activity.findViewById<Spinner>(R.id.epicentre)
@@ -30,6 +32,7 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
     init {
         activity.findViewById<View>(R.id.watch_settings).visibility = View.VISIBLE
         val initial = existing?.rules ?: QuakeRules(minMmi = 3)
+        warning.isChecked = existing?.requireEarlyWarning == true
         radius.max = sizes.lastIndex
         radius.progress = sizes.indexOf(existing?.radiusKm ?: 0)
         radius.keyProgressIncrement = 1
@@ -46,9 +49,10 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
     }
 
     val radiusKm get() = sizes[radius.progress]
-    val state get() = listOf(radius.progress, shaking.selectedItemPosition, epicentre.selectedItemPosition)
+    val state get() = listOf(radius.progress, shaking.selectedItemPosition, epicentre.selectedItemPosition, requireEarlyWarning)
 
     fun watch(change: () -> Unit) {
+        warning.setOnCheckedChangeListener { _, _ -> change() }
         radius.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) = change()
             override fun onStartTrackingTouch(bar: SeekBar) {}

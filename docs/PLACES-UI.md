@@ -68,8 +68,19 @@ the last watch needing a feed. The feed should enter standby. Reintroduce the
 need and check that it resumes without another prompt. Try Always enabled.
 A report must not start a personal countdown.
 
-Try changing to a test ShakePing endpoint. Check the replacement warning,
+Enable a test ShakePing endpoint alongside SeismicPortal. Check concurrent delivery,
 the separate push disclosure and the fallback to a live connection. Check with
 the screen off and after a network change. Turn Google off briefly and verify
 feed status and receipt, then restore it. Check re-enabling Google reconnects
 without changing the watched list or spending a second slot on the same cell.
+
+### Monitoring details
+
+Open the info icon beside a saved place name. Check the saved snapshot against
+the live connections. With only a cell provider and a catalogue, the fourth
+distinct watch outside home should show a missing cell slot and reports only.
+Prioritise it for early warning and save. After reconnection the wave should
+move to that place. Its cell covers the centre, while the catalogue checks the
+circle. Check that My location keeps its slot. Turn off alerts and verify that
+the waves disappear. With push enabled, disabling the catalogue must leave the
+warning server and registration intact.

@@ -12,16 +12,13 @@ import android.widget.TextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.github.ljlies.earthping.Place
-import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.WatchedPlace
-import io.github.ljlies.earthping.provider.SourcePolicy
-import io.github.ljlies.earthping.feed.planPush
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.service.ListenerService
 import java.util.Locale
+import io.github.ljlies.earthping.service.ServiceStatus
 
 /** My location stays first. Only the watched list is reorderable. */
 class PlacesFragment : Fragment(R.layout.fragment_places) {
@@ -39,6 +36,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
 
     override fun onResume() {
         super.onResume()
+        ServiceStatus.addListener(statusChanged)
         val manual = prefs.manualLocation?.takeIf { prefs.manualLocationEnabled }
         val summary = if (manual == null) getString(R.string.location_auto_summary) else {
             val name = prefs.manualLocationName?.takeIf { it.isNotBlank() }
@@ -47,6 +45,52 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         }
         requireView().findViewById<TextView>(R.id.my_location_summary).text = summary
         render()
+    }
+
+    private val statusChanged: () -> Unit = {
+        view?.post { if (isResumed && !isHidden && view != null) refreshMonitoring() }
+    }
+
+    override fun onPause() {
+        ServiceStatus.removeListener(statusChanged)
+        super.onPause()
+    }
+
+    // Refresh in place so reconnects do not interrupt a drag or TV focus.
+    private fun refreshMonitoring() {
+        val snapshot = Monitoring(prefs)
+        val entries = snapshot.watches.associateBy { it.id }
+        val list = requireView().findViewById<LinearLayout>(R.id.watched_list)
+        requireView().findViewById<View>(R.id.personal_wave).visibility =
+            if (snapshot.routes(null).any { it.earlyWarning }) View.VISIBLE else View.GONE
+        requireView().findViewById<Button>(R.id.review_sources).apply {
+            visibility = if (snapshot.policy.pending.isEmpty()) View.GONE else View.VISIBLE
+            setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
+        }
+        for (i in 0 until list.childCount) {
+            val row = list.getChildAt(i)
+            val entry = entries[row.tag as String] ?: continue
+            val point = entry.place
+            val routes = snapshot.routes(entry)
+            val warning = routes.any { it.earlyWarning }
+            row.findViewById<View>(R.id.warning_wave).visibility = if (warning) View.VISIBLE else View.GONE
+            val hasFeed = snapshot.policy.activeFeeds.isNotEmpty()
+            val note = when {
+                routes.none { it.status != R.string.monitor_no_slot } -> R.string.no_place_source
+                entry.requireEarlyWarning && !warning ->
+                    if (routes.any { it.available }) R.string.monitor_reports_only else R.string.monitor_no_warning
+                !hasFeed && entry.radiusKm > 0 -> R.string.centre_only
+                routes.any { it.limitedPush } -> R.string.live_rules
+                else -> null
+            }
+            row.findViewById<TextView>(R.id.row_detail).text = listOfNotNull(
+                String.format(Locale.US, "%.3f, %.3f", point.lat, point.lon),
+                if (entry.radiusKm > 0) getString(R.string.watch_km, entry.radiusKm) else null,
+                if (hasFeed) entry.rules.minMmi?.let { "MMI " + Geo.roman(it.toDouble()) + "+" } else null,
+                if (hasFeed) entry.rules.minMagnitude?.let { "M$it+" } else null,
+                note?.let { getString(it) }
+            ).joinToString(" · ")
+        }
     }
 
     // MainActivity hides tabs without pausing them. Feed settings may have changed.
@@ -65,36 +109,12 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         val entries = prefs.watchedPlaces
         requireView().findViewById<View>(R.id.drag_hint).visibility =
             if (tv || entries.size < 2) View.GONE else View.VISIBLE
-        val me = prefs.effectiveLocation()
-        val policy = SourcePolicy(prefs)
-        val cells = if (policy.googleEnabled) Places.googleCells(me?.let { Place("", it.lat, it.lon) }, entries)
-            .map { it.token }.toSet() else emptySet()
-        requireView().findViewById<Button>(R.id.review_sources).apply {
-            visibility = if (policy.pending.isEmpty()) View.GONE else View.VISIBLE
-            setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
-        }
-        val hasFeed = policy.activeFeeds.isNotEmpty()
-        val push = planPush(me, entries)
         entries.forEachIndexed { index, entry ->
             val row = rows[entry.id] ?: layoutInflater.inflate(R.layout.row_place, list, false)
             row.tag = entry.id
             list.addView(row)
             val point = entry.place
             row.findViewById<TextView>(R.id.row_title).text = point.name
-            val note = when {
-                !hasFeed && point.token !in cells -> R.string.no_place_source
-                !hasFeed && entry.radiusKm > 0 -> R.string.centre_only
-                hasFeed && prefs.feedPush && entry.id in push.incomplete -> R.string.live_rules
-                point.token !in cells -> R.string.feed_only
-                else -> null
-            }
-            row.findViewById<TextView>(R.id.row_detail).text = listOfNotNull(
-                String.format(Locale.US, "%.3f, %.3f", point.lat, point.lon),
-                if (entry.radiusKm > 0) getString(R.string.watch_km, entry.radiusKm) else null,
-                if (hasFeed) entry.rules.minMmi?.let { "MMI " + Geo.roman(it.toDouble()) + "+" } else null,
-                if (hasFeed) entry.rules.minMagnitude?.let { "M$it+" } else null,
-                note?.let { getString(it) }
-            ).joinToString(" · ")
             val edit = row.findViewById<View>(R.id.edit_place)
             edit.setOnClickListener { startActivity(LocationActivity.watched(requireContext(), entry.id)) }
             val drag = View.OnLongClickListener {
@@ -160,6 +180,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
                 next.requestFocus()
             }
         }
+        refreshMonitoring()
     }
 
     private fun move(id: String, destination: Int, control: Int) {

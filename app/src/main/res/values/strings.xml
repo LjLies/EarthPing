@@ -132,12 +132,9 @@
     <string name="watch_epicentre">Minimum magnitude</string>
     <string name="watch_choose_rule">Enable at least one rule.</string>
     <string name="watch_need_radius">Set a radius above zero to use magnitude.</string>
-    <string name="centre_only">Google centre cell only</string>
     <string name="live_rules">Some rules need a live feed</string>
-    <string name="feed_rule_hint">Feeds alert for either threshold. Magnitude applies to epicentres inside the circle. Google uses its own rules at the centre.</string>
     <string name="area_mmi">Estimated up to MMI %s in the area</string>
     <string name="watch_km">%d km</string>
-    <string name="places_desc">Order places by priority. Google watches the first three distinct areas outside yours. Extra places need an earthquake feed. Watched alerts have no countdown.</string>
     <string name="drag_hint">Hold and drag to reorder, or tap the handle.</string>
     <string name="reorder_place">Reorder %s</string>
     <string name="unsaved_place">Unsaved changes</string>
@@ -148,7 +145,6 @@
     <string name="move_down">Move %s down</string>
     <string name="no_place_source">No source configured</string>
     <string name="live_only">Live feed only</string>
-    <string name="feed_only">Earthquake feed only</string>
     <string name="place_n">Place %d</string>
     <string name="place_name">Name</string>
     <string name="latitude">Latitude</string>
@@ -503,4 +499,22 @@ Automatic keeps early warning sources available and uses a report feed when a wa
     <string name="review_sources">Review earthquake sources</string>
     <string name="review_summary">An additional source could provide more reports. Review coverage and battery use before connecting.</string>
     <string name="source_no_active">No active earthquake source</string>
+    <string name="places_desc">Order places by priority. The wave marks a connected early warning source. Watched places receive notifications without a countdown.</string>
+    <string name="feed_rule_hint">Either threshold can trigger a notification. Magnitude applies to epicentres inside the circle. Centre cells use the service’s own rules.</string>
+    <string name="centre_only">Centre cell only</string>
+    <string name="require_warning">Prioritise for early warning</string>
+    <string name="monitoring">How this place is monitored</string>
+    <string name="warning_connected">Early warning source connected</string>
+    <string name="monitor_reports_only">Reports only · Early warning unavailable</string>
+    <string name="monitor_unavailable">No source currently monitoring this place</string>
+    <string name="monitor_no_warning">Early warning unavailable</string>
+    <string name="monitor_live">Connected</string>
+    <string name="monitor_push">Waiting for push</string>
+    <string name="monitor_warning">Early warning</string>
+    <string name="monitor_reports">Earthquake reports</string>
+    <string name="monitor_no_slot">No slot assigned</string>
+    <string name="monitor_circle">Whole circle · Your thresholds</string>
+    <string name="monitor_point">Point · Local shaking</string>
+    <string name="monitor_cell">Centre cell · Service rules</string>
+    <string name="monitor_note">This snapshot uses your saved settings. A connection cannot guarantee advance notice.</string>
 </resources>

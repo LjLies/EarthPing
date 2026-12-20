@@ -122,12 +122,9 @@
     <string name="watch_epicentre">Ελάχιστο μέγεθος</string>
     <string name="watch_choose_rule">Ενεργοποιήστε τουλάχιστον έναν κανόνα.</string>
     <string name="watch_need_radius">Για το μέγεθος επίλεξε ακτίνα μεγαλύτερη από μηδέν.</string>
-    <string name="centre_only">Μόνο κεντρικό κελί Google</string>
     <string name="live_rules">Ορισμένοι κανόνες απαιτούν ζωντανή ροή</string>
-    <string name="feed_rule_hint">Οι ροές ειδοποιούν όταν καλύπτεται ένα από τα δύο όρια. Το μέγεθος αφορά επίκεντρα εντός του κύκλου. Η Google χρησιμοποιεί δικά της κριτήρια στο κέντρο.</string>
     <string name="area_mmi">Εκτίμηση έως MMI %s στην περιοχή</string>
     <string name="watch_km">%d km</string>
-    <string name="places_desc">Βάλτε τις τοποθεσίες σε σειρά προτεραιότητας. Η Google παρακολουθεί τις τρεις πρώτες διαφορετικές περιοχές πέρα από τη δική σας. Οι υπόλοιπες χρειάζονται σεισμική ροή. Οι ειδοποιήσεις δεν έχουν αντίστροφη μέτρηση.</string>
     <string name="drag_hint">Πατήστε παρατεταμένα και σύρετε για αλλαγή σειράς ή πατήστε τη λαβή.</string>
     <string name="reorder_place">Αλλαγή σειράς: %s</string>
     <string name="unsaved_place">Μη αποθηκευμένες αλλαγές</string>
@@ -138,7 +135,6 @@
     <string name="move_down">Μετακίνηση κάτω: %s</string>
     <string name="no_place_source">Δεν έχει οριστεί πηγή</string>
     <string name="live_only">Μόνο ζωντανή ροή</string>
-    <string name="feed_only">Μόνο σεισμική ροή</string>
     <string name="place_n">Τοποθεσία %d</string>
     <string name="place_name">Όνομα</string>
     <string name="latitude">Γεωγρ. πλάτος</string>
@@ -407,4 +403,8 @@
         <item>Μέγεθος 6 και άνω</item>
         <item>Μέγεθος 7 και άνω</item>
     </string-array>
+    <string name="centre_only">Μόνο το κεντρικό κελί</string>
+    <string name="feed_rule_hint">Αρκεί ένα από τα όρια. Το μέγεθος αφορά επίκεντρα εντός του κύκλου. Για το κεντρικό κελί ισχύουν οι κανόνες της υπηρεσίας.</string>
+    <string name="places_desc">Ταξινομήστε τα μέρη κατά προτεραιότητα. Το κύμα δείχνει συνδεδεμένη πηγή έγκαιρης προειδοποίησης. Οι ειδοποιήσεις για αυτά τα μέρη δεν έχουν αντίστροφη μέτρηση.</string>
+    <string name="require_warning">Προτεραιότητα για έγκαιρη προειδοποίηση</string>
 </resources>

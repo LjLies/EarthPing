@@ -122,12 +122,9 @@
     <string name="watch_epicentre">En düşük büyüklük</string>
     <string name="watch_choose_rule">En az bir kuralı etkinleştirin.</string>
     <string name="watch_need_radius">Büyüklük için sıfırdan büyük bir yarıçap seçin.</string>
-    <string name="centre_only">Yalnızca merkezdeki Google hücresi</string>
     <string name="live_rules">Bazı kurallar canlı akış gerektirir</string>
-    <string name="feed_rule_hint">Akışlar iki eşikten biri karşılandığında uyarır. Büyüklük, merkez üssü daire içinde olan depremler için geçerlidir. Google merkezde kendi ölçütlerini kullanır.</string>
     <string name="area_mmi">Bölgede tahmini en fazla MMI %s</string>
     <string name="watch_km">%d km</string>
-    <string name="places_desc">Yerleri önceliğe göre sıralayın. Google kendi bölgeniz dışında ilk üç farklı bölgeyi izler. Diğerleri için deprem akışı gerekir. Bu bildirimlerde geri sayım yoktur.</string>
     <string name="drag_hint">Sıralamak için basılı tutup sürükleyin veya tutamaca dokunun.</string>
     <string name="reorder_place">Sırala: %s</string>
     <string name="unsaved_place">Kaydedilmemiş değişiklikler</string>
@@ -138,7 +135,6 @@
     <string name="move_down">Aşağı taşı: %s</string>
     <string name="no_place_source">Kaynak ayarlanmadı</string>
     <string name="live_only">Yalnızca canlı akış</string>
-    <string name="feed_only">Yalnızca deprem akışı</string>
     <string name="place_n">Yer %d</string>
     <string name="place_name">Ad</string>
     <string name="latitude">Enlem</string>
@@ -407,4 +403,8 @@
         <item>Büyüklük 6 ve üzeri</item>
         <item>Büyüklük 7 ve üzeri</item>
     </string-array>
+    <string name="centre_only">Yalnızca merkez hücre</string>
+    <string name="feed_rule_hint">Eşiklerden birinin aşılması yeterlidir. Büyüklük, daire içindeki merkez üsleri için geçerlidir. Merkez hücrede hizmetin kuralları geçerlidir.</string>
+    <string name="places_desc">Yerleri önceliğe göre sıralayın. Dalga, erken uyarı kaynağının bağlı olduğunu gösterir. İzlenen yerler için geri sayım olmadan bildirim alırsınız.</string>
+    <string name="require_warning">Erken uyarıya öncelik ver</string>
 </resources>

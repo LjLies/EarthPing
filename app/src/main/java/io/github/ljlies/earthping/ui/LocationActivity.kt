@@ -29,6 +29,20 @@ class LocationActivity : AppCompatActivity() {
     private lateinit var editor: PlaceEditor
     private val watchId by lazy { intent.getStringExtra(WATCH) }
 
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        if (watchId != "") {
+            menu.add(R.string.monitoring).apply {
+                setIcon(R.drawable.ic_pref_info)
+                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+                setOnMenuItemClickListener {
+                    showMonitoring(this@LocationActivity, prefs, watchId)
+                    true
+                }
+            }
+        }
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_location)
@@ -115,7 +129,8 @@ class LocationActivity : AppCompatActivity() {
                 val radius = controls.radiusKm
                 val latest = prefs.watchedPlaces.toMutableList()
                 if (watchId == "") {
-                    latest += WatchedPlace(point, radiusKm = radius, rules = rules)
+                    latest += WatchedPlace(point, radiusKm = radius, rules = rules,
+                        requireEarlyWarning = controls.requireEarlyWarning)
                 } else {
                     val index = latest.indexOfFirst { it.id == watchId }
                     if (index < 0) {
@@ -123,7 +138,8 @@ class LocationActivity : AppCompatActivity() {
                         finish()
                         return@setOnClickListener
                     }
-                    latest[index] = latest[index].copy(place = point, radiusKm = radius, rules = rules)
+                    latest[index] = latest[index].copy(place = point, radiusKm = radius, rules = rules,
+                        requireEarlyWarning = controls.requireEarlyWarning)
                 }
                 prefs.watchedPlaces = latest
             }

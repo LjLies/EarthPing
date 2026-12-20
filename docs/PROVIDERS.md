@@ -17,7 +17,9 @@ Use one map editor with a radius control. Watched matches give ordinary notifica
 Offer two independent rules, **Shaking in this area** (minimum Mercalli intensity)
 and **Epicentres in this area** (minimum magnitude). Either can trigger a notification.
 My location always uses shaking for personal warnings. For watched places default to
-accepting reports and offer **Require early warning**. This is a coverage requirement.
+accepting reports and offer **Prioritise for early warning**. Reserve the personal point first, then allocate
+limited warning cells and push filters to these watches in list order before the rest.
+Keep the saved list order unchanged. This preference never authorises a new provider.
 If only reports are available, keep delivering useful reports and show “Reports only,
 early warning unavailable”. A catalogue cannot fulfil this requirement. Even an EEW
 provider cannot guarantee positive lead time for a particular earthquake.
