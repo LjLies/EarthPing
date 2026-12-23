@@ -75,7 +75,9 @@ class FeedAlertTest {
         check(599_600, 10L to MeasureUnit.MINUTE)
         check(3_599_000, 1L to MeasureUnit.HOUR)
         check(90 * 60_000L, 1L to MeasureUnit.HOUR, 30L to MeasureUnit.MINUTE)
-        check((30 * 60 + 58) * 60_000L, 30L to MeasureUnit.HOUR, 58L to MeasureUnit.MINUTE)
+        check((9 * 60 + 59) * 60_000L, 9L to MeasureUnit.HOUR, 59L to MeasureUnit.MINUTE)
+        check(10 * 3_600_000L - 20_000, 10L to MeasureUnit.HOUR)
+        check((30 * 60 + 58) * 60_000L, 31L to MeasureUnit.HOUR)
         assertEquals("1 hr, 30 min", formatDelay(90 * 60_000L, java.util.Locale.US))
         assertTrue("小時" in formatDelay(90 * 60_000L, java.util.Locale.TAIWAN))
     }
