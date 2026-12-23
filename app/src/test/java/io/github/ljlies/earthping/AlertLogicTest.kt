@@ -107,6 +107,14 @@ class AlertLogicTest {
         assertEquals(Notifications.CH_NOTICE, posted.channelId)
         assertNull(posted.fullScreenIntent)
         assertEquals(android.app.Notification.GROUP_ALERT_SUMMARY, posted.groupAlertBehavior)
+        fun text() = nm.activeNotifications.single().notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)
+            .toString().replace('\u00a0', ' ')
+        assertTrue(text(), text().startsWith("Old report: 31 hr ago · "))
+        for ((minutes, age) in listOf(91 to "91 min", 140 to "2 hr, 20 min", 77 * 60 to "3 days, 5 hr", 431 * 60 to "18 days")) {
+            nm.cancelAll()
+            AlertCenter.deliverForScreenshot(google("late-$minutes", minutes * 60_000L), user)
+            assertTrue(text(), text().startsWith("Old report: $age ago · "))
+        }
 
         // The legacy format has no origin or position: the time it was issued decides
         val legacy = google("legacy", 0).copy(quake = null, issuedMs = System.currentTimeMillis() - 31 * hour)

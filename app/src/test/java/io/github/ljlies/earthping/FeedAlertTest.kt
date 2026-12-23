@@ -90,41 +90,41 @@ class FeedAlertTest {
         assertFalse(report.id in warning.otherIds)
     }
 
-    /** SeismicPortal revises old earthquakes: they are notified without sound, with their age. */
-    @Test fun oldReportsAreSilentAndSayTheirAge() {
+    /** SeismicPortal revises old earthquakes: one that first matches when old is not shown. */
+    @Test fun oldReportsAreHiddenUnlessAlreadyListed() {
         val prefs = setUp()
         val app = RuntimeEnvironment.getApplication()
         val nm = app.getSystemService(android.app.NotificationManager::class.java)
         nm.cancelAll()
         val watch = LatLng(-20.0, -50.0)
         prefs.watchedPlaces = listOf(WatchedPlace(Place("Watch", watch.lat, watch.lon), radiusKm = 50, rules = QuakeRules(minMagnitude = 4.5)))
-        val portal = FeedAddress.source(io.github.ljlies.earthping.provider.SeismicPortalProvider.URL)
-        fun notify(id: String, ageS: Int, mag: Double = 4.6, at: LatLng = watch): android.app.Notification {
-            nm.cancelAll()
-            AlertCenter.onFeedEvent(event(1, mag, 3, at, id = id, ageS = ageS).copy(source = portal))
-            return nm.activeNotifications.single().notification
-        }
-        fun silent(n: android.app.Notification) = n.group != null && n.groupAlertBehavior == android.app.Notification.GROUP_ALERT_SUMMARY
-        fun text(n: android.app.Notification) = n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().replace('\u00a0', ' ')
-
-        val recent = notify("recent", 89 * 60)
-        assertFalse(silent(recent))
-        assertFalse("Old report" in text(recent))
-        val justOld = notify("just-old", 91 * 60)
-        assertTrue(silent(justOld))
-        assertTrue(text(justOld), text(justOld).startsWith("Old report: 91 min ago · "))
-        val old = notify("old", 43 * 3600 + 23 * 60)
-        assertTrue(silent(old))
-        assertTrue(text(old), text(old).startsWith("Old report: 43 hr ago · "))
-        val older = notify("older", (17 * 24 + 23) * 3600)
-        assertTrue(text(older), text(older).startsWith("Old report: 18 days ago · "))
-        val days = notify("days", (3 * 24 + 5) * 3600)
-        assertTrue(text(days), text(days).startsWith("Old report: 3 days, 5 hr ago · "))
-        // Earthquakes anywhere, outside the watched places
         prefs.raw.edit().putString("feed_world", "5").commit()
-        val world = notify("world", 9 * 3600 + 32 * 60, 5.5, LatLng(-33.4, -70.6))
-        assertTrue(silent(world))
-        assertTrue(text(world), text(world).startsWith("Old report: 9 hr, 32 min ago · "))
+        val portal = FeedAddress.source(io.github.ljlies.earthping.provider.SeismicPortalProvider.URL)
+        fun report(id: String, ageMin: Int, mag: Double = 4.6, at: LatLng = watch) =
+            AlertCenter.onFeedEvent(event(1, mag, 3, at, id = id, ageS = ageMin * 60).copy(source = portal))
+
+        // Never seen before, for a watched place and worldwide
+        report("unseen", 91)
+        report("world", 18 * 24 * 60, 5.5, LatLng(-33.4, -70.6))
+        // Seen while fresh, but below the threshold until it was old
+        report("below", 5, 4.4)
+        report("below", 31 * 60, 4.5)
+        assertTrue(AlertHistory.list().isEmpty())
+        assertEquals(0, nm.activeNotifications.size)
+
+        // Up to 90 minutes it is an ordinary notification
+        report("slow", 89)
+        assertTrue(nm.activeNotifications.single().notification.groupAlertBehavior != android.app.Notification.GROUP_ALERT_SUMMARY)
+        assertEquals(1, AlertHistory.list().size)
+        // Revised when old: the same entry, and the notification still showing is updated silently
+        report("slow", 43 * 60, 4.8)
+        assertEquals(4.8, AlertHistory.list().single().magnitude!!, 0.0)
+        assertEquals(android.app.Notification.GROUP_ALERT_SUMMARY, nm.activeNotifications.single().notification.groupAlertBehavior)
+        // but once dismissed it doesn't come back
+        nm.cancelAll()
+        report("slow", 44 * 60, 4.9)
+        assertEquals(4.9, AlertHistory.list().single().magnitude!!, 0.0)
+        assertEquals(0, nm.activeNotifications.size)
     }
 
     @Test fun nearbyQuakeWarnsFromTheChosenConfidence() {

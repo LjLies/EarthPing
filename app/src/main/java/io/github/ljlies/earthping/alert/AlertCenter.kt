@@ -120,8 +120,8 @@ object AlertCenter {
     /** The same since the quake (or the alert) when the S-wave's arrival can't be worked out. */
     const val PASSED_UNPLACED_MS = 5 * 60_000L
     /**
-     * From this age an earthquake is notified without sound, and the notification says how old it
-     * is. Some agencies take half an hour or more to publish a quake for the first time.
+     * An earthquake that is first reported at this age or later is not shown for watched places or
+     * worldwide. For the user's own location it is notified without sound, with its age. Some agencies take half an hour or more to publish a quake for the first time.
      */
     const val OLD_MS = 90 * 60_000L
     private lateinit var app: Context
@@ -323,7 +323,7 @@ object AlertCenter {
                 val user = prefs.effectiveLocation()
                 if (user != null) { localQuake(a, user, isTest = false, receivedAt); return }
             }
-            watchedQuake(a, sub)
+            if (!hideOld(a)) watchedQuake(a, sub)
         } else {
             crisis(a, sub)
         }
@@ -740,6 +740,7 @@ object AlertCenter {
         val q = a.quake
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
+        val listed = AlertHistory.has(a.id)
         AlertHistory.add(app, a, sub, distanceKm = dist, note = if (a.isTestEvent) "Test" else null)
         if (place == null || sub.automaticDecoy) return
         val title = testPrefix(a) + str(R.string.notif_watched_quake, place.name, q?.magnitude?.let { "M${fmt1(it)}" } ?: "")
@@ -751,8 +752,7 @@ object AlertCenter {
                 append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.shakingMmi(q.magnitude, dist, q.depthKm))))
             }
         }
-        val age = oldAge(a)
-        notifyOther(a.id, Notifications.CH_WATCHED, title, withAge(age, text), silent || age != null)
+        notifyReport(a, title, text, silent, listed)
     }
 
     /** Public and SOS alerts: only Google sends them. */
@@ -775,13 +775,33 @@ object AlertCenter {
         notifyOther(a.id, if (local) Notifications.CH_CRISIS else Notifications.CH_WATCHED_PUBLIC, title, text, silent = previous != null)
     }
 
-    /**
-     * The age of an earthquake reported late, or null if it is recent. SeismicPortal revises
-     * earthquakes hours or even weeks later, and such a report may be the first that matches a
-     * watched place; Google may deliver an alert late too.
-     */
+    /** The age of an earthquake reported late, or null if it is recent. */
     private fun oldAge(a: Alert): Long? = (a.quake?.originMs ?: a.issuedMs)
         ?.let { System.currentTimeMillis() + prefs.clockOffsetMs - it }?.takeIf { it >= OLD_MS }
+
+    /**
+     * Whether to ignore an old earthquake for a watched place or worldwide. SeismicPortal revises
+     * earthquakes hours or even weeks later, and such a revision may be the first report that
+     * matches: the app was not running, or the place or its rules were changed since. One that is
+     * already listed is still revised.
+     */
+    private fun hideOld(a: Alert): Boolean {
+        val age = oldAge(a) ?: return false
+        if (AlertHistory.has(a.id)) return false
+        EventLog.log("Alert ${a.id} ignored: first reported ${age / 60_000} min after the earthquake")
+        return true
+    }
+
+    /**
+     * Notifies a quake for a watched place or worldwide. When it is old, a revision ([listed]
+     * already) only updates a notification that is still showing: a dismissed one doesn't come back.
+     */
+    private fun notifyReport(a: Alert, title: String, text: String, silent: Boolean, listed: Boolean) {
+        val old = oldAge(a) != null
+        if (old && listed && app.getSystemService(NotificationManager::class.java)
+                .activeNotifications.none { it.id == otherNotificationId(a.id) }) return
+        notifyOther(a.id, Notifications.CH_WATCHED, title, text, silent || old)
+    }
 
     private fun withAge(age: Long?, text: String) =
         if (age == null) text else listOf(str(R.string.notif_old_report, formatAge(age)), text).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -929,6 +949,7 @@ object AlertCenter {
         val place = match?.first?.place
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (place == null && !world && !nearby) return
+        if (hideOld(a)) return
         val silent = !feedNotified.add(a.id)
         while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())
         if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
@@ -938,12 +959,12 @@ object AlertCenter {
             return
         }
         val region = a.regionName?.let { regionLabel(it) }
+        val listed = AlertHistory.has(a.id)
         AlertHistory.add(app, a, null, distanceKm = user?.let { Geo.distanceKm(it, epi) }, where = region,
             note = if (a.isTestEvent) "Test" else null)
-        val age = oldAge(a)
-        notifyOther(a.id, Notifications.CH_WATCHED, testPrefix(a) + str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
-            withAge(age, listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
-                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · ")), silent || age != null)
+        notifyReport(a, testPrefix(a) + str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
+            listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
+                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "), silent, listed)
     }
 
     /**
