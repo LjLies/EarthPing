@@ -115,9 +115,11 @@ class FeedAlertTest {
         assertTrue(text(justOld), text(justOld).startsWith("Old report: 1 hr, 31 min ago · "))
         val old = notify("old", 43 * 3600 + 23 * 60)
         assertTrue(silent(old))
-        assertTrue(text(old), text(old).startsWith("Old report: 43 hr, 23 min ago · "))
+        assertTrue(text(old), text(old).startsWith("Old report: 43 hr ago · "))
         val older = notify("older", (17 * 24 + 23) * 3600)
-        assertTrue(text(older), text(older).startsWith("Old report: 17 days, 23 hr ago · "))
+        assertTrue(text(older), text(older).startsWith("Old report: 18 days ago · "))
+        val days = notify("days", (3 * 24 + 5) * 3600)
+        assertTrue(text(days), text(days).startsWith("Old report: 3 days, 5 hr ago · "))
         // Earthquakes anywhere, outside the watched places
         prefs.raw.edit().putString("feed_world", "5").commit()
         val world = notify("world", 9 * 3600 + 32 * 60, 5.5, LatLng(-33.4, -70.6))

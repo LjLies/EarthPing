@@ -786,12 +786,16 @@ object AlertCenter {
     private fun withAge(age: Long?, text: String) =
         if (age == null) text else listOf(str(R.string.notif_old_report, formatAge(age)), text).filter { it.isNotEmpty() }.joinToString(" · ")
 
-    /** Hours and minutes, or days and hours from two days on. */
+    /** Minutes matter up to ten hours, then whole hours; from two days on days and hours, from ten whole days. */
     private fun formatAge(ms: Long): String {
         val minutes = Math.round(ms / 60_000.0)
         val hours = Math.round(ms / 3600_000.0)
-        val parts = if (minutes < 48 * 60) listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
-            else listOf(Measure(hours / 24, MeasureUnit.DAY), Measure(hours % 24, MeasureUnit.HOUR))
+        val parts = when {
+            minutes < 10 * 60 -> listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
+            hours < 48 -> listOf(Measure(hours, MeasureUnit.HOUR))
+            hours < 10 * 24 -> listOf(Measure(hours / 24, MeasureUnit.DAY), Measure(hours % 24, MeasureUnit.HOUR))
+            else -> listOf(Measure(Math.round(hours / 24.0), MeasureUnit.DAY))
+        }
         // With the script spelled out, so that zh-TW always gets traditional characters.
         val locale = ULocale.addLikelySubtags(ULocale.forLocale(app.resources.configuration.locales[0]))
         return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
