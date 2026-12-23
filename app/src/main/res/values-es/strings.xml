@@ -32,6 +32,7 @@
     <string name="km_away">a %s km</string>
     <string name="km_from">a %1$s km de %2$s</string>
     <string name="est_intensity">intensidad estimada %s</string>
+    <string name="est_intensity_max">intensidad estimada %1$s (máx.\u00a0%2$s)</string>
     <string name="notif_update_title">Actualización · %s</string>
     <string name="stop_alarm">Detener alarma</string>
     <string name="close">Cerrar</string>
@@ -320,6 +321,7 @@
     <string name="history_map_empty">No hay alertas recientes con ubicación.</string>
     <string name="history_quake_title">Terremoto de magnitud %s</string>
     <string name="history_occurred">Ocurrido: %s</string>
+    <string name="history_occurred_received">Ocurrido: %1$s · recibido %2$s después</string>
     <string name="history_received">Recibido: %s</string>
     <string name="history_epicentre">Epicentro: %s</string>
     <string name="depth_km">profundidad %s km</string>

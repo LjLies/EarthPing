@@ -313,7 +313,7 @@ class StatusFragment : Fragment() {
             val detail = buildList {
                 add(df.format(Date(e.timeMs)))
                 e.distanceKm?.let { add(getString(R.string.km_away, Math.round(it).toString())) }
-                e.mmi?.let { add(getString(R.string.est_intensity, io.github.ljlies.earthping.geo.Geo.roman(it))) }
+                e.intensityLabel(ctx)?.let { add(it) }
                 if (e.revisions > 0) add(resources.getQuantityString(R.plurals.history_revisions, e.revisions, e.revisions))
                 e.source?.let { add(it) }
                 e.note?.let { add(noteLabel(ctx, it)) }

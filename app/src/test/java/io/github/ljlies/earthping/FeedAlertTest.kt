@@ -10,6 +10,10 @@ import io.github.ljlies.earthping.feed.FeedMessage
 import io.github.ljlies.earthping.feed.FeedParser
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
+import android.icu.util.MeasureUnit
+import io.github.ljlies.earthping.ui.formatDelay
+import io.github.ljlies.earthping.ui.intensityLabel
+import io.github.ljlies.earthping.ui.receiptDelay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -59,6 +63,108 @@ class FeedAlertTest {
         assertTrue(AlertHistory.list().isEmpty())
         AlertCenter.onFeedEvent(event(1, 4.5, 3, inside, id = "threshold"))
         assertEquals("Watch", AlertHistory.list().single().where)
+    }
+
+    @Test fun historyReceiptDelayIsExact() {
+        fun check(ms: Long, vararg parts: Pair<Long, MeasureUnit>) =
+            assertEquals(parts.toList(), receiptDelay(ms).map { it.number.toLong() to it.unit })
+        check(250, 0L to MeasureUnit.SECOND)
+        check(12_400, 12L to MeasureUnit.SECOND)
+        check(59_600, 1L to MeasureUnit.MINUTE)
+        check(200_000, 3L to MeasureUnit.MINUTE, 20L to MeasureUnit.SECOND)
+        check(599_600, 10L to MeasureUnit.MINUTE)
+        check(90 * 60_000L, 90L to MeasureUnit.MINUTE)
+        check(2 * 3_600_000L - 1000, 2L to MeasureUnit.HOUR)
+        check(150 * 60_000L, 2L to MeasureUnit.HOUR, 30L to MeasureUnit.MINUTE)
+        check((9 * 60 + 59) * 60_000L, 9L to MeasureUnit.HOUR, 59L to MeasureUnit.MINUTE)
+        check(10 * 3_600_000L - 20_000, 10L to MeasureUnit.HOUR)
+        check((30 * 60 + 58) * 60_000L, 31L to MeasureUnit.HOUR)
+        assertEquals("2 hr, 30 min", formatDelay(150 * 60_000L, java.util.Locale.US))
+        assertTrue("小時" in formatDelay(150 * 60_000L, java.util.Locale.TAIWAN))
+    }
+
+    @Test fun historyDelayAllowsForThisDevicesClock() {
+        val prefs = setUp()
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Watch", -20.0, -50.0), rules = QuakeRules(3, null)))
+        prefs.clockOffsetMs = -10_000 // this device is 10 s fast
+        AlertCenter.onFeedEvent(event(1, 6.0, 3, LatLng(-20.1, -50.0), id = "clock", ageS = 22))
+        assertEquals(12_000.0, AlertHistory.list().single().delayMs!!.toDouble(), 900.0)
+        // The clock is put right before a revision: the first receipt keeps its own correction.
+        prefs.clockOffsetMs = 0
+        AlertCenter.onFeedEvent(event(2, 6.1, 3, LatLng(-20.1, -50.0), id = "clock", ageS = 22))
+        val e = AlertHistory.list().single()
+        assertEquals(1, e.revisions)
+        assertEquals(12_000.0, e.delayMs!!.toDouble(), 900.0)
+        // A receipt before the earthquake means a wrong clock, not a delay.
+        assertEquals(null, e.copy(clockOffsetMs = -60_000).delayMs)
+    }
+
+    @Test fun historyKeepsMyLocationWhenALateRevisionMatchesAWatchedPlace() {
+        val prefs = setUp()
+        endWarning()
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Rome", 41.9, 12.5), radiusKm = 100, rules = QuakeRules(3, null)))
+        AlertCenter.onFeedEvent(event(1, 5.5, 3, LatLng(42.5, 13.3), id = "late"))
+        assertEquals("my location", AlertHistory.list().single().where)
+        endWarning()
+        val moved = LatLng(42.6, 13.3)
+        AlertCenter.onFeedEvent(event(2, 5.7, 3, moved, id = "late", ageS = 900))
+        val e = AlertHistory.list().single()
+        assertEquals("my location", e.where)
+        assertEquals(1, e.revisions)
+        assertEquals(Geo.distanceKm(user, moved), e.distanceKm!!, 0.001)
+        assertEquals(Geo.shakingMmi(5.7, e.distanceKm!!, e.depthKm), e.mmi!!, 0.001)
+        assertEquals(null, e.areaMmi)
+    }
+
+    @Test fun historyKeepsTheWatchedPlaceWhenARevisionNoLongerMatchesIt() {
+        val prefs = setUp()
+        prefs.raw.edit().putString("feed_world", "2").commit()
+        val place = Place("Santa Barbara", 34.42213, -119.70267)
+        prefs.watchedPlaces = listOf(WatchedPlace(place, radiusKm = 100, rules = QuakeRules(3, null)))
+        AlertCenter.onFeedEvent(event(1, 5.0, 3, LatLng(34.0, -119.0), id = "shrunk"))
+        assertTrue(AlertHistory.list().single().areaMmi != null)
+        val moved = LatLng(34.0, -118.0)
+        AlertCenter.onFeedEvent(event(2, 2.5, 3, moved, id = "shrunk"))
+        val e = AlertHistory.list().single()
+        assertEquals("Santa Barbara", e.where)
+        assertEquals(1, e.revisions)
+        assertEquals(Geo.distanceKm(place.latLng, moved), e.distanceKm!!, 0.001)
+        assertEquals("est. intensity I", e.intensityLabel(RuntimeEnvironment.getApplication()))
+    }
+
+    /** As when the warning is over (it would take ten minutes). */
+    private fun endWarning() {
+        AlertCenter::class.java.getDeclaredField("active").apply { isAccessible = true }.set(AlertCenter, null)
+    }
+
+    @Test fun historyDistinguishesTheCentreFromTheWatchedMaximum() {
+        val prefs = setUp()
+        val app = RuntimeEnvironment.getApplication()
+        val place = Place("Santa Barbara", 34.42213, -119.70267)
+        prefs.watchedPlaces = listOf(WatchedPlace(place, radiusKm = 500, rules = QuakeRules(3, 4.0)))
+        val portal = FeedAddress.source(io.github.ljlies.earthping.provider.SeismicPortalProvider.URL)
+        val quake = event(1, 2.9, 3, LatLng(33.5809, -118.3748))
+        val report = quake.copy(source = portal, id = "portal#san-pedro", quake = quake.quake!!.copy(depthKm = 10.0))
+        AlertCenter.onFeedEvent(report)
+        val entry = AlertHistory.list().single()
+        assertEquals(154.0, entry.distanceKm!!, 0.1)
+        assertEquals(1.0, entry.mmi!!, 0.001)
+        assertEquals(2.998, entry.areaMmi!!, 0.001)
+        assertEquals("est. intensity I (max III)", entry.intensityLabel(app)!!.replace('\u00a0', ' '))
+        val stored = org.json.JSONArray(java.io.File(Storage.of(app).filesDir, "history.json").readText())
+        assertEquals(entry.areaMmi!!, stored.getJSONObject(0).getDouble("areaMmi"), 0.0)
+
+        // Legacy entries and equal rounded estimates keep the short label.
+        assertEquals("est. intensity I", entry.copy(areaMmi = null).intensityLabel(app))
+        assertEquals("est. intensity I", entry.copy(areaMmi = 1.4).intensityLabel(app))
+
+        // A revision matching a point must not inherit the previous circle's maximum.
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Channel", 33.5809, -118.3748)))
+        AlertCenter.onFeedEvent(report.copy(revision = 2))
+        val revised = AlertHistory.list().single()
+        assertEquals("Channel", revised.where)
+        assertEquals("est. intensity III", revised.intensityLabel(app))
+        assertTrue(revised.areaMmi == null)
     }
 
     @Test fun watchedCircleMatchesShakingBeyondEdgeWithoutPersonalWarning() {

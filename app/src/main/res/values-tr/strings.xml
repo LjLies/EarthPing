@@ -32,6 +32,7 @@
     <string name="km_away">%s km uzakta</string>
     <string name="km_from">%2$s konumuna %1$s km</string>
     <string name="est_intensity">tahmini şiddet %s</string>
+    <string name="est_intensity_max">tahmini şiddet %1$s (maks.\u00a0%2$s)</string>
     <string name="notif_update_title">Güncelleme · %s</string>
     <string name="stop_alarm">Alarmı durdur</string>
     <string name="close">Kapat</string>
@@ -318,6 +319,7 @@
     <string name="history_map_empty">Konumu olan son uyarı yok.</string>
     <string name="history_quake_title">%s büyüklüğünde deprem</string>
     <string name="history_occurred">Oluş zamanı: %s</string>
+    <string name="history_occurred_received">Oluş zamanı: %1$s · %2$s sonra alındı</string>
     <string name="history_received">Alındı: %s</string>
     <string name="history_epicentre">Merkez üssü: %s</string>
     <string name="depth_km">derinlik %s km</string>

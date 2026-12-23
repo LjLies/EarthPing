@@ -32,6 +32,7 @@
     <string name="km_away">σε απόσταση %s km</string>
     <string name="km_from">%1$s km από: %2$s</string>
     <string name="est_intensity">εκτιμ. ένταση %s</string>
+    <string name="est_intensity_max">εκτιμ. ένταση %1$s (μέγ.\u00a0%2$s)</string>
     <string name="notif_update_title">Ενημέρωση · %s</string>
     <string name="stop_alarm">Σίγαση</string>
     <string name="close">Κλείσιμο</string>
@@ -318,6 +319,7 @@
     <string name="history_map_empty">Δεν υπάρχουν πρόσφατες ειδοποιήσεις με τοποθεσία.</string>
     <string name="history_quake_title">Σεισμός μεγέθους %s</string>
     <string name="history_occurred">Σημειώθηκε: %s</string>
+    <string name="history_occurred_received">Σημειώθηκε: %1$s · λήφθηκε %2$s αργότερα</string>
     <string name="history_received">Λήφθηκε: %s</string>
     <string name="history_epicentre">Επίκεντρο: %s</string>
     <string name="depth_km">βάθος %s km</string>

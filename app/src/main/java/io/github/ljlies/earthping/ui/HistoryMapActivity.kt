@@ -1,6 +1,11 @@
 package io.github.ljlies.earthping.ui
 
+import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import android.icu.util.ULocale
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.widget.Button
@@ -131,8 +136,15 @@ class HistoryMapActivity : AppCompatActivity() {
         val lines = ArrayList<String>()
         if (!e.isEarthquake) lines += e.summary
         e.expiresMs?.let { lines += getString(R.string.history_until, at(it)) }
-        e.originMs?.let { lines += getString(R.string.history_occurred, at(it)) }
-        lines += getString(R.string.history_received, at(e.timeMs))
+        val origin = e.originMs
+        val delay = e.delayMs
+        if (origin != null && delay != null) {
+            lines += unsplit(getString(R.string.history_occurred_received, at(origin), formatDelay(delay, resources.configuration.locales[0])))
+        } else {
+            // Missing origin or clock skew. Never describe a negative delay as "later".
+            origin?.let { lines += getString(R.string.history_occurred, at(it)) }
+            lines += getString(R.string.history_received, at(e.timeMs))
+        }
         e.position?.let { p ->
             val coords = String.format(Locale.US, "%.2f, %.2f", p.lat, p.lon)
             lines += if (e.isEarthquake) {
@@ -146,14 +158,23 @@ class HistoryMapActivity : AppCompatActivity() {
                     if (e.where == "my location") getString(R.string.history_km_from_you, Math.round(it).toString())
                     else getString(R.string.km_from, Math.round(it).toString(), where)
                 },
-                e.mmi?.let { getString(R.string.est_intensity, Geo.roman(it)) })
-            if (parts.isNotEmpty()) lines += parts.joinToString(" · ")
+                e.intensityLabel(this))
+            if (parts.isNotEmpty()) lines += unsplit(parts.joinToString(" · "))
         }
         if (e.revisions > 0 && e.updatedMs != null) {
             lines += resources.getQuantityString(R.plurals.history_updated, e.revisions, e.revisions, tf.format(Date(e.updatedMs)))
         }
         e.note?.let { lines += StatusFragment.noteLabel(this, it) }
         return lines.joinToString("\n")
+    }
+
+    /** If "a · b" needs two lines, it breaks after the dot, as long as b fits on a line of the card. */
+    private fun unsplit(line: String): String {
+        val cut = line.lastIndexOf(" · ").takeIf { it >= 0 }?.plus(3) ?: return line
+        val rest = line.substring(cut).replace(' ', '\u00a0')
+        // The card's margins and padding take 48dp.
+        val room = (resources.configuration.screenWidthDp - 48) * resources.displayMetrics.density
+        return if (findViewById<TextView>(R.id.detail_body).paint.measureText(rest) <= room) line.substring(0, cut) + rest else line
     }
 
     /** Fill colour from the estimated intensity, as on the warning screen. */
@@ -219,3 +240,33 @@ class HistoryMapActivity : AppCompatActivity() {
         s.getSourceAs<GeoJsonSource>(AREA)?.setGeoJson(FeatureCollection.fromFeatures(area))
     }
 }
+
+/** The maximum is for the watched circle, which may exclude the epicentre. */
+internal fun HistoryEntry.intensityLabel(ctx: Context): String? {
+    val centre = mmi?.let(Geo::roman) ?: return null
+    val maximum = areaMmi?.let(Geo::roman)
+    return if (maximum != null && maximum != centre)
+        ctx.getString(R.string.est_intensity_max, centre, maximum)
+    else ctx.getString(R.string.est_intensity, centre)
+}
+
+/** Seconds matter up to ten minutes, and minutes up to ten hours; hours are used from two. */
+internal fun receiptDelay(ms: Long): List<Measure> {
+    val seconds = Math.round(ms / 1000.0)
+    val parts = if (seconds < 600) {
+        listOf(Measure(seconds / 60, MeasureUnit.MINUTE), Measure(seconds % 60, MeasureUnit.SECOND))
+    } else {
+        val minutes = Math.round(ms / 60_000.0)
+        when {
+            minutes < 120 -> listOf(Measure(minutes, MeasureUnit.MINUTE))
+            minutes < 600 -> listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
+            else -> listOf(Measure(Math.round(ms / 3_600_000.0), MeasureUnit.HOUR))
+        }
+    }
+    return parts.filter { it.number.toLong() != 0L }.ifEmpty { parts.takeLast(1) }
+}
+
+/** With the script spelled out, so that zh-TW always gets traditional characters. */
+internal fun formatDelay(ms: Long, locale: Locale): String =
+    MeasureFormat.getInstance(ULocale.addLikelySubtags(ULocale.forLocale(locale)), MeasureFormat.FormatWidth.SHORT)
+        .formatMeasures(*receiptDelay(ms).toTypedArray())

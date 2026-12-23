@@ -32,6 +32,7 @@
     <string name="km_away">%s km jauhnya</string>
     <string name="km_from">%1$s km dari %2$s</string>
     <string name="est_intensity">perkiraan intensitas %s</string>
+    <string name="est_intensity_max">perkiraan intensitas %1$s (maks.\u00a0%2$s)</string>
     <string name="notif_update_title">Pembaruan · %s</string>
     <string name="stop_alarm">Hentikan alarm</string>
     <string name="close">Tutup</string>
@@ -316,6 +317,7 @@
     <string name="history_map_empty">Tidak ada peringatan terbaru dengan lokasi.</string>
     <string name="history_quake_title">Gempa magnitudo %s</string>
     <string name="history_occurred">Terjadi: %s</string>
+    <string name="history_occurred_received">Terjadi: %1$s · diterima %2$s kemudian</string>
     <string name="history_received">Diterima: %s</string>
     <string name="history_epicentre">Episentrum: %s</string>
     <string name="depth_km">kedalaman %s km</string>

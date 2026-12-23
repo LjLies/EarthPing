@@ -32,6 +32,7 @@
     <string name="km_away">距離 %s 公里</string>
     <string name="km_from">距離%2$s %1$s 公里</string>
     <string name="est_intensity">估計強度 %s</string>
+    <string name="est_intensity_max">估計強度 %1$s (最高\u00a0%2$s)</string>
     <string name="notif_update_title">更新 · %s</string>
     <string name="stop_alarm">停止警報音</string>
     <string name="close">關閉</string>
@@ -316,6 +317,7 @@
     <string name="history_map_empty">沒有附位置的最近警報。</string>
     <string name="history_quake_title">規模 %s 地震</string>
     <string name="history_occurred">發生時間：%s</string>
+    <string name="history_occurred_received">發生時間：%1$s · %2$s 後收到</string>
     <string name="history_received">接收時間：%s</string>
     <string name="history_epicentre">震央：%s</string>
     <string name="depth_km">深度 %s 公里</string>
