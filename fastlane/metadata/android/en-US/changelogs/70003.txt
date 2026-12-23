@@ -1,0 +1,7 @@
+• An alert that arrives after the shaking has passed is an ordinary notification, not the full-screen warning with the alarm
+• Watched places and "earthquakes anywhere": an earthquake first reported 90 minutes to 4 hours late is notified silently with its age, and later than that it is not shown
+• The alert map says how long after the earthquake the alert arrived, and the strongest shaking expected in the watched area
+• Shaking is no longer overestimated for shallow earthquakes very close by
+• Warnings are timed correctly on devices whose clock is wrong by an hour or more
+• New in Places: any number of watched places in your order, each with its own radius, minimum shaking or magnitude. Tap the wave to see which sources cover a place
+• ShakePing and SeismicPortal can run together, each Automatic, Always enabled or Disabled in Settings
