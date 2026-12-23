@@ -112,7 +112,7 @@ class FeedAlertTest {
         assertFalse("Old report" in text(recent))
         val justOld = notify("just-old", 91 * 60)
         assertTrue(silent(justOld))
-        assertTrue(text(justOld), text(justOld).startsWith("Old report: 1 hr, 31 min ago · "))
+        assertTrue(text(justOld), text(justOld).startsWith("Old report: 91 min ago · "))
         val old = notify("old", 43 * 3600 + 23 * 60)
         assertTrue(silent(old))
         assertTrue(text(old), text(old).startsWith("Old report: 43 hr ago · "))

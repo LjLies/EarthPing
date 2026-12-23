@@ -786,11 +786,12 @@ object AlertCenter {
     private fun withAge(age: Long?, text: String) =
         if (age == null) text else listOf(str(R.string.notif_old_report, formatAge(age)), text).filter { it.isNotEmpty() }.joinToString(" · ")
 
-    /** Minutes matter up to ten hours, then whole hours; from two days on days and hours, from ten whole days. */
+    /** Minutes only below two hours, whole hours from ten; days and hours from two days, whole days from ten. */
     private fun formatAge(ms: Long): String {
         val minutes = Math.round(ms / 60_000.0)
         val hours = Math.round(ms / 3600_000.0)
         val parts = when {
+            minutes < 2 * 60 -> listOf(Measure(minutes, MeasureUnit.MINUTE))
             minutes < 10 * 60 -> listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
             hours < 48 -> listOf(Measure(hours, MeasureUnit.HOUR))
             hours < 10 * 24 -> listOf(Measure(hours / 24, MeasureUnit.DAY), Measure(hours % 24, MeasureUnit.HOUR))
