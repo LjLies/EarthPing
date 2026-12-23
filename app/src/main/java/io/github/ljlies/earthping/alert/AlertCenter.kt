@@ -5,6 +5,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import android.icu.util.ULocale
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -115,6 +119,11 @@ object AlertCenter {
     const val PASSED_MS = 60_000L
     /** The same since the quake (or the alert) when the S-wave's arrival can't be worked out. */
     const val PASSED_UNPLACED_MS = 5 * 60_000L
+    /**
+     * From this age an earthquake is notified without sound, and the notification says how old it
+     * is. Some agencies take half an hour or more to publish a quake for the first time.
+     */
+    const val OLD_MS = 90 * 60_000L
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -372,7 +381,8 @@ object AlertCenter {
         EventLog.log("Alert ${a.id} arrived after the shaking: not a warning")
         AlertHistory.add(app, a, null, note = if (q.isTest) "Test" else null, local = true, distanceKm = q.distanceKm, at = q.user)
         val silent = synchronized(this) { !feedNotified.add(a.id) }
-        notifyOther(a.id, Notifications.CH_NOTICE, localTitle(q), localText(q), silent)
+        val age = oldAge(a)
+        notifyOther(a.id, Notifications.CH_NOTICE, localTitle(q), withAge(age, localText(q)), silent || age != null)
     }
 
     /**
@@ -741,7 +751,8 @@ object AlertCenter {
                 append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.shakingMmi(q.magnitude, dist, q.depthKm))))
             }
         }
-        notifyOther(a.id, Notifications.CH_WATCHED, title, text, silent)
+        val age = oldAge(a)
+        notifyOther(a.id, Notifications.CH_WATCHED, title, withAge(age, text), silent || age != null)
     }
 
     /** Public and SOS alerts: only Google sends them. */
@@ -764,6 +775,30 @@ object AlertCenter {
         notifyOther(a.id, if (local) Notifications.CH_CRISIS else Notifications.CH_WATCHED_PUBLIC, title, text, silent = previous != null)
     }
 
+    /**
+     * The age of an earthquake reported late, or null if it is recent. SeismicPortal revises
+     * earthquakes hours or even weeks later, and such a report may be the first that matches a
+     * watched place; Google may deliver an alert late too.
+     */
+    private fun oldAge(a: Alert): Long? = (a.quake?.originMs ?: a.issuedMs)
+        ?.let { System.currentTimeMillis() + prefs.clockOffsetMs - it }?.takeIf { it >= OLD_MS }
+
+    private fun withAge(age: Long?, text: String) =
+        if (age == null) text else listOf(str(R.string.notif_old_report, formatAge(age)), text).filter { it.isNotEmpty() }.joinToString(" · ")
+
+    /** Hours and minutes, or days and hours from two days on. */
+    private fun formatAge(ms: Long): String {
+        val minutes = Math.round(ms / 60_000.0)
+        val hours = Math.round(ms / 3600_000.0)
+        val parts = if (minutes < 48 * 60) listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
+            else listOf(Measure(hours / 24, MeasureUnit.DAY), Measure(hours % 24, MeasureUnit.HOUR))
+        // With the script spelled out, so that zh-TW always gets traditional characters.
+        val locale = ULocale.addLikelySubtags(ULocale.forLocale(app.resources.configuration.locales[0]))
+        return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+            .formatMeasures(*parts.filter { it.number.toLong() != 0L }.toTypedArray())
+    }
+
+    /** [silent]: no sound, vibration or pop-up, even if an earlier notification was dismissed. */
     private fun notifyOther(id: String, channel: String, title: String, text: String, silent: Boolean = false) {
         val nm = app.getSystemService(NotificationManager::class.java)
         // Opens this alert on the alert map, with the main screen behind it for Back.
@@ -781,6 +816,8 @@ object AlertCenter {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(silent)
+            // As NotificationCompat.setSilent does: only a group's summary may alert, and there is none.
+            .apply { if (silent) setGroup("silent").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY) }
             .build())
     }
 
@@ -898,9 +935,10 @@ object AlertCenter {
         val region = a.regionName?.let { regionLabel(it) }
         AlertHistory.add(app, a, null, distanceKm = user?.let { Geo.distanceKm(it, epi) }, where = region,
             note = if (a.isTestEvent) "Test" else null)
+        val age = oldAge(a)
         notifyOther(a.id, Notifications.CH_WATCHED, testPrefix(a) + str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
-            listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
-                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "), silent)
+            withAge(age, listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
+                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · ")), silent || age != null)
     }
 
     /**

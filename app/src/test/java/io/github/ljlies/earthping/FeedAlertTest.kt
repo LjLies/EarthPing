@@ -90,6 +90,41 @@ class FeedAlertTest {
         assertFalse(report.id in warning.otherIds)
     }
 
+    /** SeismicPortal revises old earthquakes: they are notified without sound, with their age. */
+    @Test fun oldReportsAreSilentAndSayTheirAge() {
+        val prefs = setUp()
+        val app = RuntimeEnvironment.getApplication()
+        val nm = app.getSystemService(android.app.NotificationManager::class.java)
+        nm.cancelAll()
+        val watch = LatLng(-20.0, -50.0)
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Watch", watch.lat, watch.lon), radiusKm = 50, rules = QuakeRules(minMagnitude = 4.5)))
+        val portal = FeedAddress.source(io.github.ljlies.earthping.provider.SeismicPortalProvider.URL)
+        fun notify(id: String, ageS: Int, mag: Double = 4.6, at: LatLng = watch): android.app.Notification {
+            nm.cancelAll()
+            AlertCenter.onFeedEvent(event(1, mag, 3, at, id = id, ageS = ageS).copy(source = portal))
+            return nm.activeNotifications.single().notification
+        }
+        fun silent(n: android.app.Notification) = n.group != null && n.groupAlertBehavior == android.app.Notification.GROUP_ALERT_SUMMARY
+        fun text(n: android.app.Notification) = n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().replace('\u00a0', ' ')
+
+        val recent = notify("recent", 89 * 60)
+        assertFalse(silent(recent))
+        assertFalse("Old report" in text(recent))
+        val justOld = notify("just-old", 91 * 60)
+        assertTrue(silent(justOld))
+        assertTrue(text(justOld), text(justOld).startsWith("Old report: 1 hr, 31 min ago · "))
+        val old = notify("old", 43 * 3600 + 23 * 60)
+        assertTrue(silent(old))
+        assertTrue(text(old), text(old).startsWith("Old report: 43 hr, 23 min ago · "))
+        val older = notify("older", (17 * 24 + 23) * 3600)
+        assertTrue(text(older), text(older).startsWith("Old report: 17 days, 23 hr ago · "))
+        // Earthquakes anywhere, outside the watched places
+        prefs.raw.edit().putString("feed_world", "5").commit()
+        val world = notify("world", 9 * 3600 + 32 * 60, 5.5, LatLng(-33.4, -70.6))
+        assertTrue(silent(world))
+        assertTrue(text(world), text(world).startsWith("Old report: 9 hr, 32 min ago · "))
+    }
+
     @Test fun nearbyQuakeWarnsFromTheChosenConfidence() {
         setUp()
         val epi = Geo.destination(user, 90.0, 80.0)

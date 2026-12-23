@@ -442,6 +442,7 @@
     <string name="feed_confidence_note">Until then, notifications are quiet. Confidence ratings are unavailable from some services.</string>
     <string name="feed_world">Earthquakes anywhere</string>
     <string name="notif_world_quake">%1$s earthquake: %2$s</string>
+    <string name="notif_old_report">Old report: %s ago</string>
     <string name="warning_withdrawn">Earthquake warning withdrawn</string>
     <string name="tts_withdrawn">The earthquake warning has been withdrawn.</string>
     <string name="note_withdrawn">withdrawn</string>

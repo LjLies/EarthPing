@@ -106,6 +106,7 @@ class AlertLogicTest {
         val posted = nm.activeNotifications.single().notification
         assertEquals(Notifications.CH_NOTICE, posted.channelId)
         assertNull(posted.fullScreenIntent)
+        assertEquals(android.app.Notification.GROUP_ALERT_SUMMARY, posted.groupAlertBehavior)
 
         // The legacy format has no origin or position: the time it was issued decides
         val legacy = google("legacy", 0).copy(quake = null, issuedMs = System.currentTimeMillis() - 31 * hour)

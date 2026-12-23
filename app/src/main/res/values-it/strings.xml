@@ -400,6 +400,7 @@
     <string name="feed_confidence_note">Prima di allora, notifiche silenziose. Alcuni servizi non indicano il grado di affidabilità.</string>
     <string name="feed_world">Terremoti ovunque</string>
     <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
+    <string name="notif_old_report">Segnalazione vecchia: %s fa</string>
     <string name="warning_withdrawn">Allerta terremoto ritirata</string>
     <string name="tts_withdrawn">L\'allerta terremoto è stata ritirata.</string>
     <string name="note_withdrawn">ritirata</string>

@@ -384,6 +384,7 @@
     <string name="feed_confidence_note">Μέχρι τότε, αθόρυβες ειδοποιήσεις. Ορισμένες υπηρεσίες δεν παρέχουν βαθμό εμπιστοσύνης.</string>
     <string name="feed_world">Σεισμοί οπουδήποτε</string>
     <string name="notif_world_quake">Σεισμός %1$s: %2$s</string>
+    <string name="notif_old_report">Παλιά αναφορά: πριν από %s</string>
     <string name="warning_withdrawn">Η προειδοποίηση σεισμού ανακλήθηκε</string>
     <string name="tts_withdrawn">Η προειδοποίηση σεισμού ανακλήθηκε.</string>
     <string name="note_withdrawn">ανακλήθηκε</string>
