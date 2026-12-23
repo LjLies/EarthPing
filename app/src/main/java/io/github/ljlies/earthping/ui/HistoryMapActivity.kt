@@ -250,15 +250,18 @@ internal fun HistoryEntry.intensityLabel(ctx: Context): String? {
     else ctx.getString(R.string.est_intensity, centre)
 }
 
-/** Seconds matter up to ten minutes, and minutes up to ten hours. */
+/** Seconds matter up to ten minutes, and minutes up to ten hours; hours are used from two. */
 internal fun receiptDelay(ms: Long): List<Measure> {
     val seconds = Math.round(ms / 1000.0)
     val parts = if (seconds < 600) {
         listOf(Measure(seconds / 60, MeasureUnit.MINUTE), Measure(seconds % 60, MeasureUnit.SECOND))
     } else {
         val minutes = Math.round(ms / 60_000.0)
-        if (minutes < 600) listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
-        else listOf(Measure(Math.round(ms / 3_600_000.0), MeasureUnit.HOUR))
+        when {
+            minutes < 120 -> listOf(Measure(minutes, MeasureUnit.MINUTE))
+            minutes < 600 -> listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
+            else -> listOf(Measure(Math.round(ms / 3_600_000.0), MeasureUnit.HOUR))
+        }
     }
     return parts.filter { it.number.toLong() != 0L }.ifEmpty { parts.takeLast(1) }
 }
