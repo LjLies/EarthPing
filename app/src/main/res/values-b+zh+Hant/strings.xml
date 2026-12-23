@@ -382,6 +382,7 @@
     <string name="feed_confidence_note">在此之前只會發出靜音通知。部分服務不提供可信度評級。</string>
     <string name="feed_world">全球地震</string>
     <string name="notif_world_quake">%1$s 地震：%2$s</string>
+    <string name="notif_old_report">舊報告：%s前</string>
     <string name="warning_withdrawn">地震警報已撤回</string>
     <string name="tts_withdrawn">地震警報已撤回。</string>
     <string name="note_withdrawn">已撤回</string>

@@ -390,6 +390,7 @@
     <string name="feed_confidence_note">Hasta entonces, notificaciones silenciosas. Algunos servicios no indican el nivel de confianza.</string>
     <string name="feed_world">Terremotos en cualquier lugar</string>
     <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
+    <string name="notif_old_report">Informe antiguo: hace %s</string>
     <string name="warning_withdrawn">Alerta de terremoto retirada</string>
     <string name="tts_withdrawn">La alerta de terremoto ha sido retirada.</string>
     <string name="note_withdrawn">retirada</string>

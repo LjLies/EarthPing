@@ -5,6 +5,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import android.icu.util.ULocale
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -92,6 +96,16 @@ class LocalQuake(
     fun now() = System.currentTimeMillis() + clockOffsetMs
     /** Corrected S-wave arrival expressed in this device's clock. */
     val sArrivalLocalMs: Long? get() = sArrivalMs?.minus(clockOffsetMs)
+
+    /**
+     * The shaking has passed, so this can't be a warning any more: Google may deliver an alert
+     * hours late, for instance after the phone was offline. An alert that says neither where nor
+     * when the quake was counts as current, since a missed warning is worse than a late one.
+     */
+    val shakingPassed: Boolean get() {
+        sArrivalMs?.let { return it < now() - AlertCenter.PASSED_MS }
+        return (originMs ?: alert.issuedMs)?.let { it < now() - AlertCenter.PASSED_UNPLACED_MS } ?: false
+    }
 }
 
 /**
@@ -101,6 +115,21 @@ class LocalQuake(
 object AlertCenter {
     /** Feeds: the least expected shaking that counts as "near" (Google's alert areas start here too). */
     const val FEED_MIN_MMI = 3
+    /** An alert is still a warning until this long after the S-wave. */
+    const val PASSED_MS = 60_000L
+    /** The same since the quake (or the alert) when the S-wave's arrival can't be worked out. */
+    const val PASSED_UNPLACED_MS = 5 * 60_000L
+    /**
+     * An earthquake first reported at this age or later is notified without sound, with its age.
+     * Some agencies take half an hour or more to publish a quake for the first time.
+     */
+    const val OLD_MS = 90 * 60_000L
+    /**
+     * From this age one first reported for a watched place or worldwide is not shown at all. USGS
+     * adds many M4 quakes in remote areas to its catalogue weeks later. Of the M4+ quakes that
+     * people reported feeling (Oct-Dec 2026), about 1% first appeared after 4 hours.
+     */
+    const val HIDE_MS = 4 * 3600_000L
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -300,7 +329,7 @@ object AlertCenter {
                 val user = prefs.effectiveLocation()
                 if (user != null) { localQuake(a, user, isTest = false, receivedAt); return }
             }
-            watchedQuake(a, sub)
+            if (!hideOld(a)) watchedQuake(a, sub)
         } else {
             crisis(a, sub)
         }
@@ -334,6 +363,7 @@ object AlertCenter {
             return
         }
         val q = LocalQuake(a, user, isTest, receivedAt, prefs.clockOffsetMs)
+        if (q.shakingPassed) { pastQuake(q); return }
         q.sound = if (isTest && prefs.testQuiet) Prefs.SOUND_NONE else prefs.alarmSound
         if (current != null && !current.withdrawn) others += current
         others.remove(q)
@@ -346,6 +376,19 @@ object AlertCenter {
             (a.confidence?.let { ", confidence $it (loud from ${prefs.feedMinConfidence})" } ?: "") + " → ${if (loud) "LOUD" else "notice"}")
         if (loud) startLoud(q) else postLocalNotification(q)
         changed()
+    }
+
+    /**
+     * An alert for the user's location that arrived after the shaking: an ordinary notification
+     * that opens the alert map. It never becomes [active], so it can't replace a current warning.
+     */
+    private fun pastQuake(q: LocalQuake) {
+        val a = q.alert
+        EventLog.log("Alert ${a.id} arrived after the shaking: not a warning")
+        AlertHistory.add(app, a, null, note = if (q.isTest) "Test" else null, local = true, distanceKm = q.distanceKm, at = q.user)
+        val silent = synchronized(this) { !feedNotified.add(a.id) }
+        val age = oldAge(a)
+        notifyOther(a.id, Notifications.CH_NOTICE, localTitle(q), withAge(age, localText(q)), silent || age != null)
     }
 
     /**
@@ -506,6 +549,8 @@ object AlertCenter {
     }
 
     private fun shouldBeLoud(q: LocalQuake): Boolean {
+        // Also for a revision that would escalate a notice once the shaking is over.
+        if (q.shakingPassed) return false
         // Feeds that rate their estimates (ShakePing): a quiet notice until the estimate is as
         // good as the user asked for. Google and seismicportal.eu don't rate theirs.
         q.alert.confidence?.let { if (it < prefs.feedMinConfidence) return false }
@@ -701,6 +746,7 @@ object AlertCenter {
         val q = a.quake
         val place = sub?.place
         val dist = if (place != null && q?.epicenter != null) Geo.distanceKm(place.latLng, q.epicenter) else null
+        val listed = AlertHistory.has(a.id)
         AlertHistory.add(app, a, sub, distanceKm = dist, note = if (a.isTestEvent) "Test" else null, areaMmi = areaMmi)
         if (place == null || sub.automaticDecoy) return
         val title = testPrefix(a) + str(R.string.notif_watched_quake, place.name, q?.magnitude?.let { "M${fmt1(it)}" } ?: "")
@@ -712,7 +758,7 @@ object AlertCenter {
                 append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.shakingMmi(q.magnitude, dist, q.depthKm))))
             }
         }
-        notifyOther(a.id, Notifications.CH_WATCHED, title, text, silent)
+        notifyReport(a, title, text, silent, listed)
     }
 
     /** Public and SOS alerts: only Google sends them. */
@@ -735,6 +781,58 @@ object AlertCenter {
         notifyOther(a.id, if (local) Notifications.CH_CRISIS else Notifications.CH_WATCHED_PUBLIC, title, text, silent = previous != null)
     }
 
+    /** The age of an earthquake reported late, or null if it is recent. */
+    private fun oldAge(a: Alert): Long? = (a.quake?.originMs ?: a.issuedMs)
+        ?.let { System.currentTimeMillis() + prefs.clockOffsetMs - it }?.takeIf { it >= OLD_MS }
+
+    /**
+     * Whether to ignore an old earthquake for a watched place or worldwide. SeismicPortal revises
+     * earthquakes hours or even weeks later, and such a revision may be the first report that
+     * matches: the app was not running, or the place or its rules were changed since. One that is
+     * already listed is still revised.
+     */
+    private fun hideOld(a: Alert): Boolean {
+        val age = oldAge(a)?.takeIf { it >= HIDE_MS } ?: return false
+        if (AlertHistory.has(a.id)) return false
+        EventLog.log("Alert ${a.id} ignored: first reported ${age / 60_000} min after the earthquake")
+        return true
+    }
+
+    /**
+     * Notifies a quake for a watched place or worldwide. When it is old, a revision ([listed]
+     * already) only updates a notification that is still showing: a dismissed one doesn't come back.
+     * The age is given if the first report came late, not for a late revision of a timely one.
+     */
+    private fun notifyReport(a: Alert, title: String, text: String, silent: Boolean, listed: Boolean) {
+        val age = oldAge(a)
+        if (age != null && listed && app.getSystemService(NotificationManager::class.java)
+                .activeNotifications.none { it.id == otherNotificationId(a.id) }) return
+        val receivedMs = AlertHistory.list().firstOrNull { it.event == a.id }?.timeMs ?: System.currentTimeMillis()
+        val cameLate = age != null && System.currentTimeMillis() - receivedMs <= age - OLD_MS
+        notifyOther(a.id, Notifications.CH_WATCHED, title, withAge(age.takeIf { cameLate }, text), silent || age != null)
+    }
+
+    private fun withAge(age: Long?, text: String) =
+        if (age == null) text else listOf(str(R.string.notif_old_report, formatAge(age)), text).filter { it.isNotEmpty() }.joinToString(" · ")
+
+    /** Minutes only below two hours, whole hours from ten; days and hours from two days, whole days from ten. */
+    private fun formatAge(ms: Long): String {
+        val minutes = Math.round(ms / 60_000.0)
+        val hours = Math.round(ms / 3600_000.0)
+        val parts = when {
+            minutes < 2 * 60 -> listOf(Measure(minutes, MeasureUnit.MINUTE))
+            minutes < 10 * 60 -> listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
+            hours < 48 -> listOf(Measure(hours, MeasureUnit.HOUR))
+            hours < 10 * 24 -> listOf(Measure(hours / 24, MeasureUnit.DAY), Measure(hours % 24, MeasureUnit.HOUR))
+            else -> listOf(Measure(Math.round(hours / 24.0), MeasureUnit.DAY))
+        }
+        // With the script spelled out, so that zh-TW always gets traditional characters.
+        val locale = ULocale.addLikelySubtags(ULocale.forLocale(app.resources.configuration.locales[0]))
+        return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+            .formatMeasures(*parts.filter { it.number.toLong() != 0L }.toTypedArray())
+    }
+
+    /** [silent]: no sound, vibration or pop-up, even if an earlier notification was dismissed. */
     private fun notifyOther(id: String, channel: String, title: String, text: String, silent: Boolean = false) {
         val nm = app.getSystemService(NotificationManager::class.java)
         // Opens this alert on the alert map, with the main screen behind it for Back.
@@ -752,6 +850,8 @@ object AlertCenter {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(silent)
+            // As NotificationCompat.setSilent does: only a group's summary may alert, and there is none.
+            .apply { if (silent) setGroup("silent").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY) }
             .build())
     }
 
@@ -788,7 +888,7 @@ object AlertCenter {
             val distance = Geo.hypocentralKm(surface, q.depthKm)
             val arrival = q.originMs + (distance / Geo.S_WAVE_KMS * 1000).toLong()
             Geo.shakingMmi(mag, surface, q.depthKm).takeIf {
-                Math.round(it) >= FEED_MIN_MMI && arrival > System.currentTimeMillis() + prefs.clockOffsetMs - 60_000
+                Math.round(it) >= FEED_MIN_MMI && arrival > System.currentTimeMillis() + prefs.clockOffsetMs - PASSED_MS
             }
         } else null
         // A rapid report may match a watch, but cannot create or take over a countdown.
@@ -858,6 +958,7 @@ object AlertCenter {
         val place = match?.first?.place
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (place == null && !world && !nearby) return
+        if (hideOld(a)) return
         val silent = !feedNotified.add(a.id)
         while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())
         if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
@@ -867,11 +968,12 @@ object AlertCenter {
             return
         }
         val region = a.regionName?.let { regionLabel(it) }
+        val listed = AlertHistory.has(a.id)
         AlertHistory.add(app, a, null, distanceKm = user?.let { Geo.distanceKm(it, epi) }, where = region,
             note = if (a.isTestEvent) "Test" else null)
-        notifyOther(a.id, Notifications.CH_WATCHED, testPrefix(a) + str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
+        notifyReport(a, testPrefix(a) + str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
             listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
-                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "), silent)
+                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "), silent, listed)
     }
 
     /**

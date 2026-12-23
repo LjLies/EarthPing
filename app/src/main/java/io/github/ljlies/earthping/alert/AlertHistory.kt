@@ -123,7 +123,8 @@ object AlertHistory {
             area = a.areaRings().takeIf { !a.isEarthquake && it.isNotEmpty() },
             source = a.source.name.takeIf { a.source.type == Source.Type.FEED },
             at = place, clockOffsetMs = Prefs(ctx).clockOffsetMs)
-        val i = entries.indexOfFirst { it.event == key && now - it.timeMs < 24 * 3600_000L }
+        // An earthquake may be revised days later. Crisis alerts are issued again under the same id.
+        val i = entries.indexOfFirst { it.event == key && (a.isEarthquake || now - it.timeMs < 24 * 3600_000L) }
         if (i >= 0) {
             val old = entries[i]
             // The entry stays about the place it names, unless the revision is about another one.
@@ -163,6 +164,10 @@ object AlertHistory {
         entries[i] = entries[i].copy(note = note)
         save()
     }
+
+    /** Whether the alert [id] is listed, itself or as part of an [HistoryEntry.event]. */
+    @Synchronized
+    fun has(id: String): Boolean = entries.any { it.event == id || it.id == id }
 
     @Synchronized
     fun list(): List<HistoryEntry> = entries.toList()

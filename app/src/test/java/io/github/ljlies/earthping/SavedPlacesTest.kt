@@ -48,7 +48,10 @@ class SavedPlacesTest {
         AlertCenter.init(app)
         val raw = Base64.getMimeDecoder().decode(javaClass.classLoader!!
             .getResourceAsStream("quake_panama_20261031_rawdata.b64").readBytes())
-        val alert = AlertDecoder.decodeBatch(raw).first().toAlert()
+        // Moved in time: an old earthquake is only notified the first time.
+        val alert = AlertDecoder.decodeBatch(raw).first().toAlert().let {
+            it.copy(quake = it.quake!!.copy(originMs = System.currentTimeMillis() - 9_000))
+        }
         fun watchedCount(): Int {
             ShadowLooper.idleMainLooper()
             return shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
