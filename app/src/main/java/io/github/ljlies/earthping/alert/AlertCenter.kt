@@ -79,6 +79,16 @@ class LocalQuake(
     fun now() = System.currentTimeMillis() + clockOffsetMs
     /** Corrected S-wave arrival expressed in this device's clock. */
     val sArrivalLocalMs: Long? get() = sArrivalMs?.minus(clockOffsetMs)
+
+    /**
+     * The shaking has passed, so this can't be a warning any more: Google may deliver an alert
+     * hours late, for instance after the phone was offline. An alert that says neither where nor
+     * when the quake was counts as current, since a missed warning is worse than a late one.
+     */
+    val shakingPassed: Boolean get() {
+        sArrivalMs?.let { return it < now() - AlertCenter.PASSED_MS }
+        return (originMs ?: alert.issuedMs)?.let { it < now() - AlertCenter.PASSED_UNPLACED_MS } ?: false
+    }
 }
 
 /**
@@ -86,6 +96,10 @@ class LocalQuake(
  * level of alarm. Must be [init]ed with a context before use.
  */
 object AlertCenter {
+    /** An alert is still a warning until this long after the S-wave. */
+    const val PASSED_MS = 60_000L
+    /** The same since the quake (or the alert) when the S-wave's arrival can't be worked out. */
+    const val PASSED_UNPLACED_MS = 5 * 60_000L
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -298,6 +312,7 @@ object AlertCenter {
             return
         }
         val q = LocalQuake(a, user, isTest, receivedAt, prefs.clockOffsetMs)
+        if (q.shakingPassed) { pastQuake(q); return }
         q.sound = if (isTest && prefs.testQuiet) Prefs.SOUND_NONE else prefs.alarmSound
         active = q
         AlertHistory.add(app, a, null, note = if (isTest) "Test" else null, local = true, distanceKm = q.distanceKm, at = user)
@@ -307,6 +322,21 @@ object AlertCenter {
             ", siren threshold ${prefs.sirenMinMmi.takeIf { it > 0 } ?: "never"} → ${if (loud) "LOUD" else "notice"}")
         if (loud) startLoud(q) else postLocalNotification(q)
         changed()
+    }
+
+    /** Alerts already notified by [pastQuake]: revisions update quietly. */
+    private val pastNotified: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
+    /**
+     * An alert for the user's location that arrived after the shaking: an ordinary notification
+     * that opens the alert map. It never becomes [active], so it can't replace a current warning.
+     */
+    private fun pastQuake(q: LocalQuake) {
+        val a = q.alert
+        EventLog.log("Alert ${a.id} arrived after the shaking: not a warning")
+        AlertHistory.add(app, a, null, note = if (q.isTest) "Test" else null, local = true, distanceKm = q.distanceKm, at = q.user)
+        val silent = !pastNotified.add(a.id)
+        notifyOther(a.id, Notifications.CH_NOTICE, localTitle(q), localText(q), silent)
     }
 
     /**
@@ -465,6 +495,8 @@ object AlertCenter {
     }
 
     private fun shouldBeLoud(q: LocalQuake): Boolean {
+        // Also for a revision that would escalate a notice once the shaking is over.
+        if (q.shakingPassed) return false
         val min = prefs.loudMinMmi
         if (min <= 0) return true
         val mmi = q.effectiveMmi ?: return true

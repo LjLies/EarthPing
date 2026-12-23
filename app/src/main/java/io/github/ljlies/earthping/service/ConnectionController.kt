@@ -332,7 +332,8 @@ class ConnectionController(private val ctx: Context, private val onMessage: (Dat
     }
 
     private fun updateClock(offsetMs: Long) {
-        if (kotlin.math.abs(offsetMs) < 3600_000L) prefs.clockOffsetMs = offsetMs
+        // However large: a clock set hours wrong would otherwise make current alerts look old.
+        prefs.clockOffsetMs = offsetMs
     }
 
     private fun connect(reason: String) {

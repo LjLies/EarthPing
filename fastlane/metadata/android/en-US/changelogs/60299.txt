@@ -1,0 +1,2 @@
+• An alert that arrives after the shaking has passed is now an ordinary notification, not the full-screen warning with the alarm
+• Warnings are timed correctly on devices whose clock is wrong by an hour or more
