@@ -90,6 +90,55 @@ class FeedAlertTest {
         assertFalse(report.id in warning.otherIds)
     }
 
+    /** SeismicPortal revises old earthquakes: one that first matches when old is not shown. */
+    @Test fun oldReportsAreHiddenUnlessAlreadyListed() {
+        val prefs = setUp()
+        val app = RuntimeEnvironment.getApplication()
+        val nm = app.getSystemService(android.app.NotificationManager::class.java)
+        nm.cancelAll()
+        val watch = LatLng(-20.0, -50.0)
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Watch", watch.lat, watch.lon), radiusKm = 50, rules = QuakeRules(minMagnitude = 4.5)))
+        prefs.raw.edit().putString("feed_world", "5").commit()
+        val portal = FeedAddress.source(io.github.ljlies.earthping.provider.SeismicPortalProvider.URL)
+        fun report(id: String, ageMin: Int, mag: Double = 4.6, at: LatLng = watch) =
+            AlertCenter.onFeedEvent(event(1, mag, 3, at, id = id, ageS = ageMin * 60).copy(source = portal))
+
+        // Never seen before, for a watched place and worldwide
+        report("unseen", 4 * 60 + 1)
+        report("world", 18 * 24 * 60, 5.5, LatLng(-33.4, -70.6))
+        // Seen while fresh, but below the threshold until it was old
+        report("below", 5, 4.4)
+        report("below", 31 * 60, 4.5)
+        assertTrue(AlertHistory.list().isEmpty())
+        assertEquals(0, nm.activeNotifications.size)
+
+        // Up to 90 minutes it is an ordinary notification
+        report("slow", 89)
+        assertTrue(nm.activeNotifications.single().notification.groupAlertBehavior != android.app.Notification.GROUP_ALERT_SUMMARY)
+        assertEquals(1, AlertHistory.list().size)
+        // Then silent, with its age, up to four hours
+        nm.cancelAll()
+        report("late", 140)
+        fun shown() = nm.activeNotifications.single().notification
+        fun text() = shown().extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().replace('\u00a0', ' ')
+        assertEquals(android.app.Notification.GROUP_ALERT_SUMMARY, shown().groupAlertBehavior)
+        assertTrue(text(), text().startsWith("Old report: 2 hr, 20 min ago · "))
+        report("late", 200, 4.7)
+        assertTrue(text(), text().startsWith("Old report: 3 hr, 20 min ago · "))
+        nm.cancelAll()
+        AlertHistory.clear(app)
+        report("slow", 5)
+        // Revised when old: the same entry, and the notification still showing is updated silently
+        report("slow", 43 * 60, 4.8)
+        assertEquals(4.8, AlertHistory.list().single().magnitude!!, 0.0)
+        assertEquals(android.app.Notification.GROUP_ALERT_SUMMARY, nm.activeNotifications.single().notification.groupAlertBehavior)
+        // but once dismissed it doesn't come back
+        nm.cancelAll()
+        report("slow", 44 * 60, 4.9)
+        assertEquals(4.9, AlertHistory.list().single().magnitude!!, 0.0)
+        assertEquals(0, nm.activeNotifications.size)
+    }
+
     @Test fun nearbyQuakeWarnsFromTheChosenConfidence() {
         setUp()
         val epi = Geo.destination(user, 90.0, 80.0)
