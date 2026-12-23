@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping.alert
 
 import android.content.Context
+import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.Subscription
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
@@ -36,7 +37,14 @@ data class HistoryEntry(
     val source: String? = null,
     /** Highest estimate inside the matched watch at receipt, independent of later edits. */
     val areaMmi: Double? = null,
+    /** The point [where] names, to estimate again when a revision arrives. Null on older entries. */
+    val at: LatLng? = null,
+    /** What to add to [timeMs] for the true time, as this device's clock may be wrong. */
+    val clockOffsetMs: Long = 0,
 ) {
+    /** From the earthquake to the first alert; null if unknown, or negative because of a wrong clock. */
+    val delayMs: Long? get() = originMs?.let { timeMs + clockOffsetMs - it }?.takeIf { it >= 0 }
+
     val position: LatLng? get() = if (lat != null && lon != null) LatLng(lat, lon) else null
     val isEarthquake get() = kind == "earthquake"
 }
@@ -71,7 +79,8 @@ object AlertHistory {
                         d("m"), d("d"), o.optString("n").ifEmpty { null },
                         event = o.optString("e").ifEmpty { id }, lat = d("lat"), lon = d("lon"), depthKm = d("z"),
                         originMs = l("o"), mmi = d("i"), areaMmi = d("areaMmi"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"),
-                        area = o.optJSONArray("a")?.let { readArea(it) }, source = o.optString("src").ifEmpty { null })
+                        area = o.optJSONArray("a")?.let { readArea(it) }, source = o.optString("src").ifEmpty { null },
+                        at = d("wlat")?.let { lat -> d("wlon")?.let { LatLng(lat, it) } }, clockOffsetMs = o.optLong("c", 0))
                 }
             }
         } catch (_: Exception) {}
@@ -112,14 +121,29 @@ object AlertHistory {
             areaMmi = areaMmi,
             expiresMs = a.expiresMs.takeIf { !a.isEarthquake },
             area = a.areaRings().takeIf { !a.isEarthquake && it.isNotEmpty() },
-            source = a.source.name.takeIf { a.source.type == Source.Type.FEED })
+            source = a.source.name.takeIf { a.source.type == Source.Type.FEED },
+            at = place, clockOffsetMs = Prefs(ctx).clockOffsetMs)
         val i = entries.indexOfFirst { it.event == key && now - it.timeMs < 24 * 3600_000L }
         if (i >= 0) {
             val old = entries[i]
-            entries[i] = fresh.copy(timeMs = old.timeMs, note = old.note,
-                where = if (mmi != null || old.where == "?") where else old.where,
-                distanceKm = distanceKm ?: old.distanceKm, mmi = mmi ?: old.mmi,
-                areaMmi = if (mmi != null) areaMmi else old.areaMmi,
+            // The entry stays about the place it names, unless the revision is about another one.
+            // An alert for the user's own location is never handed over to a watched place.
+            val keep = old.where != "?" && (mmi == null || (old.where == "my location" && where != "my location"))
+            val again = old.at?.takeIf { keep }?.let { p -> q?.epicenter?.let { Geo.distanceKm(p, it) } }
+            val mmiAgain = if (again != null && q?.magnitude != null) Geo.shakingMmi(q.magnitude, again, q.depthKm) else null
+            entries[i] = fresh.copy(timeMs = old.timeMs, clockOffsetMs = old.clockOffsetMs, note = old.note,
+                where = if (keep) old.where else where,
+                at = if (keep) old.at else fresh.at,
+                distanceKm = when {
+                    !keep -> distanceKm ?: old.distanceKm
+                    again != null -> again
+                    // Distance and intensity belong to the same place: don't take one without the other.
+                    old.mmi != null -> old.distanceKm
+                    else -> distanceKm ?: old.distanceKm
+                },
+                mmi = if (keep) mmiAgain ?: old.mmi else mmi,
+                // The circle isn't kept, so its maximum can't be estimated again.
+                areaMmi = if (!keep) areaMmi else old.areaMmi.takeIf { mmiAgain == null },
                 lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon, expiresMs = fresh.expiresMs ?: old.expiresMs,
                 area = fresh.area ?: old.area, source = fresh.source ?: old.source,
                 revisions = old.revisions + 1, updatedMs = now)
@@ -177,6 +201,8 @@ object AlertHistory {
                     e.expiresMs?.let { put("x", it) }
                     e.area?.let { put("a", writeArea(it)) }
                     e.source?.let { put("src", it) }
+                    e.at?.let { put("wlat", it.lat); put("wlon", it.lon) }
+                    if (e.clockOffsetMs != 0L) put("c", e.clockOffsetMs)
                 })
             }
             file.writeText(arr.toString())

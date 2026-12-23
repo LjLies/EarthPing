@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
+import android.icu.util.ULocale
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.widget.Button
@@ -136,10 +137,9 @@ class HistoryMapActivity : AppCompatActivity() {
         if (!e.isEarthquake) lines += e.summary
         e.expiresMs?.let { lines += getString(R.string.history_until, at(it)) }
         val origin = e.originMs
-        if (origin != null && origin <= e.timeMs) {
-            val elapsed = receiptDelay(e.timeMs - origin)
-            val units = MeasureFormat.getInstance(resources.configuration.locales[0], MeasureFormat.FormatWidth.NARROW)
-            lines += getString(R.string.history_occurred_received, at(origin), units.formatMeasures(elapsed))
+        val delay = e.delayMs
+        if (origin != null && delay != null) {
+            lines += unsplit(getString(R.string.history_occurred_received, at(origin), formatDelay(delay, resources.configuration.locales[0])))
         } else {
             // Missing origin or clock skew. Never describe a negative delay as "later".
             origin?.let { lines += getString(R.string.history_occurred, at(it)) }
@@ -159,13 +159,22 @@ class HistoryMapActivity : AppCompatActivity() {
                     else getString(R.string.km_from, Math.round(it).toString(), where)
                 },
                 e.intensityLabel(this))
-            if (parts.isNotEmpty()) lines += parts.joinToString(" · ")
+            if (parts.isNotEmpty()) lines += unsplit(parts.joinToString(" · "))
         }
         if (e.revisions > 0 && e.updatedMs != null) {
             lines += resources.getQuantityString(R.plurals.history_updated, e.revisions, e.revisions, tf.format(Date(e.updatedMs)))
         }
         e.note?.let { lines += StatusFragment.noteLabel(this, it) }
         return lines.joinToString("\n")
+    }
+
+    /** If "a · b" needs two lines, it breaks after the dot, as long as b fits on a line of the card. */
+    private fun unsplit(line: String): String {
+        val cut = line.lastIndexOf(" · ").takeIf { it >= 0 }?.plus(3) ?: return line
+        val rest = line.substring(cut).replace(' ', '\u00a0')
+        // The card's margins and padding take 48dp.
+        val room = (resources.configuration.screenWidthDp - 48) * resources.displayMetrics.density
+        return if (findViewById<TextView>(R.id.detail_body).paint.measureText(rest) <= room) line.substring(0, cut) + rest else line
     }
 
     /** Fill colour from the estimated intensity, as on the warning screen. */
@@ -241,10 +250,19 @@ internal fun HistoryEntry.intensityLabel(ctx: Context): String? {
     else ctx.getString(R.string.est_intensity, centre)
 }
 
-/** Use the first receipt, even when later updates revise the origin. */
-internal fun receiptDelay(ms: Long): Measure = when {
-    ms < 1000 -> Measure(ms, MeasureUnit.MILLISECOND)
-    ms < 59_500 -> Measure(Math.round(ms / 1000.0), MeasureUnit.SECOND)
-    ms < 3_570_000 -> Measure(Math.round(ms / 60_000.0), MeasureUnit.MINUTE)
-    else -> Measure(Math.round(ms / 3_600_000.0), MeasureUnit.HOUR)
+/** Seconds matter up to ten minutes; after that, hours and minutes. */
+internal fun receiptDelay(ms: Long): List<Measure> {
+    val seconds = Math.round(ms / 1000.0)
+    val parts = if (seconds < 600) {
+        listOf(Measure(seconds / 60, MeasureUnit.MINUTE), Measure(seconds % 60, MeasureUnit.SECOND))
+    } else {
+        val minutes = Math.round(ms / 60_000.0)
+        listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
+    }
+    return parts.filter { it.number.toLong() != 0L }.ifEmpty { parts.takeLast(1) }
 }
+
+/** With the script spelled out, so that zh-TW always gets traditional characters. */
+internal fun formatDelay(ms: Long, locale: Locale): String =
+    MeasureFormat.getInstance(ULocale.addLikelySubtags(ULocale.forLocale(locale)), MeasureFormat.FormatWidth.SHORT)
+        .formatMeasures(*receiptDelay(ms).toTypedArray())
