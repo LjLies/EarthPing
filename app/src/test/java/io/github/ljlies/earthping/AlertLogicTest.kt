@@ -6,6 +6,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
+import io.github.ljlies.earthping.alert.AlertHistory
+import io.github.ljlies.earthping.alert.Notifications
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -73,6 +77,80 @@ class AlertLogicTest {
         assertTrue(big.loud)
         assertTrue("expected ${big.effectiveMmi}", big.siren)
         AlertCenter.silence()
+    }
+
+    /** Google may deliver an alert hours late: only one whose shaking may still come is a warning. */
+    @Test fun alertsAfterTheShakingAreNotWarnings() {
+        val app = RuntimeEnvironment.getApplication()
+        val p = Prefs(app)
+        val user = LatLng(45.48, 9.16)
+        p.manualLocation = user
+        p.manualLocationEnabled = true
+        p.alarmSound = Prefs.SOUND_NONE
+        p.raw.edit().putString("loud_min_mmi", "0").putBoolean("tts", false).commit()
+        AlertCenter.init(app)
+        AlertHistory.clear(app)
+        val nm = app.getSystemService(android.app.NotificationManager::class.java)
+        nm.cancelAll()
+        fun google(id: String, ageMs: Long, mag: Double = 6.0) = StayAliveTest.quake(id, mag, 45.6, 9.5, 10.0).let {
+            it.copy(quake = it.quake!!.copy(originMs = System.currentTimeMillis() + p.clockOffsetMs - ageMs))
+        }
+        val hour = 3600_000L
+
+        // 31 hours late: listed, with an ordinary notification, but no warning
+        val before = AlertCenter.active
+        AlertCenter.deliverForScreenshot(google("late", 31 * hour), user)
+        ShadowLooper.idleMainLooper()
+        assertSame(before, AlertCenter.active)
+        assertEquals("late", AlertHistory.list().single().id)
+        val posted = nm.activeNotifications.single().notification
+        assertEquals(Notifications.CH_NOTICE, posted.channelId)
+        assertNull(posted.fullScreenIntent)
+
+        // The legacy format has no origin or position: the time it was issued decides
+        val legacy = google("legacy", 0).copy(quake = null, issuedMs = System.currentTimeMillis() - 31 * hour)
+        AlertCenter.deliverForScreenshot(legacy, user)
+        assertSame(before, AlertCenter.active)
+
+        // A current one is a full warning, and a late one doesn't take it over
+        AlertCenter.deliverForScreenshot(google("now", 5_000), user)
+        val current = AlertCenter.active!!
+        assertEquals("now", current.alert.id)
+        assertTrue(current.loud)
+        AlertCenter.deliverForScreenshot(google("late2", 31 * hour, 7.5), user)
+        assertSame(current, AlertCenter.active)
+        AlertCenter.silence()
+
+        // With no times at all it counts as current: better a late warning than a missed one
+        AlertCenter.deliverForScreenshot(legacy.copy(id = "undated", issuedMs = null), user)
+        assertTrue(AlertCenter.active!!.loud)
+        AlertCenter.silence()
+
+        // A clock hours wrong, corrected by Google's time, doesn't hide a current alert
+        p.clockOffsetMs = -5 * hour
+        AlertCenter.deliverForScreenshot(google("skewed", 5_000), user)
+        assertEquals("skewed", AlertCenter.active!!.alert.id)
+        assertTrue(AlertCenter.active!!.loud)
+        AlertCenter.silence()
+    }
+
+    /** A stronger revision once the shaking is over updates the notice, but raises no alarm. */
+    @Test fun lateRevisionDoesNotEscalate() {
+        val app = RuntimeEnvironment.getApplication()
+        val p = Prefs(app)
+        p.raw.edit().putString("loud_min_mmi", "8").putBoolean("tts", false).commit()
+        p.alarmSound = Prefs.SOUND_NONE
+        AlertCenter.init(app)
+        val user = LatLng(45.48, 9.16)
+        val a = StayAliveTest.quake("rev", 5.0, 45.6, 9.5, 10.0)
+        AlertCenter.deliverForScreenshot(a.copy(quake = a.quake!!.copy(originMs = System.currentTimeMillis() - 5_000)), user)
+        val q = AlertCenter.active!!
+        assertFalse(q.loud)
+        p.raw.edit().putString("loud_min_mmi", "0").commit()
+        AlertCenter.deliverForScreenshot(a.copy(quake = a.quake!!.copy(magnitude = 7.0, originMs = System.currentTimeMillis() - 300_000)), user)
+        assertSame(q, AlertCenter.active)
+        assertEquals(7.0, q.magnitude!!, 0.0)
+        assertFalse(q.loud)
     }
 
     @Test fun oldThirdLevelMigratesToAny() {
