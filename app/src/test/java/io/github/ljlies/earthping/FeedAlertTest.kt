@@ -104,7 +104,7 @@ class FeedAlertTest {
             AlertCenter.onFeedEvent(event(1, mag, 3, at, id = id, ageS = ageMin * 60).copy(source = portal))
 
         // Never seen before, for a watched place and worldwide
-        report("unseen", 91)
+        report("unseen", 4 * 60 + 1)
         report("world", 18 * 24 * 60, 5.5, LatLng(-33.4, -70.6))
         // Seen while fresh, but below the threshold until it was old
         report("below", 5, 4.4)
@@ -116,6 +116,18 @@ class FeedAlertTest {
         report("slow", 89)
         assertTrue(nm.activeNotifications.single().notification.groupAlertBehavior != android.app.Notification.GROUP_ALERT_SUMMARY)
         assertEquals(1, AlertHistory.list().size)
+        // Then silent, with its age, up to four hours
+        nm.cancelAll()
+        report("late", 140)
+        fun shown() = nm.activeNotifications.single().notification
+        fun text() = shown().extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().replace('\u00a0', ' ')
+        assertEquals(android.app.Notification.GROUP_ALERT_SUMMARY, shown().groupAlertBehavior)
+        assertTrue(text(), text().startsWith("Old report: 2 hr, 20 min ago · "))
+        report("late", 200, 4.7)
+        assertTrue(text(), text().startsWith("Old report: 3 hr, 20 min ago · "))
+        nm.cancelAll()
+        AlertHistory.clear(app)
+        report("slow", 5)
         // Revised when old: the same entry, and the notification still showing is updated silently
         report("slow", 43 * 60, 4.8)
         assertEquals(4.8, AlertHistory.list().single().magnitude!!, 0.0)

@@ -120,11 +120,16 @@ object AlertCenter {
     /** The same since the quake (or the alert) when the S-wave's arrival can't be worked out. */
     const val PASSED_UNPLACED_MS = 5 * 60_000L
     /**
-     * An earthquake that is first reported at this age or later is not shown for watched places or
-     * worldwide. For the user's own location it is notified without sound, with its age. Some
-     * agencies take half an hour or more to publish a quake for the first time.
+     * An earthquake first reported at this age or later is notified without sound, with its age.
+     * Some agencies take half an hour or more to publish a quake for the first time.
      */
     const val OLD_MS = 90 * 60_000L
+    /**
+     * From this age one first reported for a watched place or worldwide is not shown at all. USGS
+     * adds many M4 quakes in remote areas to its catalogue weeks later. Of the M4+ quakes that
+     * people reported feeling (Oct-Dec 2026), about 1% first appeared after 4 hours.
+     */
+    const val HIDE_MS = 4 * 3600_000L
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -787,7 +792,7 @@ object AlertCenter {
      * already listed is still revised.
      */
     private fun hideOld(a: Alert): Boolean {
-        val age = oldAge(a) ?: return false
+        val age = oldAge(a)?.takeIf { it >= HIDE_MS } ?: return false
         if (AlertHistory.has(a.id)) return false
         EventLog.log("Alert ${a.id} ignored: first reported ${age / 60_000} min after the earthquake")
         return true
@@ -796,12 +801,15 @@ object AlertCenter {
     /**
      * Notifies a quake for a watched place or worldwide. When it is old, a revision ([listed]
      * already) only updates a notification that is still showing: a dismissed one doesn't come back.
+     * The age is given if the first report came late, not for a late revision of a timely one.
      */
     private fun notifyReport(a: Alert, title: String, text: String, silent: Boolean, listed: Boolean) {
-        val old = oldAge(a) != null
-        if (old && listed && app.getSystemService(NotificationManager::class.java)
+        val age = oldAge(a)
+        if (age != null && listed && app.getSystemService(NotificationManager::class.java)
                 .activeNotifications.none { it.id == otherNotificationId(a.id) }) return
-        notifyOther(a.id, Notifications.CH_WATCHED, title, text, silent || old)
+        val receivedMs = AlertHistory.list().firstOrNull { it.event == a.id }?.timeMs ?: System.currentTimeMillis()
+        val cameLate = age != null && System.currentTimeMillis() - receivedMs <= age - OLD_MS
+        notifyOther(a.id, Notifications.CH_WATCHED, title, withAge(age.takeIf { cameLate }, text), silent || age != null)
     }
 
     private fun withAge(age: Long?, text: String) =
