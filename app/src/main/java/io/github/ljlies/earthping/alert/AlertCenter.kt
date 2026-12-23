@@ -121,7 +121,8 @@ object AlertCenter {
     const val PASSED_UNPLACED_MS = 5 * 60_000L
     /**
      * An earthquake that is first reported at this age or later is not shown for watched places or
-     * worldwide. For the user's own location it is notified without sound, with its age. Some agencies take half an hour or more to publish a quake for the first time.
+     * worldwide. For the user's own location it is notified without sound, with its age. Some
+     * agencies take half an hour or more to publish a quake for the first time.
      */
     const val OLD_MS = 90 * 60_000L
     private lateinit var app: Context
