@@ -23,6 +23,9 @@ internal object SourceReview {
     /** Going back and forth across the edge of a region must not sound each time. */
     private const val SOUND_EVERY_MS = 24 * 3600_000L
 
+    /** The next review is as the first one, sound included. */
+    fun forget(ctx: Context) = Prefs(ctx).raw.edit().remove(LAST).remove(SOUNDED).apply()
+
     @Synchronized
     fun refresh(ctx: Context) {
         val prefs = Prefs(ctx)

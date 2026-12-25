@@ -489,6 +489,9 @@
     <string name="source_needs_server">Enter a valid server address for this source</string>
     <string name="source_unapproved">Not enabled</string>
     <string name="source_standby">Not needed for your current places</string>
+    <string name="source_reset">Reset sources</string>
+    <string name="source_reset_summary">Return every source to Automatic and forget which ones you accepted</string>
+    <string name="source_reset_confirm">Reset all sources? Only Google stays enabled until you accept the others again. Push is turned off. Your places and other settings stay as they are.</string>
     <string name="source_disable">Disable %s? You may lose warnings or reports from this source.</string>
     <string name="source_disclosure">Connect to %s? The server sees your IP address. EarthPing receives all earthquakes from this server and checks them on your phone. Keeping the connection open can use more battery.\n\nAutomatic connects to a regional source when it covers your location or a watched place. It keeps other early warning sources connected, and uses a worldwide report feed when a watched area or worldwide threshold needs it.</string>
     <!-- What each source carries, with the credit it asks for. Shown before connecting. -->

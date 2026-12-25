@@ -70,6 +70,14 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 setOnPreferenceClickListener { edit(provider); true }
             })
         }
+        preferenceScreen.addPreference(Preference(requireContext()).apply {
+            key = "reset_sources"
+            isPersistent = false
+            title = getString(R.string.source_reset)
+            summary = getString(R.string.source_reset_summary)
+            setIcon(R.drawable.ic_link_off)
+            setOnPreferenceClickListener { confirmReset(); true }
+        })
     }
 
     private val statusChanged: () -> Unit = {
@@ -210,17 +218,33 @@ class SourcesFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun stopPush() {
+        if (prefs.feedPush) PushSetup.disable(requireContext())
+        prefs.raw.edit().putBoolean("feed_push", false).remove("push_device").apply()
+        prefs.feedVapid = null
+        prefs.pushRegisteredServer = null
+        PushSetup.forget(requireContext())
+    }
+
+    private fun confirmReset() {
+        MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.source_reset)
+            .setMessage(R.string.source_reset_confirm).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.source_reset) { _, _ ->
+                val old = SourcePolicy(prefs)
+                if (old.pushServer != null || prefs.feedPush) stopPush()
+                old.reset()
+                SourceReview.forget(requireContext())
+                SourceReview.refresh(requireContext())
+                ListenerService.refresh(requireContext())
+                refresh()
+            }.show()
+    }
+
     private fun applyChoice(provider: Provider, mode: SourceMode, address: String?) {
         val old = SourcePolicy(prefs)
         val recipient = old.pushServer
         if (recipient != null && old.approved[provider] == recipient &&
-            (mode == SourceMode.DISABLED || address != recipient)) {
-            if (prefs.feedPush) PushSetup.disable(requireContext())
-            prefs.raw.edit().putBoolean("feed_push", false).remove("push_device").apply()
-            prefs.feedVapid = null
-            prefs.pushRegisteredServer = null
-            PushSetup.forget(requireContext())
-        }
+            (mode == SourceMode.DISABLED || address != recipient)) stopPush()
         old.save(provider, mode, address)
         SourceReview.refresh(requireContext())
         ListenerService.refresh(requireContext())

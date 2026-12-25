@@ -33,6 +33,16 @@ internal class SourcePolicy(private val prefs: Prefs) {
         changes.apply()
     }
 
+    /** Forgets every choice and approval, as after installing. A typed address remains as a draft. */
+    fun reset() {
+        val changes = prefs.raw.edit().remove("feed_server")
+        for (provider in Providers.byId.values) {
+            changes.remove("source_mode_${provider.id}").remove("source_url_${provider.id}")
+            if (provider.endpoint is Endpoint.Editable) approved[provider]?.let { changes.putString("draft_${provider.id}", it) }
+        }
+        changes.apply()
+    }
+
     fun mode(provider: Provider): SourceMode {
         val saved = prefs.raw.getString("source_mode_${provider.id}", null)
         return SourceMode.entries.find { it.name == saved }

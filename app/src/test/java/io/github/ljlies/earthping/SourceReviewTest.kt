@@ -217,4 +217,40 @@ class SourceReviewTest {
         assertTrue(SourcePolicy(prefs).missingWarnings.isEmpty())
         assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
     }
+
+    @Test fun resetForgetsSourcesAndReviewsButKeepsPlaces() {
+        prefs.serviceEnabled = true
+        prefs.manualLocationEnabled = true
+        prefs.manualLocation = Place("Tokyo", 35.68, 139.77).latLng
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Athens", 37.98, 23.73)))
+        prefs.feedServer = "localhost:38002"
+        val server = SourcePolicy(prefs).pushServer
+        prefs.raw.edit().putBoolean("feed_push", true).apply()
+        prefs.pushRegisteredServer = server
+        SourcePolicy(prefs).save(WolfxProvider, SourceMode.ALWAYS, WolfxProvider.URL)
+        SourcePolicy(prefs).save(P2PQuakeProvider, SourceMode.DISABLED, null)
+        SourcePolicy(prefs).save(GoogleProvider, SourceMode.DISABLED, null)
+        Notifications.ensureChannels(app)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        repeat(2) {
+            nm.cancelAll()
+            fragment.findPreference<Preference>("reset_sources")!!.performClick()
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val policy = SourcePolicy(prefs)
+            assertTrue(policy.approved.isEmpty())
+            assertTrue(policy.googleEnabled)
+            assertTrue(Providers.byId.values.all { policy.mode(it) == SourceMode.AUTOMATIC })
+            assertEquals(setOf(P2PQuakeProvider, WolfxProvider), policy.pending.toSet())
+            assertFalse(prefs.feedPush)
+            assertNull(prefs.pushRegisteredServer)
+            // It sounds again each time
+            assertTrue(nm.activeNotifications.any { it.notification.channelId == Notifications.CH_NO_WARNING })
+        }
+        assertEquals(server, prefs.raw.getString("draft_shakeping", null))
+        assertEquals("Athens", prefs.watchedPlaces.single().place.name)
+        assertTrue(prefs.disclaimerShown)
+    }
 }

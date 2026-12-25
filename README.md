@@ -74,7 +74,7 @@ later is needed.
     your location or a watched place.
     EarthPing offers a review when a source you haven't enabled would be useful. The notification
     is silent unless none of your sources is known to give early warnings where you are.
-    Dismissing it changes nothing. You can also review suggestions in Places or Settings.
+    Dismissing it changes nothing. "Reset sources" forgets your choices and starts over. You can also review suggestions in Places or Settings.
   - A ShakePing and Google warning for the same earthquake can merge into one
     warning. Once Google has sent one, Google's updates lead.
   - ShakePing rates each estimate from a first guess to well constrained. "Full warning from"
