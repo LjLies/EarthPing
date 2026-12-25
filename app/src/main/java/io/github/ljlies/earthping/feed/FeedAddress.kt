@@ -3,13 +3,13 @@ package io.github.ljlies.earthping.feed
 import io.github.ljlies.earthping.alert.Source
 import io.github.ljlies.earthping.provider.Endpoint
 import io.github.ljlies.earthping.provider.Providers
-import io.github.ljlies.earthping.provider.Transport
+import io.github.ljlies.earthping.provider.isFeed
 import java.net.URI
 
 /** Compatibility bridge for the single free-form server preference. New source
  * editors already know the provider and can use its endpoint directly. */
 object FeedAddress {
-    private val feeds = Providers.byId.values.filter { Transport.WEBSOCKET in it.delivery }
+    private val feeds = Providers.byId.values.filter { it.isFeed }
     private val fixed = feeds.mapNotNull { provider ->
         (provider.endpoint as? Endpoint.Fixed)?.let { provider to it }
     }

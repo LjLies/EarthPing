@@ -130,6 +130,9 @@ object AlertCenter {
      * people reported feeling (Oct-Dec 2026), about 1% first appeared after 4 hours.
      */
     const val HIDE_MS = 4 * 3600_000L
+    /** Two reports closer than this in place and time are about the same quake. */
+    private const val SAME_QUAKE_KM = 150
+    private const val SAME_QUAKE_MS = 90_000L
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -162,6 +165,7 @@ object AlertCenter {
         app = ctx.applicationContext
         active = null
         others.clear()
+        feedReported.clear()
         prefs = Prefs(app)
         player = AlarmPlayer(app).also { it.warmUp() }
         speaker = Speaker(app) { speaking -> player.duck(speaking) }
@@ -352,7 +356,7 @@ object AlertCenter {
         val e1 = q.epicenter; val e2 = a.quake?.epicenter
         val o1 = q.originMs; val o2 = a.quake?.originMs
         return e1 != null && e2 != null && o1 != null && o2 != null &&
-            Geo.distanceKm(e1, e2) < 150 && kotlin.math.abs(o1 - o2) < 90_000
+            Geo.distanceKm(e1, e2) < SAME_QUAKE_KM && kotlin.math.abs(o1 - o2) < SAME_QUAKE_MS
     }
 
     private fun localQuake(a: Alert, user: LatLng, isTest: Boolean, receivedAt: Long) {
@@ -862,6 +866,28 @@ object AlertCenter {
     /** Feed events already notified for a watched place or worldwide: revisions update quietly. */
     private val feedNotified = LinkedHashSet<String>()
 
+    /** The earthquakes behind the latest feed notifications, to notify each one only once. */
+    private val feedReported = LinkedHashMap<String, Alert>()
+
+    /**
+     * Whether another agency's report of the same quake was already notified. Several catalogues
+     * may be connected, and one of them may relay several agencies, all within minutes. The first
+     * one leads, unless this one is clearly stronger. Two events from one agency are two quakes.
+     */
+    private fun alreadyReported(a: Alert): Boolean {
+        if (a.id in feedNotified) return false
+        val q = a.quake ?: return false
+        val lead = feedReported.values.firstOrNull { other ->
+            val o = other.quake!!
+            other.agency != a.agency && other.isTestEvent == a.isTestEvent &&
+                Geo.distanceKm(o.epicenter!!, q.epicenter!!) < SAME_QUAKE_KM &&
+                kotlin.math.abs(o.originMs!! - (q.originMs ?: return false)) < SAME_QUAKE_MS &&
+                q.magnitude!! < o.magnitude!! + 0.5
+        } ?: return false
+        EventLog.log("Feed: ${a.id} M${q.magnitude} is the earthquake already notified as ${lead.id}")
+        return true
+    }
+
     /**
      * An earthquake from a feed (ShakePing, seismicportal.eu), new or revised. Google sends an
      * alert only where it expects shaking, but a feed sends every earthquake everywhere, so the
@@ -958,7 +984,9 @@ object AlertCenter {
         val place = match?.first?.place
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (place == null && !world && !nearby) return
-        if (hideOld(a)) return
+        if (hideOld(a) || alreadyReported(a)) return
+        if (q.originMs != null) feedReported[a.id] = a
+        while (feedReported.size > 100) feedReported.remove(feedReported.keys.first())
         val silent = !feedNotified.add(a.id)
         while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())
         if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
@@ -1019,6 +1047,7 @@ object AlertCenter {
             }
             return
         }
+        feedReported.remove(id)
         if (feedNotified.remove(id)) {
             app.getSystemService(NotificationManager::class.java).cancel(otherNotificationId(id))
             if (reason != "merged") AlertHistory.annotate(app, id, "Withdrawn")

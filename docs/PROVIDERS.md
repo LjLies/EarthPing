@@ -130,8 +130,20 @@ feed. Recompute on edits and movement. A quiet notification opens the same
 review as Settings and Places. Disabled choices are excluded. The initial
 disclosure covers the ongoing connection and its potential battery cost.
 
-No regional warning provider is bundled yet. Future work includes scope-versioned
-consent records, regional travel recommendations and
+Wolfx, P2PQuake and ExpTech are regional: their coverage file lists the regions whose
+earthquakes they report. `SourcePolicy` compares these with the F-E regions around My location
+and every watched circle. Within `NEAR_KM` (light shaking, IV, from magnitude 7) a source is
+recommended and counts as cover for that place. An approved one in Automatic is disconnected
+only beyond `REACH_KM` (the same for magnitude 8). Without any known place, a regional warning
+source stays connected. A worldwide threshold never needs a regional source. These sources are
+recommended even when a server is configured. USGS is a second worldwide catalogue with frequent
+traffic, so it is offered in Sources and never recommended.
+
+Reports from different agencies within 150 km and 90 seconds are one earthquake. The first
+one notified leads, and others are ignored unless at least 0.5 magnitudes stronger.
+`Provider.agency` tells agencies apart inside one feed.
+
+Future work includes scope-versioned consent records and
 connection health scoring. The worldwide threshold already applies both to
 local matching and to the ShakePing registration.
 
@@ -140,7 +152,8 @@ local matching and to the ShakePing registration.
 Bundle trusted Kotlin plugins at build time. Target one source file per new adapter plus
 optional coverage data and localised resources. Generate a deterministic registry from plugin
 declarations, failing the build on duplicate stable IDs. No downloaded executable code.
-The UI reads the registry. A plugin describes:
+The UI reads the registry. A plugin whose messages have their own format overrides
+`Provider.parse`. A plugin describes:
 
 - Stable provider ID, display name, configuration fields, default priority and disclaimer.
   Scope credentials, consent, push identities and runtime data to a configured instance.
@@ -163,6 +176,22 @@ registrations on revocation. Never interrupt an active warning merely because a 
 | ShakePing push | Up to 20 circles including My location | Round centres and enlarge the wake area to cover rounding error. Match precisely on device. |
 | ShakePing live WebSocket | Whole stream | Local filtering. Do not promise push for overflow when the socket sleeps. |
 | SeismicPortal live WebSocket | Whole stream | Rapid reports. No location upload required. |
+| Wolfx live WebSocket | Whole stream | Early warnings for Japan and China over one connection. |
+| P2PQuake live WebSocket | Whole stream | JMA reports (code 551). Two connections per IP address. |
+| USGS PDL live WebSocket | Whole stream | Catalogue updates, with IDs per contributing network. |
+| ExpTech event stream (SSE) | Whole stream | CWA reports. Cannot be pinged. Dead after 90 seconds without data. |
+
+### Sources left out
+
+[EarthFeed](https://github.com/LjLies/EarthFeed) surveys these and more. They are not connected directly because:
+
+- **CWA early warnings through ExpTech.** ExpTech answers without credentials, but its
+  [rules](https://exptech.dev/llms.txt) make this data available only under a separate contract.
+- **P2PQuake 556 (JMA early warnings).** P2PQuake advises against using it for warnings. Wolfx
+  carries the same warnings, with a training flag.
+- **Canada's NAAD.** A plain TCP feed for distributors, with every other public alert and no
+  epicentre in the messages seen. It suits a server.
+- **DMDATA and SASSLA.** They need an account or a server that receives callbacks.
 
 ## Matching a circle
 
@@ -208,9 +237,8 @@ matches into one event with all matching place IDs.
 
 Place optional evidence in `app/src/main/resources/coverage/<provider-id>.json`.
 A file supplies research data only. Adding one cannot register a provider, enable
-a connection or change an alert. The Wolfx and P2PQuake files are research inputs
-for future adapters. Regenerate with `python3 tools/build-coverage.py EEW-REGIONS.csv`
-using the research table described below. An abbreviated file looks like this.
+a connection or change an alert. Regenerate with `python3 tools/build-coverage.py EEW-REGIONS.csv`,
+using the table in EarthFeed's `docs/quake-streams`. An abbreviated file looks like this.
 
 ```json
 {"version":1,"layers":[

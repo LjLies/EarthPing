@@ -67,6 +67,7 @@ internal class Monitoring(
                 add(Route(provider, if (circle) R.string.centre_only else R.string.monitor_cell, status))
             }
             for ((provider, url) in policy.activeFeeds) {
+                if (!policy.covers(provider, point.latLng, watch?.radiusKm ?: 0)) continue
                 val state = feedState(url)
                 val limited = push == url && watch != null && watch.id in incomplete
                 val status = when {

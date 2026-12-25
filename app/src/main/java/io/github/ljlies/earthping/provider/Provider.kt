@@ -1,9 +1,14 @@
 package io.github.ljlies.earthping.provider
 
+import androidx.annotation.StringRes
 import io.github.ljlies.earthping.alert.Alert
+import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.feed.FeedMessage
+import io.github.ljlies.earthping.feed.FeedParser
+import org.json.JSONObject
 
 enum class Product { EARLY_WARNING, RAPID_REPORT, PUBLIC_ALERT, CONTEXT }
-enum class Transport { MCS, WEBSOCKET, UNIFIED_PUSH }
+enum class Transport { MCS, WEBSOCKET, SSE, UNIFIED_PUSH }
 
 /** What leaves the device for a delivery mode. A whole stream uses no remote slots. */
 sealed interface SubscriptionShape {
@@ -53,9 +58,27 @@ interface Provider {
 
     val endpoint: Endpoint get() = Endpoint.Managed
 
+    /** What it carries, whose data it is and any required credit, shown before connecting. */
+    @get:StringRes val about: Int? get() = null
+
+    /** Whether to recommend it where it is useful. Off for a second worldwide catalogue. */
+    val suggested: Boolean get() = true
+
+    /** The feed's message in EarthPing's terms, or null for anything that isn't about an earthquake. */
+    fun parse(message: JSONObject, source: Source): FeedMessage? = FeedParser.standard(message, source)
+
+    /**
+     * Who located the earthquake. One feed can relay several agencies, each with its own ID for
+     * the same earthquake, while two IDs from one agency are two earthquakes.
+     */
+    fun agency(alert: Alert): String = id
+
     /** A relay can credit several upstream agencies on one event. */
     fun credits(alert: Alert): List<Credit> = listOf(Credit(displayName))
 }
+
+/** Has a connection of its own that EarthPing keeps open to an address. */
+val Provider.isFeed get() = Transport.WEBSOCKET in delivery || Transport.SSE in delivery
 
 /** One catalog for settings and for resolving the legacy server preference. */
 object Providers {

@@ -1,4 +1,7 @@
-"""Convert the EarthPing 1995 F-E research CSV to provider-specific evidence layers."""
+"""Convert the EarthPing 1995 F-E research CSV to provider-specific evidence layers.
+
+The CSV is docs/quake-streams/EEW-REGIONS.csv in https://github.com/LjLies/EarthFeed.
+"""
 import csv
 import json
 from pathlib import Path
@@ -11,6 +14,15 @@ feeds = {
     "seismicportal": ["seismicportal_rapid_post_event"],
     "wolfx": [f"wolfx_{source}_eew" for source in ("jma", "cenc", "sc", "fj", "cq")],
     "p2pquake": ["p2pquake_551_rapid_post_event", "p2pquake_554_context_only"],
+}
+
+# Not in the CSV. Taiwan by the CSV's method: the whole-degree cells that touch its land,
+# Penghu, Kinmen and Matsu included, and the cells next to those.
+extra = {
+    "exptech": {"source": "exptech_cwa_rapid_post_event", "product": "rapid_report", "scope": "origin",
+                "default": "unknown", "overlap": [242, 243, 244], "fringe": [245, 246]},
+    "usgs": {"source": "usgs_pdl_rapid_post_event", "product": "rapid_report", "scope": "unspecified",
+             "default": "catalogue"},
 }
 
 
@@ -32,6 +44,11 @@ def layer(name, rows):
     return result
 
 
+def write(provider, layers):
+    data = {"version": 1, "layers": layers}
+    (dest / f"{provider}.json").write_text(json.dumps(data) + "\n", encoding="ascii")
+
+
 if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8-sig", newline="") as src:
         rows = list(csv.DictReader(src))
@@ -43,5 +60,6 @@ if __name__ == "__main__":
         layers = [layer(name, rows) for name in names]
         if provider == "shakeping":
             layers.append(dict(layers[0], product="rapid_report"))
-        data = {"version": 1, "layers": layers}
-        (dest / f"{provider}.json").write_text(json.dumps(data) + "\n", encoding="ascii")
+        write(provider, layers)
+    for provider, evidence in extra.items():
+        write(provider, [evidence])

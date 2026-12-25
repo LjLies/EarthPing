@@ -57,6 +57,8 @@ data class Alert(
     val title get() = google?.title
     val areaText get() = google?.areaText
     val sender get() = google?.sender
+    /** Who located it: a feed may relay several agencies. */
+    val agency get() = source.provider?.takeIf { source.type == Source.Type.FEED }?.let { source.name + "/" + it.agency(this) } ?: source.name
     val credits get() = source.provider?.credits(this).orEmpty()
     val sourceName get() = google?.sourceName ?: source.name
 

@@ -116,7 +116,11 @@ class SourcesFragment : PreferenceFragmentCompat() {
             }
             val state = when {
                 mode == SourceMode.DISABLED -> R.string.chip_off
-                provider in pending -> if (policy.reason == Reason.WORLD) R.string.source_world else R.string.source_area
+                provider in pending -> when (policy.reasonFor(provider)) {
+                    Reason.WORLD -> R.string.source_world
+                    Reason.REGION -> R.string.source_region
+                    else -> R.string.source_area
+                }
                 provider.endpoint is Endpoint.Editable && !current -> R.string.source_needs_server
                 !managed && !current -> R.string.source_unapproved
                 !managed && provider !in policy.activeFeeds -> R.string.source_standby
@@ -186,6 +190,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 mode == SourceMode.DISABLED -> getString(R.string.source_disable, provider.displayName)
                 endpoint == Endpoint.Managed -> getString(R.string.disclaimer_full)
                 else -> buildList {
+                    provider.about?.let { add(getString(it)) }
                     add(getString(R.string.source_disclosure, FeedAddress.label(address!!)))
                     add(getString(if (Transport.UNIFIED_PUSH in provider.delivery)
                         R.string.source_push_disclosure else R.string.source_local_only))
