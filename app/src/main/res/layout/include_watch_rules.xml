@@ -74,10 +74,4 @@
         android:layout_height="wrap_content"
         android:minHeight="48dp"
         android:text="@string/require_warning" />
-
-    <TextView
-        android:id="@+id/rule_hint"
-        style="@style/Body"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:text="@string/feed_rule_hint" />
 </LinearLayout>

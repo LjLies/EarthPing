@@ -52,7 +52,7 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Always in view: why Save is disabled. On a TV, also Cancel and Save, which phones have at the top. -->
+    <!-- Always in view: how the thresholds work, or why Save is disabled. On a TV, also Cancel and Save, which phones have at the top. -->
     <LinearLayout
         android:id="@+id/editor_actions"
         android:layout_width="match_parent"
@@ -63,16 +63,45 @@
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp">
 
-        <TextView
-            android:id="@+id/save_error"
+        <!-- The invisible texts keep room for the longest message, so that nothing moves
+             (the radius slider under a finger, for one) when the message changes. -->
+        <FrameLayout
+            android:id="@+id/rule_messages"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:accessibilityLiveRegion="polite"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorError"
-            android:visibility="gone" />
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/feed_rule_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="invisible" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/watch_choose_rule"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="invisible" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/watch_need_radius"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="invisible" />
+
+            <TextView
+                android:id="@+id/save_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/feed_rule_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+        </FrameLayout>
 
         <Button
             android:id="@+id/clear"
@@ -80,6 +109,7 @@
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp" />
 
         <Button

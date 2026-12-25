@@ -2,6 +2,7 @@ package io.github.ljlies.earthping.ui
 
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.view.View
 import android.widget.ArrayAdapter
@@ -24,6 +25,7 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
     private val shaking = Choice(activity.findViewById(R.id.shaking), R.string.watch_shaking)
     private val epicentre = Choice(activity.findViewById(R.id.epicentre), R.string.watch_epicentre)
     private val hint = activity.findViewById<TextView>(R.id.save_error)
+    private val hintColors = hint.textColors
     private val errorColor = MaterialColors.getColor(hint, androidx.appcompat.R.attr.colorError)
     private val sizes = listOf(0, 1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150,
         200, 250, 300, 400, 500, 750, 1000, 1500, 2000)
@@ -32,7 +34,8 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
     private var lastMagnitude: Double? = null
 
     init {
-        activity.findViewById<View>(R.id.watch_settings).visibility = View.VISIBLE
+        for (id in listOf(R.id.watch_settings, R.id.editor_actions, R.id.rule_messages))
+            activity.findViewById<View>(id).visibility = View.VISIBLE
         val initial = existing?.rules ?: QuakeRules(minMmi = 3)
         warning.isChecked = existing?.requireEarlyWarning == true
         radius.valueFrom = 0f
@@ -95,16 +98,17 @@ internal class WatchControls(private val activity: Activity, existing: WatchedPl
             else -> null
         }
         if (error != lastError) {
-            hint.visibility = if (error == null) View.GONE else View.VISIBLE
-            if (!Tv.isTv(activity)) (hint.parent as View).visibility = hint.visibility
-            if (error != null) hint.setText(error)
+            hint.setText(error ?: R.string.feed_rule_hint)
+            hint.setTextColor(if (error == null) hintColors else ColorStateList.valueOf(errorColor))
             pulse?.end()
         }
         // Repeat on each invalid magnitude selection, even if the explanation is unchanged.
         if (error != null && (error != lastError || magnitude != lastMagnitude)) {
             val target = activity.findViewById<View>(
                 if (error == R.string.watch_need_radius) R.id.radius_label else R.id.thresholds)
-            target.post { target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height)) }
+            // Not when the radius itself went to zero: the slider would slip from under the finger
+            if (magnitude != lastMagnitude)
+                target.post { target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height)) }
             pulse?.end()
             pulse = ValueAnimator.ofArgb((errorColor and 0x00ffffff) or 0x60000000, errorColor and 0x00ffffff).apply {
                 duration = 900

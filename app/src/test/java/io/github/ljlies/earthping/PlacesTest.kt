@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -59,7 +60,6 @@ class PlacesTest {
         val watch = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
         for (editor in listOf(personal, watch)) {
             assertNull(editor.findViewById<View>(R.id.clear))
-            assertEquals(View.GONE, editor.findViewById<View>(R.id.editor_actions).visibility)
             assertEquals(editor.getString(R.string.save), editor.findViewById<Button>(R.id.save).text.toString())
         }
         assertEquals(View.GONE, watch.findViewById<View>(R.id.use_detected).visibility)
@@ -212,7 +212,37 @@ class PlacesTest {
         assertEquals(entry.copy(place = entry.place.copy(name = "Miyako port")), prefs.watchedPlaces.single())
     }
 
-    @Test @Config(qualifiers = "w360dp-h640dp")
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w360dp-h640dp")
+    fun sliderStaysPutWhenTheMessageChanges() = sliderStaysPut(1f)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "el-w320dp-h640dp")
+    fun sliderStaysPutWithLargeText() = sliderStaysPut(2f)
+
+    private fun sliderStaysPut(fontScale: Float) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Miyako", 39.64, 141.95), radiusKm = 100,
+            rules = io.github.ljlies.earthping.alert.QuakeRules(3, 4.0))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        val radius = a.findViewById<com.google.android.material.slider.Slider>(R.id.radius)
+        val message = a.findViewById<TextView>(R.id.save_error)
+        fun place(): List<Int> {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val bar = message.parent as View
+            assertTrue("message ${message.height}, room ${bar.height}", message.height in 1..bar.height)
+            return IntArray(2).also(radius::getLocationInWindow).toList() + radius.height + bar.height
+        }
+        val before = place()
+        radius.value = 0f
+        assertEquals(a.getString(R.string.watch_need_radius), message.text.toString())
+        assertEquals(before, place())
+        radius.value = 10f
+        assertEquals(before, place())
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w360dp-h640dp")
     fun wholeFormFitsASmallPhone() {
         val prefs = prefs()
         val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
@@ -283,7 +313,7 @@ class PlacesTest {
         val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
         val save = a.findViewById<Button>(R.id.save)
         val hint = a.findViewById<TextView>(R.id.save_error)
-        assertSame(a.findViewById<View>(R.id.editor_actions), hint.parent)
+        assertSame(a.findViewById<View>(R.id.editor_actions), hint.parent.parent)
         fun select(id: Int, value: Int) {
             val view = a.findViewById<android.widget.AutoCompleteTextView>(id)
             view.setText(view.adapter.getItem(value).toString(), false)
@@ -300,7 +330,7 @@ class PlacesTest {
         val radius = a.findViewById<com.google.android.material.slider.Slider>(R.id.radius)
         radius.value = 10f
         assertTrue(save.isEnabled)
-        assertEquals(View.GONE, hint.visibility)
+        assertEquals(a.getString(R.string.feed_rule_hint), hint.text.toString())
         radius.value = 0f
         assertFalse(save.isEnabled)
         assertEquals(View.VISIBLE, hint.visibility)
@@ -316,5 +346,6 @@ class PlacesTest {
         assertEquals(5.0, watch.rules.minMagnitude!!, 0.0)
         val personal = Robolectric.buildActivity(LocationActivity::class.java).setup().get()
         assertEquals(View.GONE, personal.findViewById<View>(R.id.watch_settings).visibility)
+        assertEquals(View.GONE, personal.findViewById<View>(R.id.editor_actions).visibility)
     }
 }

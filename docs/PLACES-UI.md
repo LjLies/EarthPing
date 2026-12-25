@@ -43,7 +43,9 @@ outside the circle that produces shaking inside it.
 Change the magnitude repeatedly at zero radius. Radius should pulse on each
 change and again after moving the slider away from zero and back. Switch both
 thresholds off and check the selectors pulse. The reason for disabled Save stays
-in a strip below the form until corrected, even with the form scrolled away.
+in the bar below the form until corrected, even with the form scrolled away. The bar
+is always there, with room for the longest message, so nothing moves when it changes:
+drag Radius to zero and back with a magnitude set, and the slider must stay put.
 Check narrow screens, large fonts, disabled animations and the screen reader label
 of the X. The X and Save at the top are the same for every place, and the X asks
 before discarding changes, like Back. A TV has Cancel and Save below the form instead.
