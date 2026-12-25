@@ -65,7 +65,6 @@ path = [
   "app/src/main/res/drawable/ic_early_warning_off.xml",
   "app/src/main/res/drawable/ic_edit.xml",
   "app/src/main/res/drawable/ic_grip.xml",
-  "app/src/main/res/drawable/ic_info.xml",
   "app/src/main/res/drawable/ic_link_off.xml",
   "app/src/main/res/drawable/ic_pref_alarm_from.xml",
   "app/src/main/res/drawable/ic_pref_anywhere.xml",

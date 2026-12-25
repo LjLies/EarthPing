@@ -31,16 +31,6 @@ class LocationActivity : AppCompatActivity() {
     private val watchId by lazy { intent.getStringExtra(WATCH) }
 
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
-        if (watchId != "") {
-            menu.add(R.string.monitoring).apply {
-                setIcon(R.drawable.ic_info)
-                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
-                setOnMenuItemClickListener {
-                    showMonitoring(this@LocationActivity, prefs, watchId)
-                    true
-                }
-            }
-        }
         if (!Tv.isTv(this)) menu.add(R.string.save).apply {
             (save.parent as? android.view.ViewGroup)?.removeView(save)
             actionView = save

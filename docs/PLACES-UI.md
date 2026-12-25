@@ -77,7 +77,7 @@ without changing the watched list or spending a second slot on the same cell.
 
 ### Monitoring details
 
-Open the info icon beside a saved place name. Check the saved snapshot against
+Tap the waves in a place's row. Check the saved snapshot against
 the live connections. With only a cell provider and a catalogue, the fourth
 distinct watch outside home should show a missing cell slot and reports only.
 Prioritise it for early warning and save. After reconnection the crossed-out signal
@@ -96,8 +96,8 @@ Future work includes scanning a QR code into the address field. Treat it as untr
 draft text. Validate it through the provider, show the recipient and require normal
 consent before making a connection.
 
-Both wave buttons open the same saved monitoring snapshot as the editor info
-button. Check that the summary explains how to recover from exhausted slots,
+The waves by My location and by a watched place open the same kind of saved snapshot.
+The editor has no button for it: the snapshot doesn't cover unsaved changes. Check that the summary explains how to recover from exhausted slots,
 a disconnected warning source and disabled alerts. The Sources list shows the
 product on the left and a crossed-out cloud for a missing connection on the right.
 A disabled source or a source on standby should have no crossed-out cloud.
