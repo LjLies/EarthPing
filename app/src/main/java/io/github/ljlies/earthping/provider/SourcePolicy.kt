@@ -179,6 +179,17 @@ internal class SourcePolicy(private val prefs: Prefs) {
             .filter { mode(it) == SourceMode.AUTOMATIC }
     }
 
+    /**
+     * The [pending] sources that could warn at the user's own location, while no enabled source is
+     * known or claimed to. Empty when there is one, or without a location.
+     */
+    val missingWarnings: List<Provider> get() {
+        val here = prefs.effectiveLocation() ?: return emptyList()
+        if (googleEnabled && warns(GoogleProvider, here, reachKm = COUNTRY_KM)) return emptyList()
+        if (activeFeeds.keys.any { warns(it, here) }) return emptyList()
+        return pending.filter { warns(it, here) }
+    }
+
     /** Why [provider] is among the [pending]. */
     fun reasonFor(provider: Provider) = if (provider in regions) Reason.REGION else reason
 }

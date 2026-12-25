@@ -181,4 +181,40 @@ class SourceReviewTest {
         assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
     }
+
+    @Test fun arrivingWithoutAnyEarlyWarningSounds() {
+        prefs.serviceEnabled = true
+        prefs.manualLocationEnabled = true
+        Notifications.ensureChannels(app)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val tokyo = Place("Tokyo", 35.68, 139.77)
+        val athens = Place("Athens", 37.98, 23.73)
+        fun channel(): String? {
+            SourceReview.refresh(app)
+            return nm.activeNotifications.singleOrNull()?.notification?.channelId
+        }
+        prefs.manualLocation = athens.latLng
+        assertNull(channel())
+        // Only a watched place there: an extra, so quiet
+        prefs.watchedPlaces = listOf(WatchedPlace(tokyo))
+        assertEquals(Notifications.CH_REVIEW, channel())
+        // Travelling there, the same suggestions become the only early warning
+        prefs.manualLocation = tokyo.latLng
+        assertEquals(Notifications.CH_NO_WARNING, channel())
+        val extras = nm.activeNotifications.single().notification.extras.toString()
+        assertTrue("Wolfx" in extras)
+        assertFalse("Tokyo" in extras)
+        // Dismissed: not repeated. Back again within a day: quiet
+        nm.cancelAll()
+        assertNull(channel())
+        prefs.watchedPlaces = emptyList()
+        prefs.manualLocation = athens.latLng
+        assertNull(channel())
+        prefs.manualLocation = tokyo.latLng
+        assertEquals(Notifications.CH_REVIEW, channel())
+        // With one of them approved, the other is an extra
+        SourcePolicy(prefs).save(WolfxProvider, SourceMode.AUTOMATIC, WolfxProvider.URL)
+        assertTrue(SourcePolicy(prefs).missingWarnings.isEmpty())
+        assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
+    }
 }

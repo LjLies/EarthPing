@@ -126,8 +126,10 @@ Automatic keeps the existing warning sources available because geographic
 uncertainty alone is unsafe grounds to stop them. An approved report feed can
 enter standby. When no server is configured, a worldwide threshold, watched
 circle or watch outside the selected Google cells can suggest a fixed catalogue
-feed. Recompute on edits and movement. A quiet notification opens the same
-review as Settings and Places. Disabled choices are excluded. The initial
+feed. Recompute on edits and movement. A notification opens the same
+review as Settings and Places. It is quiet, unless a suggested source
+could warn at the user's own location and no enabled one is known to. Then it names the source and
+sounds, at most once a day. Disabled choices are excluded. The initial
 disclosure covers the ongoing connection and its potential battery cost.
 
 Wolfx, P2PQuake and ExpTech are regional: their coverage file lists the regions whose

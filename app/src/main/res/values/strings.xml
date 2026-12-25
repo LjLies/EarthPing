@@ -512,6 +512,9 @@
     <string name="source_push_consent">Allow %s to wake your phone for matching earthquakes? This lets EarthPing close the live connection to save battery.\n\nEarthPing sends the earthquake server your location and watched places rounded to 0.1°, search radii, alert thresholds and any worldwide magnitude setting. No decoys are added.\n\nThe server also receives a device ID, your UnifiedPush delivery address and encryption details. EarthPing updates the registration over the live connection and keeps listening directly if push is unavailable.</string>
     <string name="source_push_stop">Stop sharing areas for push and keep the live connection open? This can use more battery. If the server cannot be reached, your previous registration may remain until it expires.</string>
     <string name="review_sources">Review earthquake sources</string>
+    <string name="no_warning_here">No early warning source for your location</string>
+    <string name="no_warning_channel">Tells you when none of your sources is known to give early warnings where you are, and another one could.</string>
+    <string name="no_warning_text">None of your sources is known to give early warnings where you are. Tap to review: %s.</string>
     <string name="review_summary">An additional source could provide early warnings or more reports. Review coverage and battery use before connecting.</string>
     <string name="source_no_active">No active earthquake source</string>
     <string name="places_desc">Order places by priority. Tap a wave to see how a place is monitored. Watched places receive notifications without a countdown.</string>

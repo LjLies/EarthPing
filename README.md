@@ -72,7 +72,8 @@ later is needed.
     worldwide reports, circles and watches outside Google's selected cells.
     The regional sources (Wolfx, P2PQuake and ExpTech) connect only while they cover
     your location or a watched place.
-    EarthPing offers a review when a source you haven't enabled would be useful.
+    EarthPing offers a review when a source you haven't enabled would be useful. The notification
+    is silent unless none of your sources is known to give early warnings where you are.
     Dismissing it changes nothing. You can also review suggestions in Places or Settings.
   - A ShakePing and Google warning for the same earthquake can merge into one
     warning. Once Google has sent one, Google's updates lead.
