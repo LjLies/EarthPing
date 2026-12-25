@@ -155,7 +155,8 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
         }
         val product = if (route.warning) R.string.source_warning else R.string.source_catalogue
         line(context.getString(product) + " · " + context.getString(route.status))
-        if (route.available) line(context.getString(route.scope))
+        // Without a circle every source checks the place itself, so there is nothing to tell apart
+        if (route.available && (watch?.radiusKm ?: 0) > 0) line(context.getString(route.scope))
         route.server?.let { line(it).textSize = 12f }
         if (route.limitedPush && route.available) line(context.getString(R.string.live_rules))
     }
