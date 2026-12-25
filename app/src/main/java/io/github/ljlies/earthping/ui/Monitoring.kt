@@ -126,7 +126,7 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
         backgroundTintList = ColorStateList.valueOf(bg)
         setTextColor(fg)
         setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (warning) R.drawable.ic_pref_quake else R.drawable.ic_quake_off, 0, 0, 0)
+            if (warning) R.drawable.ic_early_warning else R.drawable.ic_early_warning_off, 0, 0, 0)
         compoundDrawablesRelative[0]?.mutate()?.setTint(fg)
         compoundDrawablePadding = inset / 2
         gravity = Gravity.CENTER_VERTICAL
@@ -147,8 +147,8 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
             val icon = when {
                 route.status == R.string.feed_not_connected -> R.drawable.ic_link_off
                 !route.warning -> R.drawable.ic_pref_log
-                route.earlyWarning -> R.drawable.ic_pref_quake
-                else -> R.drawable.ic_quake_off
+                route.earlyWarning -> R.drawable.ic_early_warning
+                else -> R.drawable.ic_early_warning_off
             }
             setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
             compoundDrawablePadding = inset / 3

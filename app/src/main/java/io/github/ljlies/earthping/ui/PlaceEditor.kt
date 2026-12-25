@@ -53,8 +53,12 @@ class PlaceEditor(
     private val name = root.findViewById<TextInputEditText>(R.id.name)
     private val layout = root.findViewById<TextInputLayout>(R.id.search_layout)
     private val coordinates = root.findViewById<TextView>(R.id.coordinates)
-    private var point: LatLng? = null
-    val state get() = name.text.toString() to point
+    /** The place last shown, with the name it had then. */
+    private var placed: Place? = null
+    /** [placed] while a search is running: it comes back unless the search finds another. */
+    private var beforeSearch: Place? = null
+    private val point get() = placed?.latLng
+    val state get() = name.text.toString() to (placed ?: beforeSearch)?.latLng
 
     init {
         map.moveTo(LatLng(20.0, 0.0), 1.5)
@@ -100,14 +104,20 @@ class PlaceEditor(
     private fun draftName() = name.text.toString().trim().ifEmpty { defaultName() }
 
     fun show(p: Place?, text: String = p?.name.orEmpty()) {
-        point = p?.latLng
+        showPlaced(p)
+        name.setText(text)
+        p?.let { map.moveTo(it.latLng, animateMs = 600) }
+    }
+
+    /** Everything but the text in the name field. */
+    private fun showPlaced(p: Place?) {
+        placed = p
+        beforeSearch = null
         layout.hint = activity.getString(if (p == null) R.string.search_place else R.string.place_name)
         name.imeOptions = if (p == null) EditorInfo.IME_ACTION_SEARCH else EditorInfo.IME_ACTION_DONE
         coordinates.text = if (p == null) {
             activity.getString(R.string.latitude) + " / " + activity.getString(R.string.longitude)
         } else String.format(Locale.US, "%.5f, %.5f", p.lat, p.lon)
-        name.setText(text)
-        p?.let { map.moveTo(it.latLng, animateMs = 600) }
     }
 
     private fun editCoordinates() {
@@ -146,6 +156,7 @@ class PlaceEditor(
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
                 searchGeneration++ // A manual edit or map pick supersedes a pending search.
+                beforeSearch?.let(::showPlaced)
                 onChange()
             }
         }
@@ -198,7 +209,7 @@ class PlaceEditor(
         WindowCompat.getInsetsController(activity.window, name).hide(WindowInsetsCompat.Type.ime())
         if (!Tv.isTv(activity)) {
             // A scroll view can redirect focus straight back to the search field.
-            root.findViewById<View>(R.id.editor_actions).apply {
+            root.findViewById<View>(R.id.editor).apply {
                 isFocusableInTouchMode = true
                 requestFocus()
             }
@@ -209,13 +220,17 @@ class PlaceEditor(
     private fun geocode(q: String) {
         hideKeyboard()
         if (q.isBlank()) return
-        // A new query must not be saved with the previous point while lookup is pending or failed.
-        if (point != null) show(null, q)
-        val generation = ++searchGeneration
         if (!Geocoder.isPresent()) {
             Toast.makeText(activity, R.string.no_geocoder, Toast.LENGTH_LONG).show()
             return
         }
+        // A new query must not be saved with the previous point while the lookup is pending. If it
+        // finds nothing, the place comes back as it was.
+        placed?.let {
+            show(null, q)
+            beforeSearch = it
+        }
+        val generation = ++searchGeneration
         val ctx = activity.applicationContext
         Thread {
             val res = try { Geocoder(ctx).getFromLocationName(q, 1) } catch (e: Exception) { null }
@@ -223,6 +238,7 @@ class PlaceEditor(
                 if (activity.isFinishing || activity.isDestroyed || generation != searchGeneration || name.text.toString() != q) return@runOnUiThread
                 val a = res?.firstOrNull()
                 if (a == null) {
+                    beforeSearch?.let { show(it) }
                     Toast.makeText(activity, R.string.place_not_found, Toast.LENGTH_SHORT).show()
                 } else {
                     onPick(Place(q.trim().replaceFirstChar { it.titlecase(Locale.getDefault()) }, a.latitude, a.longitude))

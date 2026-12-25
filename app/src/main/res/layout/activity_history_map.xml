@@ -41,8 +41,9 @@
                     android:layout_height="wrap_content"
                     android:minWidth="48dp"
                     android:contentDescription="@string/history_older"
-                    android:text="@string/arrow_left"
-                    android:textSize="22sp" />
+                    app:icon="@drawable/ic_arrow_back"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp" />
 
                 <TextView
                     android:id="@+id/detail_title"
@@ -60,8 +61,9 @@
                     android:layout_height="wrap_content"
                     android:minWidth="48dp"
                     android:contentDescription="@string/history_newer"
-                    android:text="@string/arrow_right"
-                    android:textSize="22sp" />
+                    app:icon="@drawable/ic_arrow_forward"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp" />
             </LinearLayout>
 
             <TextView

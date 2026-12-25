@@ -5,7 +5,7 @@
     <PreferenceCategory app:title="@string/cat_alarm" app:iconSpaceReserved="true">
         <ListPreference
             app:key="loud_min_mmi"
-            app:icon="@drawable/ic_pref_gauge"
+            app:icon="@drawable/ic_pref_alarm_from"
             app:title="@string/loud_threshold"
             app:entries="@array/loud_entries"
             app:entryValues="@array/loud_values"
@@ -29,14 +29,14 @@
             app:useSimpleSummaryProvider="true" />
         <ListPreference
             app:key="siren_min_mmi"
-            app:icon="@drawable/ic_pref_warning"
+            app:icon="@drawable/ic_pref_siren"
             app:title="@string/siren_threshold"
             app:entries="@array/siren_entries"
             app:entryValues="@array/siren_values"
             app:defaultValue="7" />
         <SwitchPreferenceCompat
             app:key="override_silence"
-            app:icon="@drawable/ic_pref_moon"
+            app:icon="@drawable/ic_pref_silent"
             app:title="@string/override_silence"
             app:summary="@string/override_silence_summary"
             app:defaultValue="true" />
@@ -64,7 +64,7 @@
         <ListPreference
             app:key="tts_lang"
             app:dependency="tts"
-            app:icon="@drawable/ic_pref_language"
+            app:icon="@drawable/ic_pref_speech_language"
             app:title="@string/tts_language"
             app:entries="@array/tts_lang_entries"
             app:entryValues="@array/tts_lang_values"
@@ -73,7 +73,7 @@
         <ListPreference
             app:key="tts_rate"
             app:dependency="tts"
-            app:icon="@drawable/ic_pref_speech"
+            app:icon="@drawable/ic_pref_speech_speed"
             app:title="@string/tts_rate"
             app:entries="@array/tts_rate_entries"
             app:entryValues="@array/tts_rate_values"
@@ -81,7 +81,7 @@
             app:useSimpleSummaryProvider="true" />
         <Preference
             app:key="tts_settings"
-            app:icon="@drawable/ic_link"
+            app:icon="@drawable/ic_pref_speech_engine"
             app:title="@string/tts_settings"
             app:summary="@string/tts_settings_summary" />
         <Preference
@@ -93,7 +93,7 @@
     <PreferenceCategory app:title="@string/cat_notifications">
         <SwitchPreferenceCompat
             app:key="crisis_alerts"
-            app:icon="@drawable/ic_pref_storm"
+            app:icon="@drawable/ic_pref_crisis"
             app:title="@string/crisis_alerts"
             app:summary="@string/crisis_alerts_summary"
             app:defaultValue="true" />
@@ -106,20 +106,20 @@
             app:title="@string/sources" />
         <ListPreference
             app:key="feed_confidence"
-            app:icon="@drawable/ic_pref_gauge"
+            app:icon="@drawable/ic_pref_confidence"
             app:title="@string/feed_confidence"
             app:entries="@array/feed_confidence_entries"
             app:entryValues="@array/feed_confidence_values"
             app:defaultValue="2" />
         <SwitchPreferenceCompat
             app:key="feed_push"
-            app:icon="@drawable/ic_pref_heartbeat"
+            app:icon="@drawable/ic_pref_push"
             app:title="@string/prefer_push"
             app:summary="@string/source_push_summary"
             app:defaultValue="false" />
         <ListPreference
             app:key="feed_world"
-            app:icon="@drawable/ic_pref_bell"
+            app:icon="@drawable/ic_pref_anywhere"
             app:title="@string/feed_world"
             app:entries="@array/feed_world_entries"
             app:entryValues="@array/feed_world_values"

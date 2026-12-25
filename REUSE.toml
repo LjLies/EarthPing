@@ -51,6 +51,59 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2015-2018 Mapzen", "2019 Linux Foundation", "2019-2023 Protomaps LLC"]
 SPDX-License-Identifier = "MIT"
 
+# Icons from Google's Material Symbols (https://github.com/google/material-design-icons).
+# Each file names its symbol; only the tint, size and wrapper are ours.
+[[annotations]]
+path = [
+  "app/src/main/res/drawable/ic_alert_off.xml",
+  "app/src/main/res/drawable/ic_arrow_back.xml",
+  "app/src/main/res/drawable/ic_arrow_down.xml",
+  "app/src/main/res/drawable/ic_arrow_forward.xml",
+  "app/src/main/res/drawable/ic_arrow_up.xml",
+  "app/src/main/res/drawable/ic_close.xml",
+  "app/src/main/res/drawable/ic_early_warning.xml",
+  "app/src/main/res/drawable/ic_early_warning_off.xml",
+  "app/src/main/res/drawable/ic_edit.xml",
+  "app/src/main/res/drawable/ic_grip.xml",
+  "app/src/main/res/drawable/ic_info.xml",
+  "app/src/main/res/drawable/ic_link_off.xml",
+  "app/src/main/res/drawable/ic_pref_alarm_from.xml",
+  "app/src/main/res/drawable/ic_pref_anywhere.xml",
+  "app/src/main/res/drawable/ic_pref_bell.xml",
+  "app/src/main/res/drawable/ic_pref_code.xml",
+  "app/src/main/res/drawable/ic_pref_confidence.xml",
+  "app/src/main/res/drawable/ic_pref_crisis.xml",
+  "app/src/main/res/drawable/ic_pref_heartbeat.xml",
+  "app/src/main/res/drawable/ic_pref_info.xml",
+  "app/src/main/res/drawable/ic_pref_language.xml",
+  "app/src/main/res/drawable/ic_pref_location.xml",
+  "app/src/main/res/drawable/ic_pref_log.xml",
+  "app/src/main/res/drawable/ic_pref_places.xml",
+  "app/src/main/res/drawable/ic_pref_push.xml",
+  "app/src/main/res/drawable/ic_pref_quake.xml",
+  "app/src/main/res/drawable/ic_pref_shield.xml",
+  "app/src/main/res/drawable/ic_pref_silent.xml",
+  "app/src/main/res/drawable/ic_pref_siren.xml",
+  "app/src/main/res/drawable/ic_pref_speech.xml",
+  "app/src/main/res/drawable/ic_pref_speech_engine.xml",
+  "app/src/main/res/drawable/ic_pref_speech_language.xml",
+  "app/src/main/res/drawable/ic_pref_speech_speed.xml",
+  "app/src/main/res/drawable/ic_pref_tone.xml",
+  "app/src/main/res/drawable/ic_pref_volume.xml",
+  "app/src/main/res/drawable/ic_pref_warning.xml",
+  "app/src/main/res/drawable/ic_remove_place.xml",
+  "app/src/main/res/drawable/ic_search.xml",
+  "app/src/main/res/drawable/ic_tab_alerts.xml",
+  "app/src/main/res/drawable/ic_tab_alerts_on.xml",
+  "app/src/main/res/drawable/ic_tab_places.xml",
+  "app/src/main/res/drawable/ic_tab_places_on.xml",
+  "app/src/main/res/drawable/ic_tab_settings.xml",
+  "app/src/main/res/drawable/ic_tab_settings_on.xml",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
 # The notification chime: also used by ShakePing, so released under CC0
 [[annotations]]
 path = "app/src/main/res/raw/notice_chime.wav"

@@ -50,7 +50,7 @@ class PlacesTest {
 
     @Test
     @Config(qualifiers = "w360dp-h720dp")
-    fun compactActionsMatchAndCancelNeverSwitchesToDetection() {
+    fun closeAndSaveAreAtTheTopAndClosingNeverSwitchesToDetection() {
         val prefs = prefs()
         prefs.manualLocation = LatLng(35.677, 139.764)
         prefs.manualLocationEnabled = true
@@ -58,13 +58,12 @@ class PlacesTest {
         val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), null)
         val watch = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
         for (editor in listOf(personal, watch)) {
-            val cancel = editor.findViewById<Button>(R.id.clear)
-            val save = editor.findViewById<Button>(R.id.save)
-            assertEquals(editor.getString(android.R.string.cancel), cancel.contentDescription.toString())
-            assertEquals(editor.getString(R.string.save), save.contentDescription.toString())
+            assertNull(editor.findViewById<View>(R.id.clear))
+            assertEquals(View.GONE, editor.findViewById<View>(R.id.editor_actions).visibility)
+            assertEquals(editor.getString(R.string.save), editor.findViewById<Button>(R.id.save).text.toString())
         }
         assertEquals(View.GONE, watch.findViewById<View>(R.id.use_detected).visibility)
-        personal.findViewById<Button>(R.id.clear).performClick()
+        personal.onSupportNavigateUp()
         assertTrue(personal.isFinishing)
         assertTrue(prefs.manualLocationEnabled)
         val again = Robolectric.buildActivity(LocationActivity::class.java).setup().get()
@@ -182,14 +181,96 @@ class PlacesTest {
         assertTrue(prefs.watchedPlaces.isEmpty())
     }
 
-    @Test fun cancelDiscardsChanges() {
+    @Test @Config(sdk = [30]) // newer versions wait for a geocoding service
+    fun failedSearchKeepsTheSavedPlace() {
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
+        prefs.watchedPlaces = listOf(entry)
+        org.robolectric.shadows.ShadowGeocoder.setIsPresent(true)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        val save = a.findViewById<Button>(R.id.save)
+        val name = a.findViewById<EditText>(R.id.name)
+        val magnifier = a.findViewById<View>(com.google.android.material.R.id.text_input_end_icon)
+        fun coordinates() = a.findViewById<TextView>(R.id.coordinates).text.toString()
+
+        name.setText("Nowhere")
+        magnifier.performClick()
+        assertFalse(save.isEnabled) // not while looking: the new name isn't this point's
+        for (i in 1..100) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); if (save.isEnabled) break }
+        assertEquals("Miyako", name.text.toString())
+        assertEquals("39.64000, 141.95000", coordinates())
+        assertTrue(save.isEnabled)
+
+        // Typing during a search ends it, and is a rename again
+        magnifier.performClick()
+        assertFalse(save.isEnabled)
+        name.setText("Miyako port")
+        assertTrue(save.isEnabled)
+        assertEquals("39.64000, 141.95000", coordinates())
+        save.performClick()
+        assertEquals(entry.copy(place = entry.place.copy(name = "Miyako port")), prefs.watchedPlaces.single())
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp")
+    fun wholeFormFitsASmallPhone() {
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        val scroll = a.findViewById<android.view.ViewGroup>(R.id.editor_scroll)
+        assertTrue("form ${scroll.getChildAt(0).height}, room ${scroll.height}", scroll.getChildAt(0).height <= scroll.height)
+    }
+
+    @Test fun remoteChoosesAThresholdFromADialog() {
+        shadowOf(RuntimeEnvironment.getApplication().packageManager).setSystemFeature(
+            android.content.pm.PackageManager.FEATURE_LEANBACK, true)
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        val shaking = a.findViewById<TextView>(R.id.shaking)
+        assertTrue(shaking.requestFocus())
+        for (action in 0..1) a.dispatchKeyEvent(android.view.KeyEvent(action, android.view.KeyEvent.KEYCODE_DPAD_CENTER))
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        shadowOf(dialog.listView).performItemClick(4)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertFalse(dialog.isShowing)
+        a.findViewById<Button>(R.id.save).performClick()
+        assertEquals(5, prefs.watchedPlaces.single().rules.minMmi)
+    }
+
+    @Test fun draftSurvivesRotation() {
+        val prefs = prefs()
+        val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
+        prefs.watchedPlaces = listOf(entry)
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val c = Robolectric.buildActivity(LocationActivity::class.java, intent).setup()
+        c.get().findViewById<com.google.android.material.slider.Slider>(R.id.radius).value = 10f
+        c.get().findViewById<android.widget.AutoCompleteTextView>(R.id.epicentre).setText("M5.0+", false)
+        c.recreate()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        val a = c.get()
+        a.findViewById<Button>(R.id.save).performClick()
+        val watch = prefs.watchedPlaces.single()
+        assertEquals(50, watch.radiusKm)
+        assertEquals(5.0, watch.rules.minMagnitude!!, 0.0)
+    }
+
+    @Test fun closeAsksBeforeDiscardingChanges() {
         val prefs = prefs()
         val entry = WatchedPlace(Place("Miyako", 39.64, 141.95))
         prefs.watchedPlaces = listOf(entry)
         val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
         val a = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
         a.findViewById<EditText>(R.id.name).setText("Changed")
-        a.findViewById<Button>(R.id.clear).performClick()
+        a.onSupportNavigateUp()
+        assertFalse(a.isFinishing)
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
         assertTrue(a.isFinishing)
         assertEquals(entry, prefs.watchedPlaces.single())
     }
@@ -204,7 +285,8 @@ class PlacesTest {
         val hint = a.findViewById<TextView>(R.id.save_error)
         assertSame(a.findViewById<View>(R.id.editor_actions), hint.parent)
         fun select(id: Int, value: Int) {
-            a.findViewById<android.widget.Spinner>(id).setSelection(value, true)
+            val view = a.findViewById<android.widget.AutoCompleteTextView>(id)
+            view.setText(view.adapter.getItem(value).toString(), false)
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
         }
         select(R.id.shaking, 0)
@@ -215,15 +297,15 @@ class PlacesTest {
         select(R.id.epicentre, 11)
         assertFalse(save.isEnabled)
         assertEquals(a.getString(R.string.watch_need_radius), hint.text.toString())
-        val radius = a.findViewById<android.widget.SeekBar>(R.id.radius)
-        radius.progress = 10
+        val radius = a.findViewById<com.google.android.material.slider.Slider>(R.id.radius)
+        radius.value = 10f
         assertTrue(save.isEnabled)
         assertEquals(View.GONE, hint.visibility)
-        radius.progress = 0
+        radius.value = 0f
         assertFalse(save.isEnabled)
         assertEquals(View.VISIBLE, hint.visibility)
         assertEquals(a.getString(R.string.watch_need_radius), hint.text.toString())
-        radius.progress = 10
+        radius.value = 10f
         assertTrue(save.isEnabled)
         assertEquals(entry, prefs.watchedPlaces.single())
         save.performClick()

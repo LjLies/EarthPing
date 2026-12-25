@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.transition.ChangeBounds
 import android.transition.TransitionManager
 import android.view.DragEvent
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
@@ -64,7 +65,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         val list = requireView().findViewById<LinearLayout>(R.id.watched_list)
         fun bindWave(button: ImageButton, id: String?, name: String, warning: Boolean) {
             button.visibility = View.VISIBLE
-            button.setImageResource(if (warning) R.drawable.ic_pref_quake else R.drawable.ic_quake_off)
+            button.setImageResource(if (warning) R.drawable.ic_early_warning else R.drawable.ic_early_warning_off)
             val state = getString(if (warning) R.string.warning_connected else R.string.monitor_no_warning)
             button.contentDescription = "$name · $state · ${getString(R.string.monitoring)}"
             button.setOnClickListener { showMonitoring(requireContext(), prefs, id) }
@@ -125,14 +126,31 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             row.findViewById<TextView>(R.id.row_title).text = point.name
             val edit = row.findViewById<View>(R.id.edit_place)
             edit.setOnClickListener { startActivity(LocationActivity.watched(requireContext(), entry.id)) }
+            // The row stays under the finger where it was touched, instead of jumping to its centre.
+            val touch = android.graphics.Point(row.width / 2, row.height / 2)
+            val follow = View.OnTouchListener { _, e ->
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                    val at = IntArray(2).also(row::getLocationOnScreen)
+                    touch.set((e.rawX - at[0]).toInt(), (e.rawY - at[1]).toInt())
+                }
+                false
+            }
             val drag = View.OnLongClickListener {
-                it.startDragAndDrop(android.content.ClipData.newPlainText("", ""), View.DragShadowBuilder(row), entry, 0)
+                val shadow = object : View.DragShadowBuilder(row) {
+                    override fun onProvideShadowMetrics(size: android.graphics.Point, at: android.graphics.Point) {
+                        size.set(row.width, row.height)
+                        at.set(touch.x.coerceIn(0, row.width), touch.y.coerceIn(0, row.height))
+                    }
+                }
+                it.startDragAndDrop(android.content.ClipData.newPlainText("", ""), shadow, entry, 0)
             }
             edit.setOnLongClickListener(if (tv) null else drag)
+            edit.setOnTouchListener(if (tv) null else follow)
             row.findViewById<View>(R.id.reorder).apply {
                 visibility = if (tv || entries.size < 2) View.GONE else View.VISIBLE
                 contentDescription = getString(R.string.reorder_place, point.name)
                 setOnLongClickListener(drag)
+                setOnTouchListener(follow)
                 setOnClickListener { anchor ->
                     val menu = PopupMenu(requireContext(), anchor)
                     fun item(label: Int, to: Int) {
@@ -152,7 +170,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
                 contentDescription = getString(R.string.remove_place) + ", " + point.name
                 setOnClickListener {
                     MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(point.name)
+                        .setTitle(getString(R.string.remove_place_question, point.name))
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.remove_place) { _, _ ->
                             prefs.watchedPlaces = prefs.watchedPlaces.filterNot { it.id == entry.id }

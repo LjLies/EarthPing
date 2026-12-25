@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The whole form fits one phone screen: the map takes the height the rest leaves. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/editor"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -8,7 +10,8 @@
         android:id="@+id/editor_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -40,16 +43,22 @@
 
             <include layout="@layout/include_place_editor" />
 
-            <include layout="@layout/include_place_map" />
+            <include
+                layout="@layout/include_place_map"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
             <include layout="@layout/include_watch_rules" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Always in view: why Save is disabled. On a TV, also Cancel and Save, which phones have at the top. -->
     <LinearLayout
+        android:id="@+id/editor_actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/editor_actions"
         android:background="@color/card"
+        android:visibility="gone"
         android:gravity="center_vertical|end"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp">

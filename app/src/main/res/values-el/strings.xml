@@ -132,6 +132,7 @@
     <string name="discard_place">Απόρριψη</string>
     <string name="add_place">Προσθήκη τοποθεσίας</string>
     <string name="remove_place">Αφαίρεση τοποθεσίας</string>
+    <string name="remove_place_question">Να αφαιρεθεί η τοποθεσία %s;</string>
     <string name="move_up">Μετακίνηση πάνω: %s</string>
     <string name="move_down">Μετακίνηση κάτω: %s</string>
     <string name="no_place_source">Δεν έχει οριστεί πηγή</string>
@@ -312,8 +313,8 @@
     <string name="use_detected_location">Χρήση εντοπισμένης</string>
     <string name="tts_mag_higher">Τώρα μεγαλύτερο μέγεθος, %s.</string>
     <string name="tts_mag_lower">Τώρα μικρότερο μέγεθος, %s.</string>
-    <string name="back_alarm_settings">←  Ρυθμίσεις συναγερμού</string>
-    <string name="back_speech_settings">←  Ρυθμίσεις ομιλίας</string>
+    <string name="back_alarm_settings">Ρυθμίσεις συναγερμού</string>
+    <string name="back_speech_settings">Ρυθμίσεις ομιλίας</string>
     <string name="history_map">Χάρτης</string>
     <string name="history_map_title">Χάρτης ειδοποιήσεων</string>
     <string name="history_map_empty">Δεν υπάρχουν πρόσφατες ειδοποιήσεις με τοποθεσία.</string>
@@ -341,7 +342,7 @@
     <string name="disclaimer_title">Πριν ενεργοποιήσετε τις ειδοποιήσεις</string>
     <string name="disclaimer_full">Το EarthPing είναι πειραματικό και μέχρι στιγμής το έχουν δοκιμάσει ελάχιστοι άνθρωποι.\n\n• Μπορεί να μην εντοπίσει σεισμούς, να προειδοποιήσει αργά ή να δώσει ψευδείς συναγερμούς, για παράδειγμα όταν δεν υπάρχει σύνδεση δικτύου ή όταν το σύστημα σταματά την εφαρμογή. Μη βασίζεστε σε αυτό ως κύρια πηγή πληροφοριών για την ασφάλειά σας: κρατήστε ενεργές τις επίσημες ειδοποιήσεις έκτακτης ανάγκης του τηλεφώνου σας και ακολουθείτε τις οδηγίες των τοπικών αρχών.\n\n• Οι ειδοποιήσεις της Google δεν είναι διαθέσιμες παντού: η περιοχή σας μπορεί να μην καλύπτεται καθόλου.\n\n• Η αντίστροφη μέτρηση και η αναμενόμενη δόνηση είναι εκτιμήσεις. Η δόνηση μπορεί να φτάσει νωρίτερα ή να είναι ισχυρότερη από ό,τι εμφανίζεται.\n\n• Το EarthPing λαμβάνει τις ειδοποιήσεις συνδεόμενο στους διακομιστές της Google με ανώνυμη ταυτότητα. Δεν έχει δημιουργηθεί, εγκριθεί ή υποστηριχθεί από την Google, και η Google δεν φέρει καμία ευθύνη γι’ αυτό. Η Google μπορεί να αλλάξει ή να διακόψει αυτή την υπηρεσία ανά πάσα στιγμή.\n\n• Χρησιμοποιήστε το σύμφωνα με τους νόμους και τις συμφωνίες που ισχύουν για εσάς.\n\n• Το EarthPing είναι ελεύθερο λογισμικό και παρέχεται χωρίς καμία εγγύηση.</string>
     <string name="disclaimer_understood">Κατάλαβα</string>
-    <string name="test_link">Δοκιμή  →</string>
+    <string name="test_link">Δοκιμή</string>
     <string name="perm_dnd_channel">Προειδοποιήσεις με το Μην ενοχλείτε</string>
     <string name="perm_dnd_channel_why">Η προειδοποίηση δεν μπορεί ακόμη να εμφανιστεί με ενεργό το Μην ενοχλείτε. Το Android επιτρέπει μόνο σε εσάς να το ενεργοποιήσετε, στις ρυθμίσεις ειδοποιήσεων.</string>
     <string name="perm_dnd_channel_steps">Στην επόμενη οθόνη, ενεργοποιήστε την «Παράκαμψη του Μην ενοχλείτε» και μετά επιστρέψτε εδώ.</string>

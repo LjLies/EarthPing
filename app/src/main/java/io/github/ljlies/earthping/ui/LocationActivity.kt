@@ -27,18 +27,24 @@ class LocationActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var editor: PlaceEditor
+    private lateinit var save: Button
     private val watchId by lazy { intent.getStringExtra(WATCH) }
 
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
         if (watchId != "") {
             menu.add(R.string.monitoring).apply {
-                setIcon(R.drawable.ic_pref_info)
+                setIcon(R.drawable.ic_info)
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
                 setOnMenuItemClickListener {
                     showMonitoring(this@LocationActivity, prefs, watchId)
                     true
                 }
             }
+        }
+        if (!Tv.isTv(this)) menu.add(R.string.save).apply {
+            (save.parent as? android.view.ViewGroup)?.removeView(save)
+            actionView = save
+            setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
         }
         return true
     }
@@ -67,7 +73,21 @@ class LocationActivity : AppCompatActivity() {
         editor = PlaceEditor(this, findViewById(android.R.id.content), {
             if (personal) title else getString(R.string.place_n, number)
         }) { editor.show(it) }
-        val save = findViewById<Button>(R.id.save)
+        // Material's full-screen dialog: X and Save at the top. A TV keeps labelled buttons
+        // below the form, where the remote reaches them.
+        if (Tv.isTv(this)) {
+            save = findViewById(R.id.save)
+            findViewById<View>(R.id.editor_actions).visibility = View.VISIBLE
+            findViewById<View>(R.id.clear).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        } else {
+            for (id in listOf(R.id.clear, R.id.save)) findViewById<View>(id).let { (it.parent as android.view.ViewGroup).removeView(it) }
+            save = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+                id = R.id.save
+                setText(R.string.save)
+            }
+            supportActionBar?.setHomeAsUpIndicator(R.drawable.ic_close)
+            supportActionBar?.setHomeActionContentDescription(android.R.string.cancel)
+        }
         editor.show(current)
         val initial = editor.state
         savedInstanceState?.getString("draftName")?.let { name ->
@@ -112,12 +132,6 @@ class LocationActivity : AppCompatActivity() {
                 done(R.string.location_auto_summary)
             }
         }
-        findViewById<Button>(R.id.clear).setOnClickListener { finish() }
-        val config = resources.configuration
-        if (!Tv.isTv(this) && config.screenWidthDp < 480 * config.fontScale) {
-            compactAction(R.id.clear, R.drawable.ic_cancel_place)
-            compactAction(R.id.save, R.drawable.ic_save_place)
-        }
         save.setOnClickListener {
             val point = editor.read() ?: return@setOnClickListener
             if (personal) {
@@ -144,22 +158,6 @@ class LocationActivity : AppCompatActivity() {
                 prefs.watchedPlaces = latest
             }
             done(R.string.saved)
-        }
-    }
-
-    private fun compactAction(id: Int, drawable: Int) {
-        findViewById<MaterialButton>(id).apply {
-            contentDescription = text
-            tooltipText = text
-            text = null
-            val side = Math.round(48 * resources.displayMetrics.density)
-            layoutParams = layoutParams.apply { width = side }
-            minWidth = side
-            minHeight = side
-            setPaddingRelative(0, paddingTop, 0, paddingBottom)
-            iconPadding = 0
-            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            setIconResource(drawable)
         }
     }
 

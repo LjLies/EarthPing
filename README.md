@@ -171,6 +171,8 @@ contributors, ODbL) as packaged by [Protomaps](https://protomaps.com), drawn by
 [MapLibre](https://maplibre.org) with Protomaps' style (BSD-3-Clause), Noto Sans fonts (SIL Open
 Font License) and icons derived from MIT-licensed [tangrams/icons](https://github.com/tangrams/icons).
 
+The interface icons are Google's [Material Symbols](https://fonts.google.com/icons) (Apache-2.0).
+
 Ideas for keeping the connection alive also come from [microG](https://github.com/microg/GmsCore)'s
 GCM client.
 

@@ -64,7 +64,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
             preferenceScreen.addPreference(SourceRow(requireContext()).apply {
                 key = provider.id
                 title = provider.displayName
-                setIcon(if (Product.EARLY_WARNING in provider.products) R.drawable.ic_pref_quake else R.drawable.ic_pref_log)
+                setIcon(if (Product.EARLY_WARNING in provider.products) R.drawable.ic_early_warning else R.drawable.ic_pref_log)
                 widgetLayoutResource = R.layout.source_connection
                 setOnPreferenceClickListener { edit(provider); true }
             })

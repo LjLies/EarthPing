@@ -11,7 +11,8 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
   previews a draft. Save commits it. Back offers to save or discard changes. Keep
   Save visible and protect the draft from late search results.
 - Phone testing confirmed keyboard dismissal and map visibility after Enter. Check
-  the search icon too. An unsuccessful search should leave the saved watch intact.
+  the search icon too. An unsuccessful search brings back the place, name included, as
+  it was before the search.
 - A long press drags a watch. Tapping the grip also offers moves. Retain the TV
   arrows and focus the moved entry. Check the animation by swapping rows three and
   four. The feed-only label can stay in the same position while the names swap.
@@ -24,12 +25,10 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
    the magnifier searches again. Check the keyboard closes and the attribution
    fits with the map. Tap the coordinates to edit them and cancel to keep the draft.
    Check the full coordinate precision survives a rename.
-2. Dragging by the grip currently centres the shadow on the finger. Preserve the
-   original touch offset within the row and keep the preview aligned with the list
-   during vertical movement. Test both the grip and a long press on the name.
-3. Replace the custom bin glyph with the matching Material 3 delete icon. Keep the
-   named accessibility action and touch target. Check contrast in both themes.
-4. Consider a second delete action in the editor for an existing watch. Share the
+2. A dragged row stays under the finger where it was touched. Test both the grip and
+   a long press on the name. The row still follows sideways movement: Android's drag
+   and drop can't keep it aligned with the list.
+3. Consider a second delete action in the editor for an existing watch. Share the
    list confirmation, identify the saved watch even after a draft rename and
    exclude My location and unsaved new entries.
 
@@ -44,10 +43,12 @@ outside the circle that produces shaking inside it.
 Change the magnitude repeatedly at zero radius. Radius should pulse on each
 change and again after moving the slider away from zero and back. Switch both
 thresholds off and check the selectors pulse. The reason for disabled Save stays
-in the fixed action bar until corrected, even with the form scrolled away.
-Check narrow screens, large fonts, disabled animations and screen reader labels
-for Cancel and Save. Cancel and Save use the same controls for every
-place. In manual mode, My location has a separate labelled Use detected action.
+in a strip below the form until corrected, even with the form scrolled away.
+Check narrow screens, large fonts, disabled animations and the screen reader label
+of the X. The X and Save at the top are the same for every place, and the X asks
+before discarding changes, like Back. A TV has Cancel and Save below the form instead.
+The map takes the height the other controls leave, so that the whole form fits a phone
+screen without scrolling. In manual mode, My location has a separate labelled Use detected action.
 Check that cancelling a rename leaves the manual point and mode unchanged.
 
 ## Sources and consent checks
@@ -79,8 +80,8 @@ without changing the watched list or spending a second slot on the same cell.
 Open the info icon beside a saved place name. Check the saved snapshot against
 the live connections. With only a cell provider and a catalogue, the fourth
 distinct watch outside home should show a missing cell slot and reports only.
-Prioritise it for early warning and save. After reconnection the crossed wave should
-change to a wave there. Its cell covers the centre, while the catalogue checks the
+Prioritise it for early warning and save. After reconnection the crossed-out signal
+waves should lose their line there. Its cell covers the centre, while the catalogue checks the
 circle. Check that My location keeps its slot. Turn off alerts and verify that
 the waves are crossed out. With push enabled, disabling the catalogue must leave the
 warning server and registration intact.
@@ -98,5 +99,5 @@ consent before making a connection.
 Both wave buttons open the same saved monitoring snapshot as the editor info
 button. Check that the summary explains how to recover from exhausted slots,
 a disconnected warning source and disabled alerts. The Sources list shows the
-product on the left and a broken link for a missing connection on the right.
-A disabled source or a source on standby should have no broken link.
+product on the left and a crossed-out cloud for a missing connection on the right.
+A disabled source or a source on standby should have no crossed-out cloud.

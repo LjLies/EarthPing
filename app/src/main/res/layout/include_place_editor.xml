@@ -30,5 +30,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
-        android:textAppearance="?attr/textAppearanceBodySmall" />
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:icon="@drawable/ic_edit"
+        app:iconGravity="textStart"
+        app:iconSize="18dp"
+        app:iconTint="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

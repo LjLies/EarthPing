@@ -141,6 +141,7 @@
     <string name="discard_place">Scarta</string>
     <string name="add_place">Aggiungi luogo</string>
     <string name="remove_place">Rimuovi luogo</string>
+    <string name="remove_place_question">Rimuovere %s?</string>
     <string name="move_up">Sposta %s in alto</string>
     <string name="move_down">Sposta %s in basso</string>
     <string name="no_place_source">Nessuna fonte configurata</string>
@@ -325,8 +326,8 @@
     <string name="use_detected_location">Usa quella rilevata</string>
     <string name="tts_mag_higher">Ora magnitudo più alta, %s.</string>
     <string name="tts_mag_lower">Ora magnitudo più bassa, %s.</string>
-    <string name="back_alarm_settings">←  Impostazioni dell\'allarme</string>
-    <string name="back_speech_settings">←  Impostazioni della voce</string>
+    <string name="back_alarm_settings">Impostazioni dell\'allarme</string>
+    <string name="back_speech_settings">Impostazioni della voce</string>
     <string name="history_map">Mappa</string>
     <string name="history_map_title">Mappa delle allerte</string>
     <string name="history_map_empty">Nessuna allerta recente con una posizione.</string>
@@ -357,7 +358,7 @@
     <string name="disclaimer_title">Prima di attivare le allerte</string>
     <string name="disclaimer_full">EarthPing è sperimentale e finora è stata provata da pochissime persone.\n\n• Può non segnalare un terremoto, avvisare in ritardo o dare falsi allarmi, per esempio quando manca la connessione o il sistema chiude l\'app. Non usarla come fonte principale di informazioni per la tua sicurezza: tieni attive le allerte di emergenza ufficiali del telefono e segui le indicazioni delle autorità locali.\n\n• Le allerte di Google non sono disponibili ovunque: la tua zona potrebbe non essere coperta affatto.\n\n• Il conto alla rovescia e le scosse previste sono stime. Le scosse possono arrivare prima, o essere più forti, di quanto indicato.\n\n• EarthPing riceve le allerte collegandosi ai server di Google con un\'identità anonima. Non è realizzata, approvata né supportata da Google, e Google non ne è responsabile. Google può modificare o interrompere questo servizio in qualsiasi momento.\n\n• Usala nel rispetto delle leggi e degli accordi che ti riguardano.\n\n• EarthPing è software libero e non è fornita alcuna garanzia.</string>
     <string name="disclaimer_understood">Ho capito</string>
-    <string name="test_link">Prova  →</string>
+    <string name="test_link">Prova</string>
     <string name="perm_dnd_channel">Allerte con Non disturbare</string>
     <string name="perm_dnd_channel_why">L\'allerta non può ancora comparire con Non disturbare attivo. Android permette di consentirlo solo a te, nelle impostazioni delle notifiche.</string>
     <string name="perm_dnd_channel_steps">Nella schermata successiva attiva «Ignora Non disturbare» (su alcuni telefoni si chiama «Sostituisci Non disturbare»), poi torna qui.</string>

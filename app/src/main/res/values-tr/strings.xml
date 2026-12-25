@@ -132,6 +132,7 @@
     <string name="discard_place">Vazgeç</string>
     <string name="add_place">Yer ekle</string>
     <string name="remove_place">Yeri kaldır</string>
+    <string name="remove_place_question">%s kaldırılsın mı?</string>
     <string name="move_up">Yukarı taşı: %s</string>
     <string name="move_down">Aşağı taşı: %s</string>
     <string name="no_place_source">Kaynak ayarlanmadı</string>
@@ -312,8 +313,8 @@
     <string name="use_detected_location">Algılananı kullan</string>
     <string name="tts_mag_higher">Şimdi daha yüksek büyüklük, %s.</string>
     <string name="tts_mag_lower">Şimdi daha düşük büyüklük, %s.</string>
-    <string name="back_alarm_settings">←  Alarm ayarları</string>
-    <string name="back_speech_settings">←  Konuşma ayarları</string>
+    <string name="back_alarm_settings">Alarm ayarları</string>
+    <string name="back_speech_settings">Konuşma ayarları</string>
     <string name="history_map">Harita</string>
     <string name="history_map_title">Uyarı haritası</string>
     <string name="history_map_empty">Konumu olan son uyarı yok.</string>
@@ -341,7 +342,7 @@
     <string name="disclaimer_title">Uyarıları açmadan önce</string>
     <string name="disclaimer_full">EarthPing deneysel bir uygulamadır ve şimdiye kadar çok az kişi tarafından test edilmiştir.\n\n• Depremleri kaçırabilir, geç uyarabilir veya yanlış alarm verebilir; örneğin ağ bağlantısı olmadığında ya da sistem uygulamayı durdurduğunda. Güvenliğiniz için ana bilgi kaynağınız olarak ona güvenmeyin: telefonunuzun resmî acil durum uyarılarını açık tutun ve yerel yetkililerin talimatlarına uyun.\n\n• Google\'ın uyarıları her yerde mevcut değildir; bölgeniz hiç kapsanmıyor olabilir.\n\n• Geri sayım ve beklenen sarsıntı tahminidir. Sarsıntı gösterilenden daha erken gelebilir veya daha kuvvetli olabilir.\n\n• EarthPing uyarıları anonim bir kimlikle Google\'ın sunucularına bağlanarak alır. Google tarafından yapılmamış, onaylanmamış veya desteklenmemiştir ve Google ondan sorumlu değildir. Google bu hizmeti her an değiştirebilir veya durdurabilir.\n\n• Uygulamayı size uygulanan yasalara ve sözleşmelere uygun şekilde kullanın.\n\n• EarthPing özgür yazılımdır ve hiçbir garanti olmadan sunulur.</string>
     <string name="disclaimer_understood">Anladım</string>
-    <string name="test_link">Test et  →</string>
+    <string name="test_link">Test et</string>
     <string name="perm_dnd_channel">Rahatsız Etmeyin sırasında uyarılar</string>
     <string name="perm_dnd_channel_why">Uyarı henüz Rahatsız Etmeyin modunda görünemiyor. Android bunu yalnızca sizin, bildirim ayarlarından açmanıza izin verir.</string>
     <string name="perm_dnd_channel_steps">Sonraki ekranda “Rahatsız Etmeyin\'i geçersiz kıl” seçeneğini açın, sonra buraya dönün.</string>
