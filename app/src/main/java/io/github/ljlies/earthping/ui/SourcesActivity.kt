@@ -75,7 +75,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
             isPersistent = false
             title = getString(R.string.source_reset)
             summary = getString(R.string.source_reset_summary)
-            setIcon(R.drawable.ic_link_off)
+            setIcon(R.drawable.ic_restart)
             setOnPreferenceClickListener { confirmReset(); true }
         })
     }
