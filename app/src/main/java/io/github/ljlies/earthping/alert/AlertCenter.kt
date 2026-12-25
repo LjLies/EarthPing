@@ -166,6 +166,7 @@ object AlertCenter {
         active = null
         others.clear()
         feedReported.clear()
+        feedLatest.clear()
         prefs = Prefs(app)
         player = AlarmPlayer(app).also { it.warmUp() }
         speaker = Speaker(app) { speaking -> player.duck(speaking) }
@@ -888,6 +889,26 @@ object AlertCenter {
         return true
     }
 
+    /** The latest message of each feed event: which source sent it, and the event's own time. */
+    private class Latest(val source: Source, val updatedMs: Long, val cancelled: Boolean)
+    private val feedLatest = LinkedHashMap<String, Latest>()
+
+    /**
+     * Whether another relay already delivered this message, or a newer one. Two relays of one
+     * agency share its event IDs, and each may be ahead of the other. The order within one feed
+     * is left as it is.
+     */
+    private fun alreadyRelayed(id: String, source: Source, updatedMs: Long?, cancelled: Boolean): Boolean {
+        val last = feedLatest[id]
+        if (last != null && last.source != source) {
+            if (last.cancelled || (!cancelled && updatedMs != null && updatedMs <= last.updatedMs)) return true
+        }
+        feedLatest.remove(id)
+        feedLatest[id] = Latest(source, updatedMs ?: 0L, cancelled)
+        while (feedLatest.size > 300) feedLatest.remove(feedLatest.keys.first())
+        return false
+    }
+
     /**
      * An earthquake from a feed (ShakePing, seismicportal.eu), new or revised. Google sends an
      * alert only where it expects shaking, but a feed sends every earthquake everywhere, so the
@@ -907,7 +928,7 @@ object AlertCenter {
         val q = a.quake ?: return
         val epi = q.epicenter ?: return
         val mag = q.magnitude ?: return
-        if (!a.isEarthquake) return
+        if (!a.isEarthquake || alreadyRelayed(a.id, a.source, a.updatedMs, cancelled = false)) return
         val user = prefs.effectiveLocation()
         val localMmi = if (user != null && q.originMs != null) {
             val surface = Geo.distanceKm(user, epi)
@@ -918,9 +939,9 @@ object AlertCenter {
             }
         } else null
         // A rapid report may match a watch, but cannot create or take over a countdown.
-        val products = a.source.provider?.products.orEmpty()
-        if (Product.EARLY_WARNING !in products) {
-            if (Product.RAPID_REPORT !in products) return
+        val provider = a.source.provider ?: return
+        if (provider.product(a) != Product.EARLY_WARNING) {
+            if (Product.RAPID_REPORT !in provider.products) return
             val warning = active
             if (warning != null && !warning.withdrawn && sameQuake(warning, a) &&
                 System.currentTimeMillis() - warning.receivedAtMs < 10 * 60_000) return
@@ -1011,6 +1032,7 @@ object AlertCenter {
      */
     @Synchronized
     fun onFeedCancel(id: String, reason: String, into: String?, source: Source) {
+        if (alreadyRelayed(id, source, null, cancelled = true)) return
         EventLog.log("Feed: $id cancelled ($reason${into?.let { " into $it" } ?: ""})")
         val q = active
         if (q != null && (q.alert.id == id || id in q.otherIds)) {

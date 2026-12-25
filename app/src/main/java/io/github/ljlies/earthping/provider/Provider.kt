@@ -73,6 +73,13 @@ interface Provider {
      */
     fun agency(alert: Alert): String = id
 
+    /**
+     * What [alert] is good for. A feed can mix warnings with reports whose time is too coarse for
+     * a countdown. A warning that comes too late for one is notified as a report anyway.
+     */
+    fun product(alert: Alert): Product =
+        if (Product.EARLY_WARNING in products) Product.EARLY_WARNING else Product.RAPID_REPORT
+
     /** A relay can credit several upstream agencies on one event. */
     fun credits(alert: Alert): List<Credit> = listOf(Credit(displayName))
 }

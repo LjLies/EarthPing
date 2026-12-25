@@ -11,7 +11,8 @@ import org.json.JSONObject
 /**
  * The USGS catalogue as it is updated, from its Product Distribution Layer
  * (https://earthquake.usgs.gov/pdl/east/products/notifications shows the format). US regional
- * networks send their own locations through it, each with its own event IDs.
+ * networks send their own locations through it, each with its own event IDs. ShakeAlert is one of
+ * them ("ew"): its detections have come about half a minute after the earthquake.
  */
 object UsgsProvider : Provider {
     const val URL = "wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe"
@@ -19,7 +20,7 @@ object UsgsProvider : Provider {
     override val id = "usgs"
     override val displayName = "USGS"
     override val endpoint = Endpoint.Fixed(URL)
-    override val products = setOf(Product.RAPID_REPORT)
+    override val products = setOf(Product.EARLY_WARNING, Product.RAPID_REPORT)
     override val delivery = mapOf(Transport.WEBSOCKET to SubscriptionShape.WholeStream)
     override val about = R.string.about_usgs
 

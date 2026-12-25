@@ -53,6 +53,17 @@ internal class SourcePolicy(private val prefs: Prefs) {
         return nearby(point, radiusKm + reachKm).any { it in origins }
     }
 
+    /** Whether [provider] is known or claimed to send early warnings for earthquakes near [point]. */
+    fun warns(provider: Provider, point: LatLng, radiusKm: Int = 0, reachKm: Int = NEAR_KM): Boolean {
+        if (Product.EARLY_WARNING !in provider.products) return false
+        val origins = warningRegions[provider] ?: return true
+        return nearby(point, radiusKm + reachKm).any { it in origins }
+    }
+
+    // Never stop a warning source for a missing location.
+    private fun couldWarn(provider: Provider) = Product.EARLY_WARNING in provider.products &&
+        (points.isEmpty() || points.any { (point, radius) -> warns(provider, point, radius, REACH_KM) })
+
     /** A source limited to a region, with that region away from every place. */
     private fun outOfRegion(provider: Provider) =
         provider in regions && points.isNotEmpty() &&
@@ -79,11 +90,9 @@ internal class SourcePolicy(private val prefs: Prefs) {
             when (mode(provider)) {
                 SourceMode.DISABLED -> false
                 SourceMode.ALWAYS -> true
-                // Never stop a warning source for a missing location. A worldwide one has no
-                // safe geographic exclusion at all.
-                SourceMode.AUTOMATIC -> !outOfRegion(provider) && when {
-                    Product.EARLY_WARNING in provider.products -> true
-                    provider in regions -> points.isNotEmpty()
+                // A warning source with no known limits has no safe geographic exclusion at all.
+                SourceMode.AUTOMATIC -> couldWarn(provider) || when {
+                    provider in regions -> points.isNotEmpty() && !outOfRegion(provider)
                     else -> reason != null
                 }
             }
@@ -106,14 +115,34 @@ internal class SourcePolicy(private val prefs: Prefs) {
          */
         const val REACH_KM = 1500
 
+        /**
+         * Google sends alerts in the countries it serves, so its regions must be at the place itself,
+         * not within reach of an earthquake. The margin is for the regions' whole-degree borders.
+         */
+        const val COUNTRY_KM = 100
+
+        /**
+         * One region from Japan to California, listed for sources that cover some part of it. It
+         * would make Japan's sources useful in Los Angeles. The seas near a coast have their own.
+         */
+        private const val NORTH_PACIFIC = 611
+
         /** The regions whose earthquakes a source reports. Absent for a source without such a limit. */
         private val regions: Map<Provider, Set<Int>> by lazy {
-            Providers.byId.values.filter { it.isFeed }.mapNotNull { provider ->
-                val layers = bundledCoverage(provider.id).filter { it.id.product in provider.products }
-                if (layers.isEmpty() || layers.any { it.default != Indication.UNKNOWN }) return@mapNotNull null
-                provider to (1..757).filterTo(mutableSetOf()) { id -> layers.any { it[id] != Indication.UNKNOWN } }
-            }.toMap()
+            limits(Providers.byId.values.filter { it.isFeed }) { it in products }
         }
+
+        /** The regions it sends early warnings for, which can be fewer. */
+        private val warningRegions: Map<Provider, Set<Int>> by lazy {
+            limits(Providers.byId.values) { it == Product.EARLY_WARNING }
+        }
+
+        private fun limits(providers: Collection<Provider>, wanted: Provider.(Product) -> Boolean) =
+            providers.mapNotNull { provider ->
+                val layers = bundledCoverage(provider.id).filter { provider.wanted(it.id.product) }
+                if (layers.isEmpty() || layers.any { it.default != Indication.UNKNOWN }) return@mapNotNull null
+                provider to ((1..757) - NORTH_PACIFIC).filterTo(mutableSetOf()) { id -> layers.any { it[id] != Indication.UNKNOWN } }
+            }.toMap()
 
         // Policies are created for every message, while the places rarely change.
         private val nearbyCache = object : LinkedHashMap<Pair<LatLng, Int>, Set<Int>>(16, 0.75f, true) {

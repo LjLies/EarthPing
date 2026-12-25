@@ -130,12 +130,19 @@ object FeedParser {
      */
     fun quake(source: Source, id: String, lat: Double?, lon: Double?, magnitude: Double?, depthKm: Double?,
               originMs: Long?, updatedMs: Long? = null, revision: Int? = null, confidence: Int? = null,
-              region: String? = null, earthquake: Boolean = true): FeedMessage? {
-        if (id.isEmpty() || lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+              region: String? = null, earthquake: Boolean = true): FeedMessage? =
+        if (id.isEmpty()) null else quakeWithKey(source, key(source, id), lat, lon, magnitude, depthKm,
+            originMs, updatedMs, revision, confidence, region, earthquake)
+
+    /** As [quake], with an ID that is already unique, such as one that several relays share. */
+    fun quakeWithKey(source: Source, key: String, lat: Double?, lon: Double?, magnitude: Double?, depthKm: Double?,
+                     originMs: Long?, updatedMs: Long? = null, revision: Int? = null, confidence: Int? = null,
+                     region: String? = null, earthquake: Boolean = true): FeedMessage? {
+        if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
         if (magnitude == null || magnitude !in -5.0..10.0 || originMs == null) return null
         return FeedMessage.Event("update", Alert(
             source = source,
-            id = key(source, id),
+            id = key,
             kind = if (earthquake) Alert.Kind.EARTHQUAKE else Alert.Kind.OTHER,
             quake = Quake(Math.round(magnitude * 10) / 10.0, LatLng(lat, lon), depthKm?.takeIf { it >= 0 },
                 originMs, waveSpeedMps = null, shakingDurationS = null, showMagnitude = true),

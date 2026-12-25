@@ -80,23 +80,24 @@ later is needed.
     sets which one sounds the alarm; earlier ones show a quiet notification. If ShakePing
     later withdraws a detection, the warning stops and says so.
   - "Earthquakes anywhere" notifies you of every earthquake above a magnitude, wherever it is.
-  - Only Google, ShakePing and Wolfx can give a warning. The others report earthquakes minutes
-    after they happen: with them, you get notifications for watched places and
+  - Google, ShakePing, Wolfx, P2PQuake and, on the US West Coast, USGS can give a warning. What a
+    source sends too late for that is a report: with reports, you get notifications for watched places and
     "earthquakes anywhere". An earthquake reported by several of them is notified once, unless
     a later report is clearly stronger.
 
     | Source | Covers | Gives |
     | --- | --- | --- |
     | Wolfx | Japan, China | Early warnings of the Japan Meteorological Agency and of the China, Sichuan, Fujian and Chongqing earthquake administrations |
-    | P2PQuake | Japan | Reports of the Japan Meteorological Agency |
+    | P2PQuake | Japan | Public early warnings and reports of the Japan Meteorological Agency |
     | ExpTech | Taiwan | Reports of the Central Weather Administration (CWA) |
     | SeismicPortal | Worldwide | Reports collected by the EMSC |
-    | USGS | Worldwide, most detailed in the US | Reports of the US Geological Survey and US regional networks |
+    | USGS | Worldwide, most detailed in the US | Reports of the US Geological Survey and US regional networks. ShakeAlert detections on the US West Coast, usually too late for places near the earthquake |
 
     Wolfx (data source: [Wolfx Project](https://wolfx.jp)), [P2PQuake](https://www.p2pquake.net)
     and [ExpTech Studio](https://exptech.dev) are unofficial relays, and EarthPing is not
     affiliated with them or with the agencies. A Japanese warning issued without an epicentre
-    can't be shown. These servers see your IP address, and EarthPing sends them no locations.
+    can't be shown. P2PQuake advises against relying on it for early warnings, which can be late or
+    missing. These servers see your IP address, and EarthPing sends them no locations.
   - Each connection keeps the phone's radio busier than Google's alone, so it uses more battery,
     USGS and ExpTech the most.
     With **Prefer push delivery**, a ShakePing server instead wakes EarthPing through a

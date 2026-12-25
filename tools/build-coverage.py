@@ -14,6 +14,7 @@ feeds = {
     "seismicportal": ["seismicportal_rapid_post_event"],
     "wolfx": [f"wolfx_{source}_eew" for source in ("jma", "cenc", "sc", "fj", "cq")],
     "p2pquake": ["p2pquake_551_rapid_post_event", "p2pquake_554_context_only"],
+    "usgs": ["aea_shakealert_west_coast"],
 }
 
 # Not in the CSV. Taiwan by the CSV's method: the whole-degree cells that touch its land,
@@ -60,6 +61,11 @@ if __name__ == "__main__":
         layers = [layer(name, rows) for name in names]
         if provider == "shakeping":
             layers.append(dict(layers[0], product="rapid_report"))
+        elif provider == "p2pquake":
+            # The same JMA warnings as Wolfx's, for the same places.
+            layers.append(dict(layer("wolfx_jma_eew", rows), source="p2pquake_556_jma_eew"))
+        elif provider == "usgs":
+            layers = [dict(layers[0], source="usgs_pdl_shakealert"), extra["usgs"]]
         write(provider, layers)
-    for provider, evidence in extra.items():
-        write(provider, [evidence])
+    for provider in extra.keys() - feeds.keys():
+        write(provider, [extra[provider]])

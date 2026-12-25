@@ -1,1 +1,1 @@
-{"version": 1, "layers": [{"source": "usgs_pdl_rapid_post_event", "product": "rapid_report", "scope": "unspecified", "default": "catalogue"}]}
+{"version": 1, "layers": [{"source": "usgs_pdl_shakealert", "product": "early_warning", "scope": "origin", "default": "unknown", "overlap": [25, 27, 28, 29, 31, 32, 33, 35, 36, 37, 38, 39, 40, 43, 44, 45, 46], "fringe": [23, 26, 30, 34, 41, 42, 47, 48, 49]}, {"source": "usgs_pdl_rapid_post_event", "product": "rapid_report", "scope": "unspecified", "default": "catalogue"}]}

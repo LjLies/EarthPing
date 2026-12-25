@@ -17,7 +17,7 @@ object WolfxProvider : Provider {
     const val URL = "wss://ws-api.wolfx.jp/all_eew?exclude=cenc_eqlist,jma_eqlist,jma_tsunami,jma_special_eq"
 
     private class Issuer(val name: String, val utcOffset: Int)
-    private const val JMA = "jma_eew"
+    private const val JMA = JmaWarning.TYPE
     private val issuers = mapOf(
         JMA to Issuer("Japan Meteorological Agency", 9),
         "cenc_eew" to Issuer("China Earthquake Administration", 8),
@@ -39,17 +39,17 @@ object WolfxProvider : Provider {
         val issuer = issuers[type] ?: return null
         // Event IDs are only unique within an issuer.
         val event = message.optString("EventID").ifEmpty { return null }
-        val id = "$type:$event"
+        val id = if (type == JMA) JmaWarning.key(event) else FeedParser.key(source, "$type:$event")
         val status = message.optJSONObject("Issue")?.optString("Status").orEmpty()
         if (message.optBoolean("isTraining") ||
             listOf("Title", "Hypocenter", "HypoCenter").any { drill in message.optString(it) } || drill in status) return null
-        if (message.optBoolean("isCancel")) return FeedMessage.Cancel(FeedParser.key(source, id), null, "retracted", null)
+        if (message.optBoolean("isCancel")) return FeedMessage.Cancel(id, null, "retracted", null)
         // Issued from shaking at a station or two: the position and magnitude are placeholders.
         if (message.optBoolean("isAssumption") || "最大予測震度のみ" in message.optString("CodeType")) return null
         fun time(vararg keys: String) = keys.firstNotNullOfOrNull { key ->
             message.optString(key).ifEmpty { null }?.let { FeedParser.localTime(it, issuer.utcOffset) }
         }
-        return FeedParser.quake(source, id,
+        return FeedParser.quakeWithKey(source, id,
             lat = message.optDoubleOrNull("Latitude"), lon = message.optDoubleOrNull("Longitude"),
             magnitude = message.optDoubleOrNull("Magnitude") ?: message.optDoubleOrNull("Magunitude"),
             depthKm = message.optDoubleOrNull("Depth"),

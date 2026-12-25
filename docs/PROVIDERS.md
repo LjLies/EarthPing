@@ -135,13 +135,29 @@ earthquakes they report. `SourcePolicy` compares these with the F-E regions arou
 and every watched circle. Within `NEAR_KM` (light shaking, IV, from magnitude 7) a source is
 recommended and counts as cover for that place. An approved one in Automatic is disconnected
 only beyond `REACH_KM` (the same for magnitude 8). Without any known place, a regional warning
-source stays connected. A worldwide threshold never needs a regional source. These sources are
+source stays connected. USGS in Automatic connects near the US West Coast, for ShakeAlert, or when a worldwide
+catalogue is needed. A worldwide threshold never needs a regional source. These sources are
 recommended even when a server is configured. USGS is a second worldwide catalogue with frequent
 traffic, so it is offered in Sources and never recommended.
 
 Reports from different agencies within 150 km and 90 seconds are one earthquake. The first
 one notified leads, and others are ignored unless at least 0.5 magnitudes stronger.
 `Provider.agency` tells agencies apart inside one feed.
+
+`Provider.product` tells warnings from reports inside one feed. A P2PQuake 551 report gives the
+time to the minute, so it never starts or moves a countdown. Every other message of a warning
+source can, if shaking could still be on its way.
+
+Wolfx and P2PQuake both relay JMA's warnings, with JMA's event ID, so `JmaWarning` gives them one
+ID. Whichever relay has the newer bulletin revises the warning, and a cancellation from either
+one withdraws it. P2PQuake advises against using its warnings, and its consent text says so. It is
+a second route when Wolfx is down or slower, without JMA's earlier forecasts.
+
+`SourcePolicy.warns` decides per place whether a source counts as early warning, from its
+`early_warning` coverage. USGS counts only near the US West Coast, and Google only within 100 km
+of regions where it is known to send alerts. Places and
+Sources list warning sources first. This is for display and for Automatic. It never suppresses a
+warning. The North Pacific region (611) is ignored, because it reaches from Japan to California.
 
 Future work includes scope-versioned consent records and
 connection health scoring. The worldwide threshold already applies both to
@@ -177,8 +193,8 @@ registrations on revocation. Never interrupt an active warning merely because a 
 | ShakePing live WebSocket | Whole stream | Local filtering. Do not promise push for overflow when the socket sleeps. |
 | SeismicPortal live WebSocket | Whole stream | Rapid reports. No location upload required. |
 | Wolfx live WebSocket | Whole stream | Early warnings for Japan and China over one connection. |
-| P2PQuake live WebSocket | Whole stream | JMA reports (code 551). Two connections per IP address. |
-| USGS PDL live WebSocket | Whole stream | Catalogue updates, with IDs per contributing network. |
+| P2PQuake live WebSocket | Whole stream | JMA public warnings (code 556) and reports (551). Two connections per IP address. |
+| USGS PDL live WebSocket | Whole stream | Catalogue updates and ShakeAlert detections, with IDs per contributing network. |
 | ExpTech event stream (SSE) | Whole stream | CWA reports. Cannot be pinged. Dead after 90 seconds without data. |
 
 ### Sources left out
@@ -187,8 +203,6 @@ registrations on revocation. Never interrupt an active warning merely because a 
 
 - **CWA early warnings through ExpTech.** ExpTech answers without credentials, but its
   [rules](https://exptech.dev/llms.txt) make this data available only under a separate contract.
-- **P2PQuake 556 (JMA early warnings).** P2PQuake advises against using it for warnings. Wolfx
-  carries the same warnings, with a training flag.
 - **Canada's NAAD.** A plain TCP feed for distributors, with every other public alert and no
   epicentre in the messages seen. It suits a server.
 - **DMDATA and SASSLA.** They need an account or a server that receives callbacks.

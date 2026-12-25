@@ -60,7 +60,8 @@ class SourcesFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
-        for (provider in Providers.byId.values) {
+        // Warnings first, then alphabetically
+        for (provider in Providers.byId.values.sortedBy { Product.EARLY_WARNING !in it.products }) {
             preferenceScreen.addPreference(SourceRow(requireContext()).apply {
                 key = provider.id
                 title = provider.displayName

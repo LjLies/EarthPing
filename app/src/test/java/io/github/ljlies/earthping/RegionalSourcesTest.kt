@@ -48,6 +48,10 @@ class RegionalSourcesTest {
     private val report551 = """{"_id":"6b24","code":551,"earthquake":{"hypocenter":{"depth":10,"latitude":32.3,"longitude":130.5,
         "magnitude":2.8,"name":"熊本県天草・芦北地方"},"maxScale":10,"time":"2026/12/18 12:40:00"},
         "issue":{"source":"気象庁","time":"2026/12/18 12:43:01","type":"DetailScale"}}"""
+    private val warning556 = """{"code":556,"cancelled":false,"areas":[{"name":"根室地方南部","kindCode":"10","scaleFrom":40,"scaleTo":45}],
+        "earthquake":{"arrivalTime":"2026/12/18 21:55:08","condition":"","originTime":"2026/12/18 21:54:48","hypocenter":{"depth":10,
+        "latitude":43.7,"longitude":147.2,"magnitude":7.1,"name":"北海道東方沖"}},
+        "issue":{"eventId":"20261218215508","serial":"1","time":"2026/12/18 21:55:17"}}"""
     private val pdl = """{"action":"broadcast","notification":{"id":2540557,"product":{"id":{"code":"ci41590288","source":"ci",
         "type":"origin","updateTime":"2026-12-17T17:10:43.980000Z"},"properties":{"latitude":"32.80600","longitude":"-115.46500",
         "eventtime":"2026-12-15T02:40:09.120Z","title":"8 km W of Holtville, CA","eventsource":"ci","eventsourcecode":"41590288",
@@ -57,7 +61,7 @@ class RegionalSourcesTest {
 
     @Test fun wolfxWarningsRevisionsAndCancellations() {
         val a = alert(WolfxProvider.URL, jma)
-        assertEquals("ws-api.wolfx.jp#jma_eew:20261218201435", a.id)
+        assertEquals("jma#jma_eew:20261218201435", a.id)
         assertEquals(LatLng(43.1, 145.8), a.quake!!.epicenter)
         assertEquals(3.7, a.quake!!.magnitude!!, 0.0)
         assertEquals(40.0, a.quake!!.depthKm!!, 0.0)
@@ -106,8 +110,29 @@ class RegionalSourcesTest {
         assertNull(parse(P2PQuakeProvider.URL, report551.replace("32.3", "-200").replace("130.5", "-200")))
         assertNull(parse(P2PQuakeProvider.URL, report551.replace("\"magnitude\":2.8", "\"magnitude\":-1")))
         assertNull(alert(P2PQuakeProvider.URL, report551.replace("\"depth\":10", "\"depth\":-1")).quake!!.depthKm)
-        for (code in listOf(552, 554, 555, 556)) assertNull(parse(P2PQuakeProvider.URL, report551.replace("551", "$code")))
-        assertFalse(Product.EARLY_WARNING in P2PQuakeProvider.products)
+        for (code in listOf(552, 554, 555)) assertNull(parse(P2PQuakeProvider.URL, report551.replace("551", "$code")))
+        assertEquals(Product.RAPID_REPORT, P2PQuakeProvider.product(a))
+    }
+
+    @Test fun p2pquakeWarningsShareJmasIdWithWolfx() {
+        val a = alert(P2PQuakeProvider.URL, warning556)
+        assertEquals(Product.EARLY_WARNING, P2PQuakeProvider.product(a))
+        assertEquals(LatLng(43.7, 147.2), a.quake!!.epicenter)
+        assertEquals(7.1, a.quake!!.magnitude!!, 0.0)
+        assertEquals(10.0, a.quake!!.depthKm!!, 0.0)
+        assertEquals(at("2026-12-18T12:54:48Z"), a.quake!!.originMs)
+        assertEquals(at("2026-12-18T12:55:17Z"), a.updatedMs)
+        assertEquals(3, a.confidence)
+        assertEquals(a.id, alert(WolfxProvider.URL, jma.replace("20261218201435", "20261218215508")).id)
+        assertNotEquals(a.agency, alert(P2PQuakeProvider.URL, report551).agency)
+        val cancel = """{"code":556,"cancelled":true,"issue":{"eventId":"20261218215508","serial":"2","time":"2026/12/18 21:56:00"}}"""
+        assertEquals(a.id, (parse(P2PQuakeProvider.URL, cancel) as FeedMessage.Cancel).id)
+        assertNull(parse(P2PQuakeProvider.URL, cancel.replace("\"code\"", "\"test\":true,\"code\"")))
+        for ((from, to) in listOf("\"code\":556" to "\"code\":556,\"test\":true", "\"condition\":\"\"" to "\"condition\":\"仮定震源要素\"",
+            "43.7" to "-200", "7.1" to "-1", "20261218215508" to "")) {
+            assertTrue(from, from in warning556)
+            assertNull(to, parse(P2PQuakeProvider.URL, warning556.replace(from, to)))
+        }
     }
 
     @Test fun usgsOriginsOnly() {
@@ -217,6 +242,7 @@ class RegionalSourcesTest {
         }
         assertEquals(emptySet<Provider>(), suggested(rome))
         assertEquals(emptySet<Provider>(), suggested(LatLng(-33.4, -70.6)))
+        assertEquals(emptySet<Provider>(), suggested(LatLng(34.05, -118.24)))
         assertEquals(setOf(P2PQuakeProvider, WolfxProvider), suggested(tokyo))
         assertEquals(regional.toSet(), suggested(taipei))
         assertEquals(setOf(WolfxProvider), suggested(LatLng(30.66, 104.07))) // Chengdu
@@ -240,7 +266,7 @@ class RegionalSourcesTest {
         assertEquals(setOf(P2PQuakeProvider, WolfxProvider), active())
         // Without any place a warning source stays on. A report could not match anything.
         prefs.manualLocation = null
-        assertEquals(setOf<Provider>(WolfxProvider), active())
+        assertEquals(setOf(P2PQuakeProvider, WolfxProvider), active())
         prefs.manualLocation = rome
         approve(ExpTechProvider, SourceMode.ALWAYS)
         assertEquals(setOf<Provider>(ExpTechProvider), active())
@@ -275,6 +301,82 @@ class RegionalSourcesTest {
         assertTrue(WolfxProvider in SourcePolicy(prefs).activeFeeds)
         prefs.manualLocation = LatLng(-33.9, 151.2) // Sydney
         assertFalse(WolfxProvider in SourcePolicy(prefs).activeFeeds)
+    }
+
+    @Test fun earlyWarningDependsOnThePlace() {
+        prefs.serviceEnabled = true
+        val places = mapOf("Tokyo" to tokyo, "Rome" to rome, "Athens" to LatLng(37.98, 23.73), "LA" to LatLng(34.05, -118.24))
+        prefs.watchedPlaces = places.map { (name, at) -> WatchedPlace(Place(name, at.lat, at.lon)) }
+        prefs.manualLocation = rome
+        for (p in listOf(P2PQuakeProvider, UsgsProvider)) approve(p, SourceMode.ALWAYS)
+        val monitoring = Monitoring(prefs) { "connected" }
+        fun warning(name: String) = monitoring.routes(monitoring.watches.single { it.place.name == name })
+            .filter { it.warning }.map { it.provider }.toSet()
+        // Google isn't known to send warnings in Japan. USGS relays ShakeAlert's, for the West Coast only.
+        assertEquals(setOf<Provider>(P2PQuakeProvider), warning("Tokyo"))
+        assertEquals(setOf<Provider>(GoogleProvider), warning("Athens"))
+        assertEquals(setOf(GoogleProvider, UsgsProvider), warning("LA"))
+        assertTrue(monitoring.routes(null).single { it.provider == UsgsProvider }.available)
+    }
+
+    @Test fun usgsInAutomaticNeedsAReasonOrTheWestCoast() {
+        approve(UsgsProvider)
+        prefs.manualLocation = rome
+        assertFalse(UsgsProvider in SourcePolicy(prefs).activeFeeds)
+        prefs.manualLocation = LatLng(34.05, -118.24)
+        assertTrue(UsgsProvider in SourcePolicy(prefs).activeFeeds)
+        assertFalse(UsgsProvider in SourcePolicy(prefs).pending)
+    }
+
+    // ---- one warning per earthquake
+
+    private fun quakeNear(url: String, id: String, mag: Double, issued: Long, origin: Long): Alert {
+        val s = source(url)
+        return Alert(s, id, Alert.Kind.EARTHQUAKE, updatedMs = issued, confidence = 3,
+            quake = Quake(mag, LatLng(36.5, 141.5), 20.0, origin, null, null, true))
+    }
+
+    @Test fun relaysOfOneJmaWarningReviseAndCancelIt() {
+        AlertCenter.init(app)
+        AlertHistory.clear(app)
+        prefs.manualLocation = tokyo
+        val now = System.currentTimeMillis()
+        val id = JmaWarning.key("1")
+        fun send(url: String, mag: Double, issued: Long) = AlertCenter.onFeedEvent(quakeNear(url, id, mag, issued, now - 10_000))
+        send(WolfxProvider.URL, 6.8, now - 5000)
+        val q = AlertCenter.active!!
+        send(P2PQuakeProvider.URL, 7.1, now - 5000) // Wolfx was as recent
+        assertEquals(6.8, q.magnitude!!, 0.0)
+        send(P2PQuakeProvider.URL, 7.2, now - 3000)
+        assertEquals(7.2, q.magnitude!!, 0.0)
+        send(WolfxProvider.URL, 6.9, now - 4000) // late
+        assertEquals(7.2, q.magnitude!!, 0.0)
+        send(WolfxProvider.URL, 7.3, now - 2000)
+        assertEquals(7.3, q.magnitude!!, 0.0)
+        assertSame(q, AlertCenter.active)
+        // Either relay's cancellation is JMA's, and the other's late copies don't bring it back.
+        AlertCenter.onFeedCancel(id, "retracted", null, source(P2PQuakeProvider.URL))
+        assertTrue(q.withdrawn)
+        send(WolfxProvider.URL, 7.3, now - 1000)
+        AlertCenter.onFeedCancel(id, "retracted", null, source(WolfxProvider.URL))
+        assertSame(q, AlertCenter.active)
+        assertTrue(q.withdrawn)
+    }
+
+    @Test fun aReportToTheMinuteNeverStartsOrMovesACountdown() {
+        AlertCenter.init(app)
+        AlertHistory.clear(app)
+        prefs.manualLocation = tokyo
+        val now = System.currentTimeMillis()
+        AlertCenter.onFeedEvent(quakeNear(P2PQuakeProvider.URL, "api.p2pquake.net#time name", 7.0, now, now - 10_000))
+        assertNull(AlertCenter.active)
+        AlertCenter.onFeedEvent(quakeNear(P2PQuakeProvider.URL, JmaWarning.key("2"), 7.0, now, now - 10_000))
+        val q = AlertCenter.active!!
+        AlertCenter.onFeedEvent(quakeNear(P2PQuakeProvider.URL, "api.p2pquake.net#time name", 7.8, now, now - 40_000))
+        assertEquals(7.0, q.magnitude!!, 0.0)
+        assertEquals(now - 10_000, q.originMs)
+        // USGS sends exact times, so what arrives before the shaking is a warning.
+        assertEquals(Product.EARLY_WARNING, UsgsProvider.product(alert(UsgsProvider.URL, pdl)))
     }
 
     // ---- one notification per earthquake
