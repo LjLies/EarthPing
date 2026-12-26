@@ -41,6 +41,10 @@ data class HistoryEntry(
     val at: LatLng? = null,
     /** What to add to [timeMs] for the true time, as this device's clock may be wrong. */
     val clockOffsetMs: Long = 0,
+    /** Every report of the earthquake the user was told about: event IDs and who located each. */
+    val reports: Map<String, String> = emptyMap(),
+    /** The highest magnitude the user was notified of. */
+    val toldMagnitude: Double? = null,
 ) {
     /** From the earthquake to the first alert; null if unknown, or negative because of a wrong clock. */
     val delayMs: Long? get() = originMs?.let { timeMs + clockOffsetMs - it }?.takeIf { it >= 0 }
@@ -80,7 +84,9 @@ object AlertHistory {
                         event = o.optString("e").ifEmpty { id }, lat = d("lat"), lon = d("lon"), depthKm = d("z"),
                         originMs = l("o"), mmi = d("i"), areaMmi = d("areaMmi"), revisions = o.optInt("r", 0), updatedMs = l("u"), expiresMs = l("x"),
                         area = o.optJSONArray("a")?.let { readArea(it) }, source = o.optString("src").ifEmpty { null },
-                        at = d("wlat")?.let { lat -> d("wlon")?.let { LatLng(lat, it) } }, clockOffsetMs = o.optLong("c", 0))
+                        at = d("wlat")?.let { lat -> d("wlon")?.let { LatLng(lat, it) } }, clockOffsetMs = o.optLong("c", 0),
+                        reports = o.optJSONObject("ids")?.let { r -> r.keys().asSequence().associateWith { r.getString(it) } }.orEmpty(),
+                        toldMagnitude = d("told"))
                 }
             }
         } catch (_: Exception) {}
@@ -147,7 +153,8 @@ object AlertHistory {
                 areaMmi = if (!keep) areaMmi else old.areaMmi.takeIf { mmiAgain == null },
                 lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon, expiresMs = fresh.expiresMs ?: old.expiresMs,
                 area = fresh.area ?: old.area, source = fresh.source ?: old.source,
-                revisions = old.revisions + 1, updatedMs = now)
+                revisions = old.revisions + 1, updatedMs = now,
+                reports = old.reports, toldMagnitude = old.toldMagnitude)
         } else {
             entries.add(0, fresh)
         }
@@ -163,6 +170,25 @@ object AlertHistory {
         if (i < 0) return
         entries[i] = entries[i].copy(note = note)
         save()
+    }
+
+    /** Keeps what [q] knows with its entry, for after a restart. */
+    @Synchronized
+    fun remember(ctx: Context, q: ReportedQuake) {
+        init(ctx)
+        val i = entries.indexOfFirst { it.event == q.key }
+        if (i < 0) return
+        val e = entries[i].copy(reports = q.agencies, toldMagnitude = q.toldMagnitude)
+        if (e == entries[i]) return
+        entries[i] = e
+        save()
+    }
+
+    /** Removes the entry of an [event] that was merged into another listed one. */
+    @Synchronized
+    fun remove(ctx: Context, event: String) {
+        init(ctx)
+        if (entries.removeAll { it.event == event }) save()
     }
 
     /** Whether the alert [id] is listed, itself or as part of an [HistoryEntry.event]. */
@@ -208,6 +234,8 @@ object AlertHistory {
                     e.source?.let { put("src", it) }
                     e.at?.let { put("wlat", it.lat); put("wlon", it.lon) }
                     if (e.clockOffsetMs != 0L) put("c", e.clockOffsetMs)
+                    if (e.reports.isNotEmpty()) put("ids", JSONObject(e.reports))
+                    e.toldMagnitude?.let { put("told", it) }
                 })
             }
             file.writeText(arr.toString())

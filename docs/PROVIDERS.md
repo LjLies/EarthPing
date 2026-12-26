@@ -422,11 +422,18 @@ on map details, history and expanded notifications. Omit compact credits only wh
 
 ### Revisions and interruptions
 
-The current active personal warning can correlate by known ID or by epicentres less
-than 150 km apart and origin times less than 90 seconds apart. The active merge window
-is ten minutes. Google takes the lead when present. Watched and worldwide feed notices
-reuse a notification ID and request quiet updates for repeat IDs. Different upstream
-IDs and a notification already cleared by the user need separate handling.
+The active personal warning can correlate by known ID or by epicentres less than
+150 km apart and origin times less than 90 seconds apart. The active merge window is
+ten minutes. Google takes the lead when present.
+
+Every quake the user was told about, by a warning or a notice, has one notification
+and one history entry (`ReportedQuakes`). Reports join it by ID, or by the same
+distances from the report being shown. Two IDs from one agency are two quakes, but an
+automatic system's detections within 50 km and 20 seconds are one. An agency's report
+replaces an automatic estimate, and the latest agency report is shown. Updates are
+silent and don't bring back a dismissed notification, unless the magnitude is at least
+0.5 above the one last announced. A withdrawal falls back to another source's report.
+Entries keep the event IDs, so this survives a restart.
 
 Keep useful revisions in history and on the open map. During active EEW, update
 arrival and intensity promptly. After the urgent period, prefer quiet in-place

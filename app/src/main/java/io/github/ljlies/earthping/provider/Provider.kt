@@ -80,6 +80,9 @@ interface Provider {
     fun product(alert: Alert): Product =
         if (Product.EARLY_WARNING in products) Product.EARLY_WARNING else Product.RAPID_REPORT
 
+    /** Estimated by a computer within seconds, to be replaced by an agency's report when one comes. */
+    fun automatic(alert: Alert): Boolean = product(alert) == Product.EARLY_WARNING
+
     /** A relay can credit several upstream agencies on one event. */
     fun credits(alert: Alert): List<Credit> = listOf(Credit(displayName))
 }

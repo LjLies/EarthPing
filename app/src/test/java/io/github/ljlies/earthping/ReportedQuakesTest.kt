@@ -1,0 +1,237 @@
+package io.github.ljlies.earthping
+
+import android.app.Notification
+import android.app.NotificationManager
+import io.github.ljlies.earthping.alert.Alert
+import io.github.ljlies.earthping.alert.AlertCenter
+import io.github.ljlies.earthping.alert.AlertHistory
+import io.github.ljlies.earthping.alert.Quake
+import io.github.ljlies.earthping.alert.QuakeRules
+import io.github.ljlies.earthping.alert.ReportedQuakes
+import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.feed.FeedAddress
+import io.github.ljlies.earthping.feed.FeedParser
+import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.provider.SeismicPortalProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** One notification and one history entry per earthquake, whichever sources report it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ReportedQuakesTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val nm = app.getSystemService(NotificationManager::class.java)
+    private val shakePing = FeedAddress.source("ws://ljlbox:38002/realtime_events/v1")
+    private val emsc = FeedAddress.source(SeismicPortalProvider.URL)
+    private val now = System.currentTimeMillis()
+
+    /** ShakePing's and EMSC's first positions for the earthquake of 24 December 2026, 23:00:23 UTC. */
+    private val estimated = LatLng(35.40, 139.30)
+    private val located = LatLng(35.4, 139.5)
+
+    @Before fun setUp() {
+        val prefs = Prefs(app)
+        prefs.manualLocation = LatLng(45.48, 9.16)
+        prefs.manualLocationEnabled = true
+        prefs.alarmSound = Prefs.SOUND_NONE
+        prefs.raw.edit().putBoolean("tts", false).commit()
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Tokyo", 35.68, 139.77), radiusKm = 100, rules = QuakeRules(minMagnitude = 4.0)))
+        AlertCenter.init(app)
+        AlertHistory.clear(app)
+        nm.cancelAll()
+    }
+
+    private fun alert(source: Source, id: String, mag: Double, at: LatLng, ageS: Int = 54) =
+        Alert(source, FeedParser.key(source, id), Alert.Kind.EARTHQUAKE,
+            quake = Quake(mag, at, 100.0, now - ageS * 1000L, null, null, true))
+    private fun report(source: Source, id: String, mag: Double, at: LatLng, ageS: Int = 54) =
+        AlertCenter.onFeedEvent(alert(source, id, mag, at, ageS))
+    private fun cancel(id: String, into: String? = null, source: Source = shakePing) = AlertCenter.onFeedCancel(
+        FeedParser.key(source, id), if (into == null) "retracted" else "merged", into?.let { FeedParser.key(source, it) }, source)
+
+    private fun shown() = nm.activeNotifications.single().notification
+    private fun title() = shown().extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+    private fun silent() = shown().groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY
+    private fun entry() = AlertHistory.list().single()
+
+    @Test fun agencyReplacesTheEstimateSilently() {
+        report(shakePing, "a", 4.6, estimated)
+        assertFalse(silent())
+        report(emsc, "a", 4.3, located)
+        assertEquals("Earthquake near Tokyo M4.3", title())
+        assertTrue(silent())
+        // The estimate no longer counts, the agency's revisions do.
+        report(shakePing, "a", 4.5, estimated)
+        assertEquals("Earthquake near Tokyo M4.3", title())
+        report(emsc, "a", 4.8, located)
+        assertEquals("Earthquake near Tokyo M4.8", title())
+        assertTrue(silent())
+        assertEquals(4.8, entry().magnitude!!, 0.0)
+        assertEquals("www.seismicportal.eu", entry().source)
+    }
+
+    @Test fun soundsAgainOnlyWhenClearlyStronger() {
+        report(shakePing, "a", 4.6, estimated)
+        report(emsc, "a", 5.0, located)
+        assertTrue(silent())
+        // Small steps add up from the magnitude that sounded.
+        report(emsc, "a", 5.1, located)
+        assertFalse(silent())
+        report(emsc, "a", 5.2, located)
+        assertTrue(silent())
+        // An estimate this much stronger isn't held back, even after an agency's report.
+        report(shakePing, "b", 5.9, estimated)
+        assertEquals("Earthquake near Tokyo M5.9", title())
+        assertFalse(silent())
+        assertEquals(1, AlertHistory.list().size)
+    }
+
+    @Test fun retractedReportLeavesTheOthers() {
+        report(shakePing, "a", 4.6, estimated)
+        report(emsc, "a", 4.3, located)
+        cancel("a")
+        assertEquals("Earthquake near Tokyo M4.3", title())
+        cancel("a", source = emsc)
+        assertEquals(0, nm.activeNotifications.size)
+        assertEquals("Withdrawn", entry().note)
+        // Another source's report after that is news.
+        report(emsc, "b", 4.4, located)
+        assertFalse(silent())
+        assertEquals(2, AlertHistory.list().size)
+    }
+
+    @Test fun retractionFallsBackToTheEstimate() {
+        report(shakePing, "a", 4.6, estimated)
+        report(emsc, "a", 4.3, located)
+        cancel("a", source = emsc)
+        assertEquals("Earthquake near Tokyo M4.6", title())
+        assertTrue(silent())
+        assertEquals(4.6, entry().magnitude!!, 0.0)
+    }
+
+    @Test fun doubleDetectionIsOneQuake() {
+        report(shakePing, "a", 4.6, estimated)
+        report(shakePing, "b", 4.4, located)
+        assertEquals("Earthquake near Tokyo M4.6", title())
+        cancel("a", into = "b")
+        assertEquals("Earthquake near Tokyo M4.4", title())
+        assertTrue(silent())
+        assertEquals(1, AlertHistory.list().size)
+        // Further apart, they are two.
+        report(shakePing, "c", 4.4, located, ageS = 10)
+        assertEquals(2, nm.activeNotifications.size)
+    }
+
+    @Test fun mergedIntoAnEventNotSeenYet() {
+        report(shakePing, "a", 4.6, estimated)
+        cancel("a", into = "b")
+        assertEquals("Earthquake near Tokyo M4.6", title())
+        report(shakePing, "b", 4.7, estimated)
+        assertEquals("Earthquake near Tokyo M4.7", title())
+        assertTrue(silent())
+        cancel("b")
+        assertEquals(0, nm.activeNotifications.size)
+        assertEquals("Withdrawn", entry().note)
+    }
+
+    @Test fun mergedIntoAnotherNotifiedQuake() {
+        report(shakePing, "a", 4.6, estimated, ageS = 54)
+        report(shakePing, "b", 4.4, located, ageS = 10)
+        assertEquals(2, nm.activeNotifications.size)
+        cancel("b", into = "a")
+        assertEquals("Earthquake near Tokyo M4.6", title())
+        assertEquals(4.6, entry().magnitude!!, 0.0)
+    }
+
+    @Test fun googleAndAFeedForAWatchedPlace() {
+        fun google(mag: Double) = AlertCenter.deliverForWatchedTest(alert(Source.GOOGLE, "g", mag, located))
+        google(5.0)
+        google(5.1)
+        assertEquals("Earthquake near Tokyo M5.1", title())
+        assertTrue(silent())
+        report(emsc, "a", 4.9, located)
+        assertEquals("Earthquake near Tokyo M4.9", title())
+        google(5.2)
+        assertEquals("Earthquake near Tokyo M4.9", title())
+        assertEquals(1, AlertHistory.list().size)
+    }
+
+    @Test fun revisedBelowTheThreshold() {
+        // On its own such a quake isn't notified.
+        report(emsc, "small", 3.4, located, ageS = 600)
+        assertEquals(0, nm.activeNotifications.size)
+        report(shakePing, "a", 4.2, estimated)
+        report(emsc, "a", 3.4, located)
+        assertEquals("Earthquake near Tokyo M3.4", title())
+        assertTrue(silent())
+        assertEquals("Tokyo", entry().where)
+    }
+
+    @Test fun dismissedStaysAwayUnlessClearlyStronger() {
+        report(shakePing, "a", 4.6, estimated)
+        nm.cancelAll()
+        report(shakePing, "a", 4.8, estimated)
+        report(emsc, "a", 4.7, located)
+        assertEquals(0, nm.activeNotifications.size)
+        assertEquals(4.7, entry().magnitude!!, 0.0)
+        report(emsc, "a", 5.2, located)
+        assertFalse(silent())
+    }
+
+    @Test fun rememberedAfterARestart() {
+        report(shakePing, "a", 4.6, estimated)
+        restart()
+        report(shakePing, "a", 4.7, estimated)
+        assertTrue(silent())
+        report(emsc, "a", 4.3, located)
+        assertEquals("Earthquake near Tokyo M4.3", title())
+        restart()
+        // The estimate still doesn't take the agency's place.
+        report(shakePing, "a", 4.8, estimated)
+        assertEquals("Earthquake near Tokyo M4.3", title())
+        report(emsc, "a", 5.1, located)
+        assertFalse(silent())
+        assertEquals(1, AlertHistory.list().size)
+    }
+
+    /** What a new process knows: the history file. */
+    private fun restart() {
+        AlertHistory::class.java.getDeclaredField("loaded").apply { isAccessible = true }.set(AlertHistory, false)
+        AlertHistory.init(app)
+        val reported = AlertCenter::class.java.getDeclaredField("reported").apply { isAccessible = true }.get(AlertCenter)
+        (reported as ReportedQuakes).restore(AlertHistory.list())
+    }
+
+    @Test fun reportAfterAWarningIsNotNews() {
+        Prefs(app).manualLocation = LatLng(35.68, 139.77)
+        report(shakePing, "a", 6.0, estimated, ageS = 5)
+        assertEquals("my location", entry().where)
+        endWarning()
+        nm.cancelAll()
+        report(emsc, "a", 6.1, located, ageS = 5)
+        assertEquals(0, nm.activeNotifications.size)
+        assertEquals(6.1, entry().magnitude!!, 0.0)
+        assertEquals("my location", entry().where)
+    }
+
+    @Test fun warningReplacesTheReport() {
+        report(shakePing, "a", 4.2, LatLng(36.3, 139.3), ageS = 5)
+        assertEquals("Earthquake near Tokyo M4.2", title())
+        Prefs(app).manualLocation = LatLng(35.68, 139.77)
+        report(shakePing, "a", 6.5, estimated, ageS = 5)
+        assertEquals(io.github.ljlies.earthping.alert.Notifications.ID_LOCAL_QUAKE, nm.activeNotifications.single().id)
+        assertEquals("my location", entry().where)
+    }
+
+    private fun endWarning() {
+        AlertCenter::class.java.getDeclaredField("active").apply { isAccessible = true }.set(AlertCenter, null)
+    }
+}
