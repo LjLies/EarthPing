@@ -2,6 +2,7 @@ package io.github.ljlies.earthping.feed
 
 import io.github.ljlies.earthping.alert.Source
 import io.github.ljlies.earthping.provider.Endpoint
+import io.github.ljlies.earthping.provider.Provider
 import io.github.ljlies.earthping.provider.Providers
 import io.github.ljlies.earthping.provider.isFeed
 import java.net.URI
@@ -25,16 +26,21 @@ object FeedAddress {
         return editor.resolve(input)
     }
 
-    /** Socket and push must attribute the same configured endpoint alike. */
-    fun source(url: String): Source {
+    /** The provider that this address belongs to, whoever it was typed for. */
+    fun fixedProvider(url: String): Provider? {
         val uri = URI(url)
-        val provider = fixed.firstOrNull { (_, endpoint) ->
+        return fixed.firstOrNull { (_, endpoint) ->
             val canonical = URI(endpoint.url)
             (uri.host.equals(canonical.host, true) || endpoint.aliases.any { uri.host.equals(it, true) }) &&
                 uri.path == canonical.path
-        }?.first ?: legacy
-        return Source.feed(label(url), provider)
+        }?.first
     }
+
+    /**
+     * What the address alone tells. Nothing in it distinguishes one kind of self-hosted server from
+     * another, so use SourcePolicy.source for a configured one.
+     */
+    fun source(url: String): Source = Source.feed(label(url), fixedProvider(url) ?: legacy)
 
     /** Shorten only if saving the shorthand preserves TLS, path and all other details. */
     fun forEditing(endpoint: Endpoint.Editable, url: String): String =

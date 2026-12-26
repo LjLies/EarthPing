@@ -5,10 +5,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import io.github.ljlies.earthping.BuildConfig
 import io.github.ljlies.earthping.EventLog
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.provider.EarthFeedProvider
+import io.github.ljlies.earthping.provider.ShakePingProvider
 import io.github.ljlies.earthping.provider.SourcePolicy
 import io.github.ljlies.earthping.provider.Transport
 import io.github.ljlies.earthping.push.PushSetup
@@ -42,6 +45,11 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
     @Synchronized
     fun update(newUrl: String) {
+        // Another kind of server at the same address: its messages mean something else.
+        if (client != null && client?.source != SourcePolicy(prefs).source(newUrl)) {
+            stopClient()
+            startClient("another source")
+        }
         if (url == null) {
             url = newUrl
             startClient("settings")
@@ -106,7 +114,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         EventLog.log("Feed: opening ($why)")
         lastActivity = SystemClock.elapsedRealtime()
         pushOffered = false // Wait for this socket’s hello before sending changed filters.
-        client = FeedClient(u, this, clock = SystemClock::elapsedRealtime) { EventLog.log(it) }.also { it.start() }
+        client = FeedClient(u, this, clock = SystemClock::elapsedRealtime, source = SourcePolicy(prefs).source(u)) { EventLog.log(it) }.also { it.start() }
     }
 
     @Synchronized
@@ -169,6 +177,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
                 // Register on every new connection, even if nothing changed: that is how the
                 // server knows the phone is connected and stops pushing it revisions.
                 lastRegister = null
+                if (BuildConfig.DEBUG && "subscribe" in message.features) client.send(FeedRequest.subscribeWithTests())
                 sendRegister(client)
             }
             is FeedMessage.Registered -> {
@@ -189,13 +198,17 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
     /** The register message for the current endpoint and filters, or null when push isn't set up. */
     private fun registerMessage(): String? {
-        if (!prefs.feedPush || !pushOffered || url != SourcePolicy(prefs).pushServer) return null
+        val policy = SourcePolicy(prefs)
+        if (!prefs.feedPush || !pushOffered || policy.pushServer != url) return null
         val endpoint = prefs.pushEndpoint ?: return null
         val p256dh = prefs.pushP256dh ?: return null
         val auth = prefs.pushAuth ?: return null
         val areas = planPush(prefs.effectiveLocation(), prefs.watchedPlaces).areas
+        val earthFeed = policy.source(url!!).provider == EarthFeedProvider
         return FeedRequest.register(prefs.pushDevice, endpoint, p256dh, auth, areas,
-            prefs.feedWorldMinMag, minConfidence = 1, serverIntensityVersion = serverIntensityVersion)
+            prefs.feedWorldMinMag, minConfidence = 1,
+            intensity = if (earthFeed) null else ShakePingProvider.PushIntensity(serverIntensityVersion),
+            tests = earthFeed && BuildConfig.DEBUG)
     }
 
     private fun sendRegister(client: FeedClient) {
@@ -234,15 +247,16 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
         fun onPush(ctx: Context, text: String) {
             val prefs = Prefs(ctx)
             if (!prefs.serviceEnabled || !prefs.feedPush) return
-            val url = SourcePolicy(prefs).pushServer ?: return
+            val policy = SourcePolicy(prefs)
+            val url = policy.pushServer ?: return
             if (prefs.pushRegisteredServer != url) return
-            val source = FeedAddress.source(url)
+            val source = policy.source(url)
             if (source.provider?.delivery?.containsKey(Transport.UNIFIED_PUSH) != true) return
             val m = FeedParser.parse(text, source)
             EventLog.log("Push from ${source.name}: ${m?.javaClass?.simpleName ?: "not understood"}")
             if (m == null) return
             AlertCenter.init(ctx)
-            // Push messages come from ShakePing, which sends cancel: a remove can be ignored.
+            // A server with push also sends cancel or delete: a remove can be ignored.
             handle(ctx, m, sendsCancel = true, source)
             instance?.wake(url) ?: io.github.ljlies.earthping.service.ListenerService.start(ctx, "push")
         }

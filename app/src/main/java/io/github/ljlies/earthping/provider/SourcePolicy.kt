@@ -3,6 +3,7 @@ package io.github.ljlies.earthping.provider
 import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
+import io.github.ljlies.earthping.alert.Source
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.geo.FlinnEngdahl
 import io.github.ljlies.earthping.geo.LatLng
@@ -108,11 +109,21 @@ internal class SourcePolicy(private val prefs: Prefs) {
                     else -> reason != null
                 }
             }
+        }.let { active ->
+            // ShakePing's old address can now be EarthFeed's: one server, and EarthFeed as chosen last.
+            val earthFeed = active[EarthFeedProvider]
+            if (earthFeed == null) active else active.filter { (provider, url) -> provider == EarthFeedProvider || url != earthFeed }
         }
     }
 
-    // One distributor registration today. Never send it to a second recipient.
-    val pushServer get() = activeFeeds.filterKeys { Transport.UNIFIED_PUSH in it.delivery }.values.singleOrNull()
+    /** Tells apart the self-hosted servers, which their address alone can't. */
+    fun source(url: String): Source =
+        activeFeeds.entries.firstOrNull { it.value == url }?.let { Source.feed(FeedAddress.label(url), it.key) }
+            ?: FeedAddress.source(url)
+
+    // One distributor registration, for one recipient. EarthFeed takes it over from ShakePing.
+    val pushServer get() = activeFeeds[EarthFeedProvider]
+        ?: activeFeeds.filterKeys { Transport.UNIFIED_PUSH in it.delivery }.values.singleOrNull()
 
     companion object {
         /**

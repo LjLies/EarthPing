@@ -18,6 +18,7 @@ import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedConnection
+import io.github.ljlies.earthping.provider.EarthFeedProvider
 import io.github.ljlies.earthping.provider.Endpoint
 import io.github.ljlies.earthping.provider.Product
 import io.github.ljlies.earthping.provider.Provider
@@ -274,7 +275,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 is Endpoint.Editable -> endpoint.resolve(input!!.text.toString())
             }
             if (mode != SourceMode.DISABLED && input != null &&
-                (address == null || FeedAddress.source(address).provider != provider)) {
+                (address == null || FeedAddress.fixedProvider(address) != null)) {
                 input.error = getString(R.string.source_needs_server)
                 input.requestFocus()
                 return@setOnClickListener
@@ -313,6 +314,8 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 if (address.startsWith("ws://", true)) add(getString(R.string.source_insecure))
                 if (old.pushServer != null && old.approved[provider] == old.pushServer &&
                     address != old.pushServer && prefs.feedPush) add(getString(R.string.source_change_push))
+                else if (provider == EarthFeedProvider && old.pushServer != null && address != old.pushServer && prefs.feedPush)
+                    add(getString(R.string.source_push_replaces, FeedAddress.label(old.pushServer!!)))
             }.joinToString("\n\n")
         }
         fun answer(choice: SourceMode?) {
@@ -333,8 +336,8 @@ class SourcesFragment : PreferenceFragmentCompat() {
             .show()
     }
 
-    private fun stopPush() {
-        if (prefs.feedPush) PushSetup.disable(requireContext())
+    private fun stopPush(server: String?) {
+        if (prefs.feedPush) PushSetup.disable(requireContext(), server)
         prefs.raw.edit().putBoolean("feed_push", false).remove("push_device").apply()
         prefs.feedVapid = null
         prefs.pushRegisteredServer = null
@@ -346,7 +349,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
             .setMessage(R.string.source_reset_confirm).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.source_reset) { _, _ ->
                 val old = SourcePolicy(prefs)
-                if (old.pushServer != null || prefs.feedPush) stopPush()
+                if (old.pushServer != null || prefs.feedPush) stopPush(old.pushServer)
                 old.reset()
                 SourceReview.forget(requireContext())
                 SourceReview.refresh(requireContext())
@@ -359,9 +362,9 @@ class SourcesFragment : PreferenceFragmentCompat() {
     private fun applyChoice(provider: Provider, mode: SourceMode, address: String?) {
         val old = SourcePolicy(prefs)
         val recipient = old.pushServer
-        if (recipient != null && old.approved[provider] == recipient &&
-            (mode == SourceMode.DISABLED || address != recipient)) stopPush()
         old.save(provider, mode, address)
+        // Push was allowed for that server only, not for one that takes its place.
+        if (recipient != null && SourcePolicy(prefs).pushServer != recipient) stopPush(recipient)
         SourceReview.refresh(requireContext())
         ListenerService.refresh(requireContext())
     }

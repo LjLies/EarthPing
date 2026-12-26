@@ -1,0 +1,1 @@
+{"version": 1, "layers": [{"source": "earthfeed_self_hosted", "product": "early_warning", "scope": "unspecified", "default": "unverified"}, {"source": "earthfeed_self_hosted", "product": "rapid_report", "scope": "unspecified", "default": "unverified"}]}

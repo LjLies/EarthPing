@@ -46,6 +46,8 @@ data class Alert(
     val contours: List<Contour> = emptyList(),
     /** A place name from the source: a feed's region, or a legacy Google alert's place. */
     val regionName: String? = null,
+    /** What a relay such as EarthFeed says about where it got this. */
+    val upstream: Upstream? = null,
     /** What Google sent, for what only Google gives: S2 cells, alert areas and texts. */
     val google: GoogleAlert? = null,
 ) {
@@ -74,6 +76,20 @@ data class Alert(
 
     fun center(): LatLng? = quake?.epicenter ?: google?.center()
 }
+
+/** The part of a relayed report that is about the relay's own source. All of it is optional. */
+data class Upstream(
+    /** The relay's name for its source ("usgs"). */
+    val source: String?,
+    /** Who located the earthquake. */
+    val agency: String?,
+    /** The attribution to display. */
+    val credit: String?,
+    /** Whether this is an early warning rather than a report; null when the relay doesn't say. */
+    val warning: Boolean?,
+    /** How finely the origin time is given, in seconds. */
+    val timePrecisionS: Int?,
+)
 
 /** Where an alert came from. Feeds are told apart by [name] (their server's address). */
 @ConsistentCopyVisibility

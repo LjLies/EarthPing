@@ -39,12 +39,14 @@ This is a summary of the protocol as worked out by the
 
 An earthquake server is read over a WebSocket in [seismicportal.eu's format](https://www.seismicportal.eu/realtime.html),
 which ShakePing extends with revision numbers, a confidence level (1 to 3), a magnitude range
-and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). One parser
-(`feed/FeedMessage.kt`) reads both. `feed/FeedAddress.kt` resolves the existing server
+and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). EarthFeed's
+[protocol](https://github.com/LjLies/EarthFeed/tree/main/docs/protocol) says `delete` instead of
+`cancel`, and adds to each message where it is from and whether it is a warning or a report. One
+parser (`feed/FeedMessage.kt`) reads all three. `feed/FeedAddress.kt` resolves the existing server
 preference through provider declarations. SeismicPortal supplies its fixed URL and aliases.
 The other sources have formats of their own, which their file in `provider/` turns into the
 same messages. ExpTech sends Server-Sent Events instead (`feed/EventStream.kt`).
-ShakePing parses `name:port` as `ws://name:port/realtime_events/v1` and uses `wss://`
+EarthFeed and ShakePing parse `name:port` as `ws://name:port/realtime_events/v1` and use `wss://`
 for a bare name or port 443. An empty field leaves the feed off.
 
 - **One alert model.** Google's alerts and feed events both become an `Alert` (`alert/Alert.kt`),
@@ -80,6 +82,9 @@ for a bare name or port 443. An empty field leaves the feed off.
   uses either `mmi` or `mag`. Identical filters share a slot. With at most 20 filters,
   My location comes first, then one per watch in order (shaking first), then remaining
   rules. Unallocated rules still work on a live stream.
+  EarthFeed takes the intensity as it is, and debug builds also ask it for test earthquakes.
+  Its `connect` push, which tells a phone to connect to a source itself, isn't supported, so
+  EarthPing doesn't list any source for it.
   The server answers `registered` with an expiry. From then on the WebSocket
   closes after 3 minutes without events (not while a warning is on or the app is on screen),
   and reopens on a push, when the app comes on screen, when the places change, and a day before

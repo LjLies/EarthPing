@@ -76,7 +76,7 @@ class OrderedPlacesTest {
         assertEquals(5.5, areas.last().magnitude!!, 0.0)
         assertNull(areas.last().mmi)
         val wire = org.json.JSONObject(FeedRequest.register("device", "https://example.org", "pk", "auth",
-            areas, null, 1, serverIntensityVersion = 2)).getJSONArray("areas")
+            areas, null, 1, io.github.ljlies.earthping.provider.ShakePingProvider.PushIntensity(2))).getJSONArray("areas")
         assertEquals(2, wire.length())
         assertFalse(wire.getJSONObject(0).has("mag"))
         assertEquals(4, wire.getJSONObject(0).getInt("mmi"))
