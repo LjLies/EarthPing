@@ -5,29 +5,36 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Card"
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Card"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="@dimen/place_map_min_height">
+
+        <!-- MapLibre map, added by OfflineMap -->
+        <FrameLayout
+            android:id="@+id/map"
             android:layout_width="match_parent"
-            android:layout_height="248dp">
-
-            <!-- MapLibre map, added by OfflineMap -->
-            <FrameLayout
-                android:id="@+id/map"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-        </com.google.android.material.card.MaterialCardView>
+            android:layout_height="match_parent"
+            android:minHeight="@dimen/place_map_min_height" />
 
         <TextView
-            style="@style/Body"
-            android:paddingStart="4dp"
-            android:text="@string/long_press_hint"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="@color/on_surface_soft" />
-
-        <TextView
-            style="@style/Body"
-            android:paddingStart="4dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/map_credit_background"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="2dp"
             android:text="@string/osm_attribution"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="@color/on_surface_soft" />
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/on_surface" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        style="@style/Body"
+        android:paddingStart="4dp"
+        android:text="@string/long_press_hint"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/on_surface_soft" />
 </LinearLayout>

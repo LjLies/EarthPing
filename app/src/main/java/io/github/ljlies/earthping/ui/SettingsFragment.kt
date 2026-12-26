@@ -80,6 +80,23 @@ class SettingsFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedP
         updateSummaries()
     }
 
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setDivider(null) // Material 3 separates groups with space and headings
+    }
+
+    /** The choices in a Material dialog; androidx.preference still shows the previous kind. */
+    override fun onDisplayPreferenceDialog(preference: Preference) {
+        if (preference !is androidx.preference.ListPreference) return super.onDisplayPreferenceDialog(preference)
+        MaterialAlertDialogBuilder(requireContext()).setTitle(preference.title)
+            .setSingleChoiceItems(preference.entries, preference.findIndexOfValue(preference.value)) { dialog, i ->
+                val value = preference.entryValues[i].toString()
+                if (preference.callChangeListener(value)) preference.value = value
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     private fun click(key: String, action: () -> Unit) {
         findPreference<Preference>(key)?.setOnPreferenceClickListener { action(); true }
     }

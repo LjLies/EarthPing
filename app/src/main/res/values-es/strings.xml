@@ -87,7 +87,6 @@
     <string name="required_tag">(obligatorio)</string>
     <string name="fix_permissions">Revisar permisos</string>
     <string name="no_location_yet">Aún no se conoce tu ubicación, así que no se pueden recibir alertas para tu zona. Permite el acceso a la ubicación o indícala manualmente en Lugares.</string>
-    <string name="subscriptions">Zonas</string>
     <string name="my_location">Mi ubicación</string>
     <string name="location_unknown">Aún desconocida</string>
     <string name="manual">indicada manualmente</string>
@@ -133,12 +132,11 @@
     <string name="live_rules">Algunas reglas necesitan conexión en directo</string>
     <string name="area_mmi">Hasta MMI %s estimado en la zona</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">Mantén pulsado y arrastra para reordenar o toca el asa.</string>
-    <string name="reorder_place">Reordenar %s</string>
     <string name="unsaved_place">Cambios sin guardar</string>
     <string name="discard_place">Descartar</string>
     <string name="add_place">Añadir lugar</string>
     <string name="remove_place">Eliminar lugar</string>
+    <string name="remove_place_question">¿Eliminar %s?</string>
     <string name="move_up">Subir %s</string>
     <string name="move_down">Bajar %s</string>
     <string name="no_place_source">Sin fuente configurada</string>
@@ -319,8 +317,6 @@
     <string name="use_detected_location">Usar la detectada</string>
     <string name="tts_mag_higher">Ahora magnitud mayor, %s.</string>
     <string name="tts_mag_lower">Ahora magnitud menor, %s.</string>
-    <string name="back_alarm_settings">←  Ajustes de alarma</string>
-    <string name="back_speech_settings">←  Ajustes de voz</string>
     <string name="history_map">Mapa</string>
     <string name="history_map_title">Mapa de alertas</string>
     <string name="history_map_empty">No hay alertas recientes con ubicación.</string>
@@ -350,7 +346,7 @@
     <string name="disclaimer_title">Antes de activar las alertas</string>
     <string name="disclaimer_full">EarthPing es experimental y, hasta ahora, la han probado muy pocas personas.\n\n• Puede no detectar terremotos, avisar tarde o dar falsas alarmas, por ejemplo cuando no hay conexión de red o el sistema detiene la aplicación. No la uses como tu fuente principal de información de seguridad: mantén activadas las alertas de emergencia oficiales del teléfono y sigue las indicaciones de las autoridades locales.\n\n• Las alertas de Google no están disponibles en todas partes: puede que tu zona no esté cubierta en absoluto.\n\n• La cuenta atrás y las sacudidas previstas son estimaciones. Las sacudidas pueden llegar antes, o ser más fuertes, de lo indicado.\n\n• EarthPing recibe las alertas conectándose a los servidores de Google con una identidad anónima. No está creada, respaldada ni mantenida por Google, y Google no es responsable de ella. Google puede cambiar o interrumpir este servicio en cualquier momento.\n\n• Úsala respetando las leyes y los acuerdos que te sean aplicables.\n\n• EarthPing es software libre y se ofrece sin ninguna garantía.</string>
     <string name="disclaimer_understood">Entendido</string>
-    <string name="test_link">Probar  →</string>
+    <string name="test_link">Probar</string>
     <string name="perm_dnd_channel">Alertas con No molestar</string>
     <string name="perm_dnd_channel_why">La alerta aún no puede mostrarse con No molestar activado. Android solo te permite activarlo a ti, en los ajustes de notificaciones.</string>
     <string name="perm_dnd_channel_steps">En la siguiente pantalla, activa «Ignorar No molestar» (en algunos teléfonos se llama «Anular No molestar») y vuelve aquí.</string>

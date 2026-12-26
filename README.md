@@ -49,8 +49,8 @@ later is needed.
     notification, and by **text-to-speech** when a TTS engine is installed;
   - updates the warning in place when Google revises the magnitude or area seconds later.
 - **Watched places.** In Places, tap a name to edit it or add a place by search,
-  coordinates or a long press on the map. Hold and drag to reorder, tap the handle for move options, or use the arrows on TV.
-  Search previews a location. Save confirms it. Tap the trash icon to review removal.
+  coordinates or a long press on the map. Drag a place by its handle to reorder, or use the arrows on TV.
+  Search previews a location. Save confirms it. To remove a place, open it and tap the trash icon.
   Google uses its own rules for the centre cell of the first three distinct watched
   areas outside your own. Unused slots get automatic privacy decoys.
   - **Earthquake feeds** can watch a point or a circle. Choose minimum expected shaking
@@ -190,6 +190,8 @@ The offline map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) da
 contributors, ODbL) as packaged by [Protomaps](https://protomaps.com), drawn by
 [MapLibre](https://maplibre.org) with Protomaps' style (BSD-3-Clause), Noto Sans fonts (SIL Open
 Font License) and icons derived from MIT-licensed [tangrams/icons](https://github.com/tangrams/icons).
+
+The interface icons are Google's [Material Symbols](https://fonts.google.com/icons) (Apache-2.0).
 
 Ideas for keeping the connection alive also come from [microG](https://github.com/microg/GmsCore)'s
 GCM client.

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -13,6 +14,8 @@
 
         <ImageButton
             android:id="@+id/reorder"
+            android:focusable="false"
+            android:importantForAccessibility="no"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -51,8 +54,9 @@
             android:layout_width="48dp"
             android:layout_height="52dp"
             android:padding="0dp"
-            android:text="↑"
-            android:textSize="22sp" />
+            app:icon="@drawable/ic_arrow_up"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp" />
 
         <Button
             android:id="@+id/move_down"
@@ -60,8 +64,9 @@
             android:layout_width="48dp"
             android:layout_height="52dp"
             android:padding="0dp"
-            android:text="↓"
-            android:textSize="22sp" />
+            app:icon="@drawable/ic_arrow_down"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp" />
 
         <ImageButton
             android:id="@+id/warning_wave"
@@ -69,13 +74,5 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:visibility="gone" />
-
-        <ImageButton
-            android:id="@+id/remove_place"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_remove_place" />
-
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

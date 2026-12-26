@@ -32,29 +32,19 @@ class MainActivity : AppCompatActivity() {
         val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         nav.setOnItemSelectedListener { item ->
             show(item.itemId)
+            showTitle(item)
             true
         }
         if (savedInstanceState == null) nav.selectedItemId = R.id.tab_alerts
-        openSettingsFrom(intent)
+        else showTitle(nav.menu.findItem(nav.selectedItemId))
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        openSettingsFrom(intent)
-    }
-
-    /** "Settings" links on the Tests page: show the Settings tab at that preference. */
-    private fun openSettingsFrom(intent: Intent?) {
-        val key = intent?.getStringExtra(EXTRA_SETTINGS_KEY) ?: return
-        intent.removeExtra(EXTRA_SETTINGS_KEY)
-        selectTab(R.id.tab_settings)
-        (supportFragmentManager.findFragmentByTag("tab${R.id.tab_settings}") as? SettingsFragment)?.let { f ->
-            f.view?.post { f.scrollToPreference(key) }
+    /** Not on a TV, which has little height and a focus ring on the tab. */
+    private fun showTitle(tab: android.view.MenuItem) {
+        findViewById<android.widget.TextView>(R.id.screen_title).apply {
+            text = tab.title
+            visibility = if (tab.itemId == R.id.tab_alerts || Tv.isTv(context)) View.GONE else View.VISIBLE
         }
-    }
-
-    companion object {
-        const val EXTRA_SETTINGS_KEY = "settings_key"
     }
 
     override fun onResume() {

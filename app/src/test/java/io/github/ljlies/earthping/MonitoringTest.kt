@@ -88,6 +88,33 @@ class MonitoringTest {
         dialog.dismiss()
     }
 
+    @Test fun onlyAPlaceWithACircleSaysHowMuchOfItIsChecked() {
+        prefs.watchedPlaces = watches.take(1)
+        ServiceStatus.state = ServiceStatus.State.CONNECTED
+        ServiceStatus.topics = listOf("ea.${watches.first().place.token}", "ea.${Place("Home", -20.0, 0.0).token}")
+        try {
+            val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            fun texts(id: String?): List<String> {
+                io.github.ljlies.earthping.ui.showMonitoring(activity, prefs, id)
+                fun all(view: android.view.View): List<String> = when (view) {
+                    is android.widget.TextView -> listOf(view.text.toString())
+                    is android.view.ViewGroup -> (0 until view.childCount).flatMap { all(view.getChildAt(it)) }
+                    else -> emptyList()
+                }
+                val dialog = ShadowDialog.getLatestDialog()
+                return all(dialog.window!!.decorView).also { dialog.dismiss() }
+            }
+            val home = texts(null)
+            assertTrue(home.contains(activity.getString(R.string.warning_connected)))
+            assertNull(Monitoring(prefs).routes(null).first().scope)
+            assertFalse(home.contains(activity.getString(R.string.centre_only)))
+            assertTrue(texts(watches.first().id).contains(activity.getString(R.string.centre_only)))
+        } finally {
+            ServiceStatus.state = ServiceStatus.State.STOPPED
+            ServiceStatus.topics = emptyList()
+        }
+    }
+
     @Test fun sleepingPushNeedsCurrentRegistrationAndEnoughFilters() {
         prefs.watchedPlaces = watches
         prefs.feedServer = "localhost:38002"

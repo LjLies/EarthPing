@@ -11,16 +11,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <Button
-            android:id="@+id/alarm_settings"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="-12dp"
-            android:layout_marginTop="0dp"
-            android:text="@string/back_alarm_settings"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
-
         <!-- Alarm tone -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/tone_card"
@@ -47,7 +37,7 @@
 
                 <Button
                     android:id="@+id/play_tone"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -55,14 +45,14 @@
 
                 <Button
                     android:id="@+id/play_update"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/test_update_play" />
 
                 <Button
                     android:id="@+id/play_notice"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/test_notice_play" />
@@ -248,7 +238,7 @@
 
                 <Button
                     android:id="@+id/test_notification"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -256,23 +246,13 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <Button
-            android:id="@+id/speech_settings"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="-12dp"
-            android:layout_marginTop="16dp"
-            android:text="@string/back_speech_settings"
-            android:textAppearance="?attr/textAppearanceLabelLarge" />
-
         <!-- Speech -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/speech_card"
             style="@style/Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp">
+            android:layout_marginTop="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -292,7 +272,7 @@
 
                 <Button
                     android:id="@+id/speak"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"

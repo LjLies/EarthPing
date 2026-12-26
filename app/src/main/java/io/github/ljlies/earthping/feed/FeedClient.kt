@@ -51,10 +51,13 @@ class FeedClient(
     @Volatile private var link: Link? = null
     private var retry: ScheduledFuture<*>? = null
     private var selfPing: ScheduledFuture<*>? = null
-    private var failures = 0
+    @Volatile private var failures = 0
     @Volatile private var stopped = false
 
     fun start() = timer.execute { connect() }
+
+    /** Trying for the first time, or again after a network change. False once an attempt has failed. */
+    val connecting get() = !stopped && !connected && failures == 0
 
     /** Sends a message to the server; false if not connected (it is not queued). */
     fun send(text: String): Boolean {
@@ -92,8 +95,9 @@ class FeedClient(
         selfPing?.cancel(false)
         link?.let { try { it.close() } catch (_: Exception) {} }
         link = null
-        if (connected) { connected = false; listener.onState(this, false) }
+        connected = false
         failures = 0
+        listener.onState(this, false)
         connect()
     }
 
@@ -195,8 +199,9 @@ class FeedClient(
         selfPing?.cancel(false)
         val wasConnected = connected
         connected = false
-        if (wasConnected) listener.onState(this, false)
         failures++
+        // The first failure too: until then the screens say that it is connecting
+        if (wasConnected || failures == 1) listener.onState(this, false)
         // 5 s, 10 s, 20 s… up to 5 minutes
         val delayS = (5L shl (failures - 1).coerceAtMost(6)).coerceAtMost(300)
         log("Feed: $why; retrying in $delayS s")

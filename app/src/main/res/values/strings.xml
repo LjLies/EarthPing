@@ -94,7 +94,6 @@
     <string name="required_tag">(required)</string>
     <string name="fix_permissions">Review permissions</string>
     <string name="no_location_yet">Your location is not known yet, so alerts for your area cannot be received. Allow location access, or set your location by hand in Places.</string>
-    <string name="subscriptions">Areas</string>
     <string name="my_location">My location</string>
     <string name="location_unknown">Not known yet</string>
     <string name="manual">set by hand</string>
@@ -141,12 +140,11 @@
     <string name="live_rules">Some rules need a live feed</string>
     <string name="area_mmi">Estimated up to MMI %s in the area</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">Hold and drag to reorder, or tap the handle.</string>
-    <string name="reorder_place">Reorder %s</string>
     <string name="unsaved_place">Unsaved changes</string>
     <string name="discard_place">Discard</string>
     <string name="add_place">Add a place</string>
     <string name="remove_place">Remove place</string>
+    <string name="remove_place_question">Remove %s?</string>
     <string name="move_up">Move %s up</string>
     <string name="move_down">Move %s down</string>
     <string name="no_place_source">No source configured</string>
@@ -366,8 +364,6 @@
     <string name="use_detected_location">Use detected</string>
     <string name="tts_mag_higher">Now higher magnitude %s.</string>
     <string name="tts_mag_lower">Now lower magnitude %s.</string>
-    <string name="back_alarm_settings">←  Alarm settings</string>
-    <string name="back_speech_settings">←  Speech settings</string>
     <string name="history_map">Map</string>
     <string name="history_map_title">Alert map</string>
     <string name="history_map_empty">No recent alerts with a location.</string>
@@ -382,8 +378,6 @@
     <string name="history_area_centre">Area center: %s</string>
     <string name="history_older">Older alert</string>
     <string name="history_newer">Newer alert</string>
-    <string name="arrow_left" translatable="false">←</string>
-    <string name="arrow_right" translatable="false">→</string>
     <plurals name="history_updated">
         <item quantity="one">Updated once by Google, at %2$s</item>
         <item quantity="other">Updated %1$d times by Google, last at %2$s</item>
@@ -398,7 +392,7 @@
     <string name="disclaimer_title">Before you turn on alerts</string>
     <string name="disclaimer_full">EarthPing is experimental, and so far it has been tested by very few people.\n\n• It can miss earthquakes, warn late or give false alarms, for example when there is no network connection or the system stops the app. Do not rely on it as your main source of safety information: keep your phone\'s official emergency alerts on and follow your local authorities.\n\n• Google\'s alerts are not available everywhere, so your area may not be covered at all.\n\n• The countdown and the expected shaking are estimates. Shaking can arrive sooner, or be stronger, than shown.\n\n• EarthPing receives the alerts by connecting to Google\'s servers with an anonymous identity. It is not made, endorsed or supported by Google, and Google is not responsible for it. Google can change or stop this service at any time.\n\n• Use it in keeping with the laws and agreements that apply to you.\n\n• EarthPing is free software and comes with no warranty.</string>
     <string name="disclaimer_understood">I understand</string>
-    <string name="test_link">Test  →</string>
+    <string name="test_link">Test</string>
     <string name="perm_dnd_channel">Warnings during Do Not Disturb</string>
     <string name="perm_dnd_channel_why">The warning can\'t show during Do Not Disturb yet. Android only lets you turn this on yourself, in the notification settings.</string>
     <string name="perm_dnd_channel_steps">On the next screen, turn on “Override Do Not Disturb” (on some phones it\'s called “Ignore Do Not Disturb”), then come back.</string>
@@ -539,10 +533,10 @@
     <string name="monitor_push">Waiting for push</string>
     <string name="monitor_no_slot">All slots in use</string>
     <string name="monitor_circle">Checks your whole circle</string>
-    <string name="monitor_point">Checks shaking at this point</string>
-    <string name="monitor_cell">Your point</string>
     <string name="monitor_unlisted">Not known to cover this place</string>
     <string name="monitor_note">This snapshot uses your saved settings. A connection cannot guarantee advance notice.</string>
+    <string name="source_connect">Connect</string>
+    <string name="source_turn_off">Disable</string>
     <string name="source_connected">Connected</string>
     <string name="source_warning">Early warning</string>
     <string name="source_catalogue">Reports only</string>

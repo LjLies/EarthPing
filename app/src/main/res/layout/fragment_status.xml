@@ -156,7 +156,7 @@
 
                 <TextView
                     style="@style/CardTitle"
-                    android:text="@string/subscriptions"
+                    android:text="@string/tab_places"
                     app:drawableStartCompat="@drawable/ic_pref_places" />
 
                 <LinearLayout
@@ -168,7 +168,7 @@
 
                 <Button
                     android:id="@+id/edit_places"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"

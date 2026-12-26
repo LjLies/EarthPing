@@ -25,7 +25,7 @@ class TestActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tests)
         setTitle(R.string.tests_title)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayHomeAsUpEnabled(!Tv.isTv(this))
         prefs = Prefs(this)
         AlertCenter.init(this)
 
@@ -66,14 +66,9 @@ class TestActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.play_update).setOnClickListener { AlertCenter.player.playUpdateChime() }
         findViewById<Button>(R.id.play_notice).setOnClickListener { AlertCenter.playNoticeChime() }
-        fun openSettings(key: String) = startActivity(android.content.Intent(this, MainActivity::class.java)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(MainActivity.EXTRA_SETTINGS_KEY, key))
-        findViewById<Button>(R.id.alarm_settings).setOnClickListener { openSettings("loud_min_mmi") }
-        findViewById<Button>(R.id.speech_settings).setOnClickListener { openSettings("tts") }
         // Opened from a "Test" link in the settings: show that section.
         intent.getStringExtra(EXTRA_SECTION)?.let { section ->
-            val target = when (section) { "speech" -> R.id.speech_settings; else -> 0 }
+            val target = when (section) { "speech" -> R.id.speech_card; else -> 0 }
             if (target != 0) findViewById<android.view.View>(target).post {
                 (findViewById<android.view.View>(R.id.column).parent as androidx.core.widget.NestedScrollView)
                     .smoothScrollTo(0, findViewById<android.view.View>(target).top)

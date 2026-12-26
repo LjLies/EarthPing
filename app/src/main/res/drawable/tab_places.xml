@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled on the selected tab, as Material 3 asks -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_tab_places_on" android:state_checked="true" />
+    <item android:drawable="@drawable/ic_tab_places" />
+</selector>

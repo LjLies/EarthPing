@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/watch_settings"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -20,11 +21,14 @@
             android:layout_weight="2"
             android:textAppearance="?attr/textAppearanceTitleSmall"
             android:labelFor="@+id/radius" />
-        <SeekBar
+        <com.google.android.material.slider.Slider
             android:id="@id/radius"
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="3" />
+            android:layout_height="wrap_content"
+            android:layout_weight="3"
+            android:stepSize="1"
+            app:labelBehavior="gone"
+            app:tickVisible="false" />
     </LinearLayout>
 
     <LinearLayout
@@ -34,49 +38,34 @@
         android:baselineAligned="false"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginEnd="8dp"
+            android:hint="@string/watch_shaking">
 
-            <TextView
-                android:id="@+id/shaking_label"
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/shaking"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:text="@string/watch_shaking"
-                android:labelFor="@+id/shaking" />
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-            <Spinner
-                android:id="@id/shaking"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp" />
-        </LinearLayout>
-
-        <LinearLayout
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:hint="@string/watch_epicentre">
 
-            <TextView
-                android:id="@+id/epicentre_label"
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/epicentre"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:text="@string/watch_epicentre"
-                android:labelFor="@+id/epicentre" />
-
-            <Spinner
-                android:id="@id/epicentre"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp" />
-        </LinearLayout>
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
     <com.google.android.material.materialswitch.MaterialSwitch
@@ -85,10 +74,4 @@
         android:layout_height="wrap_content"
         android:minHeight="48dp"
         android:text="@string/require_warning" />
-
-    <TextView
-        android:id="@+id/rule_hint"
-        style="@style/Body"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:text="@string/feed_rule_hint" />
 </LinearLayout>

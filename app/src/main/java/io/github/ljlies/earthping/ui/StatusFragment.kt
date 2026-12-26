@@ -304,7 +304,7 @@ class StatusFragment : Fragment() {
         root.findViewById<View>(R.id.history_map).visibility = if (entries.any { it.position != null }) View.VISIBLE else View.GONE
         val df = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         entries.take(15).forEach { e ->
-            val icon = if (e.kind == "earthquake") R.drawable.ic_pref_quake else R.drawable.ic_pref_storm
+            val icon = if (e.kind == "earthquake") R.drawable.ic_pref_quake else R.drawable.ic_pref_crisis
             val where = if (e.where == "my location") getString(R.string.my_location) else e.where
             // An earthquake's summary is built here, in the app's language (the stored one is English)
             val quake = listOfNotNull(e.magnitude?.let { String.format(java.util.Locale.getDefault(), "M%.1f", it) },

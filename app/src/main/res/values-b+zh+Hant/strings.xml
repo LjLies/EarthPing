@@ -83,7 +83,6 @@
     <string name="required_tag">（必要）</string>
     <string name="fix_permissions">檢查權限</string>
     <string name="no_location_yet">尚未得知你的位置，因此無法接收你所在地區的警報。請允許位置存取權，或在「地點」中手動設定位置。</string>
-    <string name="subscriptions">區域</string>
     <string name="my_location">我的位置</string>
     <string name="location_unknown">尚未得知</string>
     <string name="manual">手動設定</string>
@@ -129,12 +128,11 @@
     <string name="live_rules">部分規則需要即時串流</string>
     <string name="area_mmi">區域內預估最高達 MMI %s</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">長按並拖曳來排序，或輕觸拖曳控點。</string>
-    <string name="reorder_place">重新排列 %s</string>
     <string name="unsaved_place">尚未儲存變更</string>
     <string name="discard_place">捨棄</string>
     <string name="add_place">新增地點</string>
     <string name="remove_place">移除地點</string>
+    <string name="remove_place_question">要移除「%s」嗎？</string>
     <string name="move_up">上移 %s</string>
     <string name="move_down">下移 %s</string>
     <string name="no_place_source">尚未設定來源</string>
@@ -315,8 +313,6 @@
     <string name="use_detected_location">使用偵測位置</string>
     <string name="tts_mag_higher">現在規模提高為 %s。</string>
     <string name="tts_mag_lower">現在規模降低為 %s。</string>
-    <string name="back_alarm_settings">←  警報音設定</string>
-    <string name="back_speech_settings">←  語音設定</string>
     <string name="history_map">地圖</string>
     <string name="history_map_title">警報地圖</string>
     <string name="history_map_empty">沒有附位置的最近警報。</string>
@@ -342,7 +338,7 @@
     <string name="disclaimer_title">開啟警報之前</string>
     <string name="disclaimer_full">EarthPing 仍屬實驗性質，目前只有極少數人測試過。\n\n• 它可能漏報地震、延遲警告或發出誤報，例如在沒有網路連線或系統停止應用程式時。請勿將它當作主要的安全資訊來源：請保持手機的官方緊急警報為開啟狀態，並遵循當地政府的指示。\n\n• Google 的警報並非在所有地區都提供，你所在的地區可能完全不在涵蓋範圍內。\n\n• 倒數和預期的搖晃程度都只是估計。搖晃可能比顯示的更早抵達或更強烈。\n\n• EarthPing 以匿名身分連線到 Google 的伺服器來接收警報。它並非由 Google 製作、認可或支援，Google 對它不負任何責任。Google 隨時可能變更或停止此服務。\n\n• 請在遵守適用於你的法律和協議的前提下使用。\n\n• EarthPing 是自由軟體，不提供任何擔保。</string>
     <string name="disclaimer_understood">我了解</string>
-    <string name="test_link">測試  →</string>
+    <string name="test_link">測試</string>
     <string name="perm_dnd_channel">「零打擾」期間的警報</string>
     <string name="perm_dnd_channel_why">目前在「零打擾」期間無法顯示警報。Android 只允許你自己在通知設定中開啟此選項。</string>
     <string name="perm_dnd_channel_steps">請在下一個畫面開啟「覆寫零打擾」，然後回到這裡。</string>

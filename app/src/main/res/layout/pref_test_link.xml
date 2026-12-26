@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A compact "Test … →" hint closing a settings section (title bound by androidx.preference) -->
+<!-- A compact "Test" hint closing a settings section (title bound by androidx.preference) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?android:attr/selectableItemBackground"
@@ -12,6 +13,10 @@
         android:layout_height="wrap_content"
         android:layout_gravity="end|center_vertical"
         android:layout_marginEnd="16dp"
+        android:drawablePadding="6dp"
+        android:gravity="center_vertical"
+        app:drawableEndCompat="@drawable/ic_arrow_forward"
+        app:drawableTint="@color/accent_deep"
         android:textAppearance="?attr/textAppearanceLabelLarge"
         android:textColor="@color/accent_deep" />
 </FrameLayout>

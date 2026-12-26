@@ -25,7 +25,8 @@ import io.github.ljlies.earthping.service.ServiceStatus
 
 internal data class Route(
     val provider: Provider,
-    val scope: Int,
+    /** How much of its circle this source checks. Null without a circle: then it is the place itself. */
+    val scope: Int?,
     val status: Int,
     val server: String? = null,
     val limitedPush: Boolean = false,
@@ -39,6 +40,7 @@ internal data class Route(
 /** One snapshot for all rows. Planned cells alone do not imply a live connection. */
 internal class Monitoring(
     prefs: Prefs,
+    private val feedConnecting: (String) -> Boolean = FeedConnection.Companion::connecting,
     private val feedState: (String) -> String? = FeedConnection.Companion::statusFor,
 ) {
     val watches = prefs.watchedPlaces
@@ -63,9 +65,10 @@ internal class Monitoring(
                     !enabled -> R.string.state_disabled
                     cell == null -> R.string.monitor_no_slot
                     connected && cell.topic in topics -> R.string.monitor_live
+                    ServiceStatus.state == ServiceStatus.State.CONNECTING -> R.string.state_connecting
                     else -> R.string.feed_not_connected
                 }
-                add(Route(provider, if (circle) R.string.centre_only else R.string.monitor_cell, status,
+                add(Route(provider, if (circle) R.string.centre_only else null, status,
                     warning = policy.warns(provider, point.latLng, watch?.radiusKm ?: 0, SourcePolicy.COUNTRY_KM)))
             }
             for ((provider, url) in policy.activeFeeds) {
@@ -74,13 +77,14 @@ internal class Monitoring(
                 val limited = push == url && watch != null && watch.id in incomplete
                 val status = when {
                     !enabled -> R.string.state_disabled
+                    state == null && feedConnecting(url) -> R.string.state_connecting
                     state == null -> R.string.feed_not_connected
                     state != FeedConnection.SLEEPING -> R.string.monitor_live
                     url == push && registered && !limited -> R.string.monitor_push
                     limited -> R.string.live_rules
                     else -> R.string.monitor_push_expired
                 }
-                add(Route(provider, if (circle) R.string.monitor_circle else R.string.monitor_point,
+                add(Route(provider, if (circle) R.string.monitor_circle else null,
                     status, FeedAddress.label(url), limited,
                     policy.warns(provider, point.latLng, watch?.radiusKm ?: 0)))
             }
@@ -130,7 +134,7 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
         backgroundTintList = ColorStateList.valueOf(bg)
         setTextColor(fg)
         setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (warning) R.drawable.ic_pref_quake else R.drawable.ic_quake_off, 0, 0, 0)
+            if (warning) R.drawable.ic_early_warning else R.drawable.ic_early_warning_off, 0, 0, 0)
         compoundDrawablesRelative[0]?.mutate()?.setTint(fg)
         compoundDrawablePadding = inset / 2
         gravity = Gravity.CENTER_VERTICAL
@@ -151,8 +155,8 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
             val icon = when {
                 route.status == R.string.feed_not_connected -> R.drawable.ic_link_off
                 !route.warning -> R.drawable.ic_pref_log
-                route.earlyWarning -> R.drawable.ic_pref_quake
-                else -> R.drawable.ic_quake_off
+                route.earlyWarning -> R.drawable.ic_early_warning
+                else -> R.drawable.ic_early_warning_off
             }
             setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
             compoundDrawablePadding = inset / 3
@@ -163,7 +167,7 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
             else -> R.string.monitor_unlisted
         }
         line(context.getString(product) + " · " + context.getString(route.status))
-        if (route.available) line(context.getString(route.scope))
+        if (route.available) route.scope?.let { line(context.getString(it)) }
         route.server?.let { line(it).textSize = 12f }
         if (route.limitedPush && route.available) line(context.getString(R.string.live_rules))
     }

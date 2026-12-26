@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The whole form fits one phone screen: the map takes the height the rest leaves. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/editor"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -8,7 +10,8 @@
         android:id="@+id/editor_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -40,29 +43,74 @@
 
             <include layout="@layout/include_place_editor" />
 
-            <include layout="@layout/include_place_map" />
+            <include
+                layout="@layout/include_place_map"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
             <include layout="@layout/include_watch_rules" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Always in view: how the thresholds work, or why Save is disabled. On a TV, also Cancel and Save, which phones have at the top. -->
     <LinearLayout
+        android:id="@+id/editor_actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/editor_actions"
         android:background="@color/card"
+        android:visibility="gone"
         android:gravity="center_vertical|end"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp">
 
-        <TextView
-            android:id="@+id/save_error"
+        <!-- The invisible texts keep room for the longest message, so that nothing moves
+             (the radius slider under a finger, for one) when the message changes. -->
+        <FrameLayout
+            android:id="@+id/rule_messages"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:accessibilityLiveRegion="polite"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorError"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/feed_rule_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="invisible" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/watch_choose_rule"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="invisible" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/watch_need_radius"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="invisible" />
+
+            <TextView
+                android:id="@+id/save_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/feed_rule_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+        </FrameLayout>
+
+        <ImageButton
+            android:id="@+id/remove_place"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/remove_place"
+            android:src="@drawable/ic_remove_place"
             android:visibility="gone" />
 
         <Button
@@ -71,6 +119,7 @@
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp" />
 
         <Button

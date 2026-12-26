@@ -204,6 +204,7 @@ class RegionalSourcesTest {
                 override fun onState(client: FeedClient, connected: Boolean) { states += connected }
             }, clock = { now }) {}
             try {
+                assertTrue(client.connecting)
                 client.start()
                 val first = answer()
                 assertEquals(true, states.poll(10, TimeUnit.SECONDS))
@@ -216,7 +217,9 @@ class RegionalSourcesTest {
                 client.heartbeat(50) { alive += it }
                 assertEquals(false, alive.poll(10, TimeUnit.SECONDS))
                 assertEquals(false, states.poll(10, TimeUnit.SECONDS))
+                assertFalse(client.connecting) // It failed, and will retry
                 client.reconnect()
+                assertEquals(false, states.poll(10, TimeUnit.SECONDS))
                 val second = answer()
                 assertEquals(true, states.poll(10, TimeUnit.SECONDS))
                 first.close(); second.close()
@@ -224,6 +227,21 @@ class RegionalSourcesTest {
                 client.stop()
             }
         }
+    }
+
+    @Test fun clientReportsItsFirstFailure() {
+        val port = ServerSocket(0).use { it.localPort } // Nothing listens there any more
+        val states = LinkedBlockingQueue<Boolean>()
+        val client = FeedClient("http://localhost:$port/", object : FeedClient.Listener {
+            override fun onMessage(client: FeedClient, message: FeedMessage) = Unit
+            override fun onState(client: FeedClient, connected: Boolean) { states += connected }
+        }, clock = { 0L }) {}
+        try {
+            assertTrue(client.connecting)
+            client.start()
+            assertEquals(false, states.poll(10, TimeUnit.SECONDS))
+            assertFalse(client.connecting)
+        } finally { client.stop() }
     }
 
     // ---- automatic selection
