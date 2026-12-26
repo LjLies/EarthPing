@@ -220,13 +220,23 @@
     </string-array>
 
     <string name="log_title">Log</string>
-    <string name="copy_log">Salin</string>
-    <string name="copied">Disalin</string>
+    <string name="share_log">Bagikan</string>
+    <string name="share_log_title">Bagikan diagnostik</string>
+    <string name="share_log_contents">Berisi pengaturan aplikasi, model perangkat, dan log. Log menyebutkan gempa yang diberitahukan kepada Anda dan guncangan yang diperkirakan di tempat Anda berada, yang dapat memberi petunjuk tentang wilayah Anda.</string>
+    <string name="share_log_places">Sertakan lokasi dan tempat</string>
+    <string name="share_log_places_summary">Posisi Anda, tempat yang dipantau, dan jarak gempa</string>
+    <string name="share_log_ids">Sertakan ID dan alamat</string>
+    <string name="share_log_ids_summary">Identitas push anonim, alamat jaringan, dan server yang Anda tambahkan</string>
+    <string name="share_as_file">Sebagai file</string>
+    <string name="share_as_text">Sebagai teks</string>
     <string name="diag_state">Status: %s</string>
     <string name="diag_since">Terhubung: %s</string>
     <string name="diag_topics">Topik: %s</string>
     <string name="diag_location">Lokasi: %s</string>
     <string name="clear_log">Hapus</string>
+    <string name="clear_log_title">Hapus log?</string>
+    <string name="clear_log_message">Log tidak dapat dikembalikan.</string>
+    <string name="log_empty">Belum ada apa-apa</string>
 
     <string name="welcome_short">Selamat datang</string>
     <string name="welcome_title">Peringatan gempa, beberapa detik lebih awal</string>

@@ -4,4 +4,5 @@
     <item name="focus_ring" type="id" />
     <!-- View tag: the rows a list on the main screen shows (StatusFragment) -->
     <item name="rows_shown" type="id" />
+    <item name="share" type="id" />
 </resources>

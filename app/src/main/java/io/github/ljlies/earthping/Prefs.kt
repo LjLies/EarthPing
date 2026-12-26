@@ -307,6 +307,14 @@ class Prefs(context: Context) {
         get() = p.getString("notice_sound", "chime") ?: "chime"
         set(v) = p.edit().putString("notice_sound", v).apply()
 
+    /** Private data to put in shared diagnostics: left out unless the user ticks it. */
+    var shareLogPlaces: Boolean
+        get() = p.getBoolean("share_log_places", false)
+        set(v) = p.edit().putBoolean("share_log_places", v).apply()
+    var shareLogIds: Boolean
+        get() = p.getBoolean("share_log_ids", false)
+        set(v) = p.edit().putBoolean("share_log_ids", v).apply()
+
     var testQuiet: Boolean
         get() = p.getBoolean("test_quiet", false)
         set(v) = p.edit().putBoolean("test_quiet", v).apply()
