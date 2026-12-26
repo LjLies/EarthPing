@@ -1,0 +1,1 @@
+{"version": 1, "layers": [{"source": "exptech_cwa_rapid_post_event", "product": "rapid_report", "scope": "origin", "default": "unknown", "overlap": [242, 243, 244], "fringe": [245, 246]}]}

@@ -29,8 +29,9 @@ internal data class Route(
     val status: Int,
     val server: String? = null,
     val limitedPush: Boolean = false,
+    /** Sends early warnings for this place. The same source may only have reports elsewhere. */
+    val warning: Boolean = Product.EARLY_WARNING in provider.products,
 ) {
-    val warning = Product.EARLY_WARNING in provider.products
     val available = status == R.string.monitor_live || status == R.string.monitor_push
     val earlyWarning = warning && available
 }
@@ -64,9 +65,11 @@ internal class Monitoring(
                     connected && cell.topic in topics -> R.string.monitor_live
                     else -> R.string.feed_not_connected
                 }
-                add(Route(provider, if (circle) R.string.centre_only else R.string.monitor_cell, status))
+                add(Route(provider, if (circle) R.string.centre_only else R.string.monitor_cell, status,
+                    warning = policy.warns(provider, point.latLng, watch?.radiusKm ?: 0, SourcePolicy.COUNTRY_KM)))
             }
             for ((provider, url) in policy.activeFeeds) {
+                if (!policy.covers(provider, point.latLng, watch?.radiusKm ?: 0)) continue
                 val state = feedState(url)
                 val limited = push == url && watch != null && watch.id in incomplete
                 val status = when {
@@ -78,7 +81,8 @@ internal class Monitoring(
                     else -> R.string.monitor_push_expired
                 }
                 add(Route(provider, if (circle) R.string.monitor_circle else R.string.monitor_point,
-                    status, FeedAddress.label(url), limited))
+                    status, FeedAddress.label(url), limited,
+                    policy.warns(provider, point.latLng, watch?.radiusKm ?: 0)))
             }
         }
     }
@@ -138,7 +142,7 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
         else -> warningReason(routes, watch?.requireEarlyWarning == true)
     }
     reason?.let { line(context.getString(it)) }
-    for (route in routes.sortedByDescending { it.available }) {
+    for (route in routes.sortedWith(compareBy({ !it.earlyWarning }, { !it.available }, { !it.warning }))) {
         list.addView(View(context).apply {
             setBackgroundColor(context.getColor(R.color.on_surface_soft))
             alpha = 0.25f
@@ -153,7 +157,11 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
             setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
             compoundDrawablePadding = inset / 3
         }
-        val product = if (route.warning) R.string.source_warning else R.string.source_catalogue
+        val product = when {
+            route.warning -> R.string.source_warning
+            Product.RAPID_REPORT in route.provider.products -> R.string.source_catalogue
+            else -> R.string.monitor_unlisted
+        }
         line(context.getString(product) + " · " + context.getString(route.status))
         if (route.available) line(context.getString(route.scope))
         route.server?.let { line(it).textSize = 12f }

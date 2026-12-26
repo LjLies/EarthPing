@@ -130,6 +130,9 @@ object AlertCenter {
      * people reported feeling (Oct-Dec 2026), about 1% first appeared after 4 hours.
      */
     const val HIDE_MS = 4 * 3600_000L
+    /** Two reports closer than this in place and time are about the same quake. */
+    private const val SAME_QUAKE_KM = 150
+    private const val SAME_QUAKE_MS = 90_000L
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -162,6 +165,8 @@ object AlertCenter {
         app = ctx.applicationContext
         active = null
         others.clear()
+        feedReported.clear()
+        feedLatest.clear()
         prefs = Prefs(app)
         player = AlarmPlayer(app).also { it.warmUp() }
         speaker = Speaker(app) { speaking -> player.duck(speaking) }
@@ -352,7 +357,7 @@ object AlertCenter {
         val e1 = q.epicenter; val e2 = a.quake?.epicenter
         val o1 = q.originMs; val o2 = a.quake?.originMs
         return e1 != null && e2 != null && o1 != null && o2 != null &&
-            Geo.distanceKm(e1, e2) < 150 && kotlin.math.abs(o1 - o2) < 90_000
+            Geo.distanceKm(e1, e2) < SAME_QUAKE_KM && kotlin.math.abs(o1 - o2) < SAME_QUAKE_MS
     }
 
     private fun localQuake(a: Alert, user: LatLng, isTest: Boolean, receivedAt: Long) {
@@ -862,6 +867,48 @@ object AlertCenter {
     /** Feed events already notified for a watched place or worldwide: revisions update quietly. */
     private val feedNotified = LinkedHashSet<String>()
 
+    /** The earthquakes behind the latest feed notifications, to notify each one only once. */
+    private val feedReported = LinkedHashMap<String, Alert>()
+
+    /**
+     * Whether another agency's report of the same quake was already notified. Several catalogues
+     * may be connected, and one of them may relay several agencies, all within minutes. The first
+     * one leads, unless this one is clearly stronger. Two events from one agency are two quakes.
+     */
+    private fun alreadyReported(a: Alert): Boolean {
+        if (a.id in feedNotified) return false
+        val q = a.quake ?: return false
+        val lead = feedReported.values.firstOrNull { other ->
+            val o = other.quake!!
+            other.agency != a.agency && other.isTestEvent == a.isTestEvent &&
+                Geo.distanceKm(o.epicenter!!, q.epicenter!!) < SAME_QUAKE_KM &&
+                kotlin.math.abs(o.originMs!! - (q.originMs ?: return false)) < SAME_QUAKE_MS &&
+                q.magnitude!! < o.magnitude!! + 0.5
+        } ?: return false
+        EventLog.log("Feed: ${a.id} M${q.magnitude} is the earthquake already notified as ${lead.id}")
+        return true
+    }
+
+    /** The latest message of each feed event: which source sent it, and the event's own time. */
+    private class Latest(val source: Source, val updatedMs: Long, val cancelled: Boolean)
+    private val feedLatest = LinkedHashMap<String, Latest>()
+
+    /**
+     * Whether another relay already delivered this message, or a newer one. Two relays of one
+     * agency share its event IDs, and each may be ahead of the other. The order within one feed
+     * is left as it is.
+     */
+    private fun alreadyRelayed(id: String, source: Source, updatedMs: Long?, cancelled: Boolean): Boolean {
+        val last = feedLatest[id]
+        if (last != null && last.source != source) {
+            if (last.cancelled || (!cancelled && updatedMs != null && updatedMs <= last.updatedMs)) return true
+        }
+        feedLatest.remove(id)
+        feedLatest[id] = Latest(source, updatedMs ?: 0L, cancelled)
+        while (feedLatest.size > 300) feedLatest.remove(feedLatest.keys.first())
+        return false
+    }
+
     /**
      * An earthquake from a feed (ShakePing, seismicportal.eu), new or revised. Google sends an
      * alert only where it expects shaking, but a feed sends every earthquake everywhere, so the
@@ -881,7 +928,7 @@ object AlertCenter {
         val q = a.quake ?: return
         val epi = q.epicenter ?: return
         val mag = q.magnitude ?: return
-        if (!a.isEarthquake) return
+        if (!a.isEarthquake || alreadyRelayed(a.id, a.source, a.updatedMs, cancelled = false)) return
         val user = prefs.effectiveLocation()
         val localMmi = if (user != null && q.originMs != null) {
             val surface = Geo.distanceKm(user, epi)
@@ -892,9 +939,9 @@ object AlertCenter {
             }
         } else null
         // A rapid report may match a watch, but cannot create or take over a countdown.
-        val products = a.source.provider?.products.orEmpty()
-        if (Product.EARLY_WARNING !in products) {
-            if (Product.RAPID_REPORT !in products) return
+        val provider = a.source.provider ?: return
+        if (provider.product(a) != Product.EARLY_WARNING) {
+            if (Product.RAPID_REPORT !in provider.products) return
             val warning = active
             if (warning != null && !warning.withdrawn && sameQuake(warning, a) &&
                 System.currentTimeMillis() - warning.receivedAtMs < 10 * 60_000) return
@@ -958,7 +1005,9 @@ object AlertCenter {
         val place = match?.first?.place
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (place == null && !world && !nearby) return
-        if (hideOld(a)) return
+        if (hideOld(a) || alreadyReported(a)) return
+        if (q.originMs != null) feedReported[a.id] = a
+        while (feedReported.size > 100) feedReported.remove(feedReported.keys.first())
         val silent = !feedNotified.add(a.id)
         while (feedNotified.size > 300) feedNotified.remove(feedNotified.first())
         if (!silent) EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${place?.name ?: "anywhere"}")
@@ -983,6 +1032,7 @@ object AlertCenter {
      */
     @Synchronized
     fun onFeedCancel(id: String, reason: String, into: String?, source: Source) {
+        if (alreadyRelayed(id, source, null, cancelled = true)) return
         EventLog.log("Feed: $id cancelled ($reason${into?.let { " into $it" } ?: ""})")
         val q = active
         if (q != null && (q.alert.id == id || id in q.otherIds)) {
@@ -1019,6 +1069,7 @@ object AlertCenter {
             }
             return
         }
+        feedReported.remove(id)
         if (feedNotified.remove(id)) {
             app.getSystemService(NotificationManager::class.java).cancel(otherNotificationId(id))
             if (reason != "merged") AlertHistory.annotate(app, id, "Withdrawn")
