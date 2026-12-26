@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.provider.Settings
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 
@@ -38,7 +39,9 @@ object Notifications {
     const val CH_NOTICE = "quake_notice_chime"
     /** While the full-screen warning is on screen: silent, so no heads-up covers it. */
     const val CH_ALERT_SHOWN = "alert_on_screen"
-    const val CH_WATCHED = "watched"
+    /** Same chime as [CH_NOTICE], but apart from it so that its sound can be changed in Android's settings. */
+    const val CH_WATCHED = "watched_chime"
+    private const val OLD_WATCHED = "watched"
     /** A quake already notified that turns out clearly stronger: its notification moves here, for another sound. */
     const val CH_UPDATES = "quake_stronger"
     /** Public alerts (floods, storms…) for my location and for watched places. */
@@ -47,7 +50,7 @@ object Notifications {
 
     /** Channels of older versions, deleted at every start: a new channel can't reuse one of these IDs. */
     private val OBSOLETE_PREFIXES = listOf("quake_info_", "crisis_local_", "quake_local_")
-    internal val OBSOLETE_IDS = listOf("quake_notice", "quake_updates", "quake_notice_chime_always", "quake_updates_headsup")
+    internal val OBSOLETE_IDS = listOf("quake_notice", "quake_updates", "quake_notice_chime_always", "quake_updates_headsup", OLD_WATCHED)
 
     const val ID_SERVICE = 1
     const val ID_STATUS = 2
@@ -62,6 +65,7 @@ object Notifications {
             NotificationChannelGroup(GROUP_PUBLIC, ctx.getString(R.string.group_public)),
             NotificationChannelGroup(GROUP_STATUS, ctx.getString(R.string.group_status)),
         ))
+        val oldWatched = nm.getNotificationChannel(OLD_WATCHED)
         nm.notificationChannels.filter { ch -> OBSOLETE_PREFIXES.any { ch.id.startsWith(it) } || ch.id in OBSOLETE_IDS }
             .forEach { nm.deleteNotificationChannel(it.id) }
 
@@ -96,7 +100,12 @@ object Notifications {
             setSound(chime, notifAttrs)
             enableVibration(true)
         }
-        create(CH_WATCHED, GROUP_QUAKES, R.string.ch_watched, R.string.ch_watched_desc, NotificationManager.IMPORTANCE_DEFAULT)
+        create(CH_WATCHED, GROUP_QUAKES, R.string.ch_watched, R.string.ch_watched_desc, oldWatched?.importance ?: NotificationManager.IMPORTANCE_DEFAULT) {
+            // The old channel had Android's default sound: a sound chosen by the user (or none) is kept.
+            if (oldWatched == null || oldWatched.sound == Settings.System.DEFAULT_NOTIFICATION_URI) setSound(chime, notifAttrs)
+            else setSound(oldWatched.sound, oldWatched.audioAttributes)
+            oldWatched?.let { enableVibration(it.shouldVibrate()) }
+        }
         create(CH_UPDATES, GROUP_QUAKES, R.string.ch_updates, R.string.ch_updates_desc, NotificationManager.IMPORTANCE_DEFAULT) {
             setSound(android.net.Uri.parse("android.resource://${ctx.packageName}/${R.raw.update_chime}"), notifAttrs)
         }

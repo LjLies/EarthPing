@@ -1,9 +1,13 @@
 package io.github.ljlies.earthping
 
+import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.net.Uri
 import io.github.ljlies.earthping.alert.Notifications
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,4 +34,35 @@ class NotificationsTest {
         // Deleting a channel also removes its notifications and brings back its old settings.
         assertTrue(nm.notificationChannels.none { it.id in Notifications.OBSOLETE_IDS })
     }
+
+    // Watched places used to have Android's default sound, on a channel whose sound the app can't
+    // change. One test each: a channel deleted and created again gets its old settings back.
+    private fun upgraded(importance: Int = NotificationManager.IMPORTANCE_DEFAULT, setup: NotificationChannel.() -> Unit = {}): NotificationChannel {
+        val app = RuntimeEnvironment.getApplication()
+        val nm = app.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel("watched", "Watched", importance).apply(setup))
+        Notifications.ensureChannels(app)
+        assertNull(nm.getNotificationChannel("watched"))
+        return nm.getNotificationChannel(Notifications.CH_WATCHED)
+    }
+
+    @Test fun watchedPlacesHaveTheChime() {
+        val app = RuntimeEnvironment.getApplication()
+        val nm = app.getSystemService(NotificationManager::class.java)
+        Notifications.ensureChannels(app)
+        assertNotNull(nm.getNotificationChannel(Notifications.CH_NOTICE).sound)
+        assertEquals(nm.getNotificationChannel(Notifications.CH_NOTICE).sound, nm.getNotificationChannel(Notifications.CH_WATCHED).sound)
+    }
+
+    @Test fun defaultSoundBecomesTheChime() = assertTrue(upgraded().sound.toString().startsWith("android.resource://"))
+
+    @Test fun ownSoundIsKept() {
+        val own = Uri.parse("content://media/internal/audio/media/7")
+        assertEquals(own, upgraded { setSound(own, null) }.sound)
+    }
+
+    @Test fun noSoundIsKept() = assertNull(upgraded { setSound(null, null) }.sound)
+
+    @Test fun blockedStaysBlocked() =
+        assertEquals(NotificationManager.IMPORTANCE_NONE, upgraded(NotificationManager.IMPORTANCE_NONE).importance)
 }
