@@ -68,9 +68,19 @@ class ScreenshotTest {
 
     @Test fun diagnostics() { prefs(); shoot("diagnostics", io.github.ljlies.earthping.ui.LogActivity::class.java) }
 
-    /** The longest button labels. */
-    @Test @Config(qualifiers = "el-w411dp-h891dp-xhdpi")
-    fun diagnosticsGreek() { prefs(); shoot("diagnostics-el", io.github.ljlies.earthping.ui.LogActivity::class.java) }
+    @Test fun diagnosticsShare() = shootShare("diagnostics-share")
+
+    @Test @Config(qualifiers = "el-w411dp-h891dp-night-xhdpi")
+    fun diagnosticsShareGreek() = shootShare("diagnostics-share-el")
+
+    private fun shootShare(name: String) {
+        prefs()
+        val dir = System.getProperty("screenshots")
+        assumeTrue(dir != null)
+        Robolectric.buildActivity(io.github.ljlies.earthping.ui.LogActivity::class.java).setup().get().findViewById<View>(R.id.share).performClick()
+        ShadowLooper.idleMainLooper()
+        shootDialog(File(dir!!, "$name.png"))
+    }
 
     @Test fun location() { prefs(); shoot("location", io.github.ljlies.earthping.ui.LocationActivity::class.java) }
 
@@ -111,18 +121,22 @@ class ScreenshotTest {
         shoot("alerts-history", MainActivity::class.java)
     }
 
+    private fun shootDialog(file: File) {
+        val root = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        root.measure(View.MeasureSpec.makeMeasureSpec(740, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1700, View.MeasureSpec.AT_MOST))
+        root.layout(0, 0, 740, root.measuredHeight)
+        val bitmap = Bitmap.createBitmap(740, root.measuredHeight, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun disclaimer() {
         prefs().disclaimerShown = false
         val dir = System.getProperty("screenshots")
         assumeTrue(dir != null)
         Robolectric.buildActivity(MainActivity::class.java).setup().get()
         ShadowLooper.idleMainLooper()
-        val root = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
-        root.measure(View.MeasureSpec.makeMeasureSpec(740, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1700, View.MeasureSpec.AT_MOST))
-        root.layout(0, 0, 740, root.measuredHeight)
-        val bitmap = Bitmap.createBitmap(740, root.measuredHeight, Bitmap.Config.ARGB_8888)
-        root.draw(Canvas(bitmap))
-        File(dir, "disclaimer.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        shootDialog(File(dir, "disclaimer.png"))
     }
 
     @Test @Config(qualifiers = "zh-rTW-w411dp-h891dp-xhdpi")

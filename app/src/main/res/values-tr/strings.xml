@@ -220,6 +220,14 @@
 
     <string name="log_title">Günlük</string>
     <string name="share_log">Paylaş</string>
+    <string name="share_log_title">Tanılamayı paylaş</string>
+    <string name="share_log_contents">Uygulamanın ayarlarını, cihaz modelini ve günlüğü içerir. Günlükte size bildirilen depremler ve bulunduğunuz yerde beklenen sarsıntı yer alır; bunlar bölgeniz hakkında ipucu verebilir.</string>
+    <string name="share_log_places">Konumu ve yerleri ekle</string>
+    <string name="share_log_places_summary">Konumunuz, izlenen yerler ve depremlerin uzaklığı</string>
+    <string name="share_log_ids">Kimlikleri ve adresleri ekle</string>
+    <string name="share_log_ids_summary">Anonim push kimliği, ağ adresleri ve eklediğiniz sunucular</string>
+    <string name="share_as_file">Dosya olarak</string>
+    <string name="share_as_text">Metin olarak</string>
     <string name="copy_log">Kopyala</string>
     <string name="copied">Kopyalandı</string>
     <string name="diag_state">Durum: %s</string>

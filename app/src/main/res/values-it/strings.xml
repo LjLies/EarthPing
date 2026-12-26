@@ -231,6 +231,14 @@
     <!-- Diagnostica -->
     <string name="log_title">Registro</string>
     <string name="share_log">Condividi</string>
+    <string name="share_log_title">Condividi diagnostica</string>
+    <string name="share_log_contents">Contiene le impostazioni dell’app, il modello del dispositivo e il registro. Il registro riporta i terremoti che ti sono stati segnalati e lo scuotimento previsto dove ti trovavi, da cui si può intuire la tua zona.</string>
+    <string name="share_log_places">Aggiungi posizione e luoghi</string>
+    <string name="share_log_places_summary">La tua posizione, i luoghi osservati e la distanza dei terremoti</string>
+    <string name="share_log_ids">Aggiungi identificativi e indirizzi</string>
+    <string name="share_log_ids_summary">L’identità push anonima, gli indirizzi di rete e i server che hai aggiunto</string>
+    <string name="share_as_file">Come file</string>
+    <string name="share_as_text">Come testo</string>
     <string name="copy_log">Copia</string>
     <string name="copied">Copiato</string>
     <string name="diag_state">Stato: %s</string>

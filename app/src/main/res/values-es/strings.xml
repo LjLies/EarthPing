@@ -222,6 +222,14 @@
 
     <string name="log_title">Registro</string>
     <string name="share_log">Compartir</string>
+    <string name="share_log_title">Compartir diagnóstico</string>
+    <string name="share_log_contents">Contiene los ajustes de la aplicación, el modelo del dispositivo y el registro. El registro menciona los terremotos de los que se te avisó y la sacudida prevista donde estabas, lo que puede dar pistas sobre tu zona.</string>
+    <string name="share_log_places">Añadir ubicación y lugares</string>
+    <string name="share_log_places_summary">Tu posición, los lugares vigilados y la distancia de los terremotos</string>
+    <string name="share_log_ids">Añadir identificadores y direcciones</string>
+    <string name="share_log_ids_summary">La identidad push anónima, las direcciones de red y los servidores que has añadido</string>
+    <string name="share_as_file">Como archivo</string>
+    <string name="share_as_text">Como texto</string>
     <string name="copy_log">Copiar</string>
     <string name="copied">Copiado</string>
     <string name="diag_state">Estado: %s</string>
