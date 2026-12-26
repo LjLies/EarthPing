@@ -2,6 +2,7 @@ package io.github.ljlies.earthping
 
 import android.app.NotificationManager
 import android.content.DialogInterface
+import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
 import io.github.ljlies.earthping.alert.Notifications
@@ -133,9 +134,11 @@ class SourceReviewTest {
         val row = fragment.findPreference<Preference>("seismicportal")!!
         for (mode in listOf(SourceMode.AUTOMATIC, SourceMode.DISABLED)) {
             row.performClick()
-            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-            dialog.listView.performItemClick(null, mode.ordinal, mode.ordinal.toLong())
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            if (mode == SourceMode.DISABLED) {
+                val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+                dialog.listView.performItemClick(null, mode.ordinal, mode.ordinal.toLong())
+                dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            }
             (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             val policy = SourcePolicy(prefs)
@@ -173,9 +176,9 @@ class SourceReviewTest {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
         }
         row.performClick()
+        assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         accept()
         assertEquals("", prefs.feedServer)
-        accept()
         assertEquals(SeismicPortalProvider.URL, SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         prefs.raw.edit().putString("feed_world", "0").apply()
         assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
@@ -269,5 +272,83 @@ class SourceReviewTest {
         assertEquals(server, prefs.raw.getString("draft_shakeping", null))
         assertEquals("Athens", prefs.watchedPlaces.single().place.name)
         assertTrue(prefs.disclaimerShown)
+    }
+
+    private fun inTokyo() {
+        prefs.manualLocationEnabled = true
+        prefs.manualLocation = Place("Tokyo", 35.68, 139.77).latLng
+    }
+    private fun press(button: Int) {
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(button).performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+    }
+    private fun title() = (ShadowDialog.getLatestDialog() as AlertDialog).let { dialog ->
+        dialog.findViewById<android.widget.TextView>(androidx.appcompat.R.id.alertTitle)!!.text.toString().takeIf { dialog.isShowing }
+    }
+    private fun group(row: Preference) = row.parent!!.title.toString()
+
+    @Test fun theNotificationLeadsThroughTheRecommendedSources() {
+        inTokyo()
+        prefs.serviceEnabled = true
+        Notifications.ensureChannels(app)
+        SourceReview.refresh(app)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        nm.activeNotifications.single().notification.contentIntent.send()
+        val intent = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
+        val controller = Robolectric.buildActivity(SourcesActivity::class.java, intent).setup()
+        val fragment = controller.get().supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        val p2p = fragment.findPreference<Preference>(P2PQuakeProvider.id)!!
+        val wolfx = fragment.findPreference<Preference>(WolfxProvider.id)!!
+        assertEquals("Recommended", group(p2p))
+        assertEquals("Early warning for your location", wolfx.summary.toString())
+        assertEquals("P2PQuake (1 of 2)", title())
+        assertTrue(SourcePolicy(prefs).approved.isEmpty())
+        press(DialogInterface.BUTTON_POSITIVE)
+        assertEquals(setOf<Provider>(P2PQuakeProvider), SourcePolicy(prefs).activeFeeds.keys)
+        assertEquals("Early warning", group(p2p))
+        assertEquals("Wolfx (2 of 2)", title())
+        press(DialogInterface.BUTTON_NEUTRAL)
+        assertNull(title())
+        assertEquals(SourceMode.DISABLED, SourcePolicy(prefs).mode(WolfxProvider))
+        assertFalse(WolfxProvider in SourcePolicy(prefs).approved)
+        assertEquals("Early warning", group(wolfx))
+        assertFalse(wolfx.parent!!.parent!!.run { (0 until preferenceCount).map { getPreference(it) } }
+            .single { it.title == "Recommended" }.isVisible)
+    }
+
+    @Test fun theGuideSurvivesRotationAndLeavesOnBack() {
+        inTokyo()
+        val controller = Robolectric.buildActivity(SourcesActivity::class.java, SourcesActivity.guide(app)).setup()
+        press(DialogInterface.BUTTON_NEGATIVE)
+        assertEquals("Wolfx (2 of 2)", title())
+        controller.recreate()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals("Wolfx (2 of 2)", title())
+        (ShadowDialog.getLatestDialog() as AlertDialog).cancel()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        controller.pause().resume()
+        assertNull(title())
+        // "Not now" and Back change nothing
+        assertEquals(2, SourcePolicy(prefs).pending.size)
+        assertTrue(SourcePolicy(prefs).approved.isEmpty())
+    }
+
+    @Test fun unacceptedSourcesDoNotLookEnabled() {
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Osaka", 34.69, 135.5)))
+        prefs.manualLocationEnabled = true
+        prefs.manualLocation = Place("Rome", 41.9, 12.5).latLng
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        assertNull(ShadowDialog.getLatestDialog())
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        fun row(provider: Provider) = fragment.findPreference<Preference>(provider.id)!!
+        assertEquals("Early warning for a watched place: Osaka", row(WolfxProvider).summary.toString())
+        for (p in listOf(ExpTechProvider, UsgsProvider, ShakePingProvider)) assertEquals("Not enabled", row(p).summary.toString())
+        // One that isn't recommended asks for consent directly too, without a way to refuse it for good
+        row(UsgsProvider).performClick()
+        assertEquals("USGS", title())
+        assertEquals(View.GONE, (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_NEUTRAL).visibility)
+        press(DialogInterface.BUTTON_POSITIVE)
+        assertTrue(UsgsProvider in SourcePolicy(prefs).approved)
+        assertTrue(row(UsgsProvider).summary.toString().startsWith("Automatic"))
     }
 }

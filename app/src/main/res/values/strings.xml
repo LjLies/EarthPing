@@ -484,17 +484,27 @@
         <item>Always enabled</item>
         <item>Disabled</item>
     </string-array>
-    <string name="source_area">Recommended for watched areas</string>
-    <string name="source_world">Recommended for earthquakes anywhere</string>
-    <string name="source_region">Recommended for your location or a watched place</string>
+    <string name="source_area">Reports for your watched areas</string>
+    <string name="source_world">Reports of earthquakes anywhere</string>
+    <string name="source_recommended">Recommended</string>
+    <string name="source_recommendation">Recommended: %s.</string>
+    <string name="source_warns_here">Early warning for your location</string>
+    <string name="source_reports_here">Reports for your location</string>
+    <string name="source_warns_watched">Early warning for a watched place: %s</string>
+    <string name="source_reports_watched">Reports for a watched place: %s</string>
+    <string name="source_step">%1$s (%2$d of %3$d)</string>
+    <string name="source_later">Not now</string>
+    <string name="source_refuse">Don\'t use</string>
     <string name="source_needs_server">Enter a valid server address for this source</string>
     <string name="source_unapproved">Not enabled</string>
     <string name="source_standby">Not needed for your current places</string>
     <string name="source_reset">Reset sources</string>
-    <string name="source_reset_summary">Return every source to Automatic and forget which ones you accepted</string>
+    <string name="source_reset_summary">Forget which sources you enabled or disabled, and start over</string>
     <string name="source_reset_confirm">Reset all sources? Only Google stays enabled until you accept the others again. Push is turned off. Your places and other settings stay as they are.</string>
     <string name="source_disable">Disable %s? You may lose warnings or reports from this source.</string>
-    <string name="source_disclosure">Connect to %s? The server sees your IP address. EarthPing receives all earthquakes from this server and checks them on your phone. Keeping the connection open can use more battery.\n\nAutomatic connects to a regional source when it covers your location or a watched place. It keeps other early warning sources connected, and uses a worldwide report feed when a watched area or worldwide threshold needs it.</string>
+    <string name="source_disclosure">Connect to %s? The server sees your IP address. EarthPing receives all earthquakes from this server and checks them on your phone. Keeping the connection open can use more battery.</string>
+    <string name="source_automatic_region">In Automatic, EarthPing connects only while this source covers your location or a watched place. You can change that later in Sources.</string>
+    <string name="source_automatic_other">Automatic keeps early warning sources connected where they could warn you, and uses a worldwide report feed when a watched area or worldwide threshold needs it. You can change that later in Sources.</string>
     <!-- What each source carries, with the credit it asks for. Shown before connecting. -->
     <string name="about_wolfx">Early warnings for Japan and China, issued by the Japan Meteorological Agency and the China, Sichuan, Fujian and Chongqing earthquake administrations. Data source: Wolfx Project (wolfx.jp), an unofficial relay. They can be late, wrong or missing. Some give no epicentre, and EarthPing cannot show those.</string>
     <string name="about_p2pquake">Early warnings and earthquake reports for Japan, from the Japan Meteorological Agency through P2PQuake (p2pquake.net), an unofficial relay.\n\nP2PQuake advises against relying on it for early warnings: they can be late, wrong or missing. EarthPing uses them alongside other sources. Only the agency\'s public warnings are included, not its earlier forecasts, and those without an epicentre cannot be shown. Reports arrive a few minutes after an earthquake.\n\nP2PQuake accepts two connections from the same internet address.</string>
@@ -518,8 +528,8 @@
     <string name="review_sources">Review earthquake sources</string>
     <string name="no_warning_here">No early warning source for your location</string>
     <string name="no_warning_channel">Tells you when none of your sources is known to give early warnings where you are, and another one could.</string>
-    <string name="no_warning_text">None of your sources is known to give early warnings where you are. Tap to review: %s.</string>
-    <string name="review_summary">An additional source could provide early warnings or more reports. Review coverage and battery use before connecting.</string>
+    <string name="no_warning_text">None of your sources is known to give early warnings where you are. Tap to set up: %s.</string>
+    <string name="review_summary">An additional source could provide early warnings or more reports. Nothing connects until you accept it.</string>
     <string name="source_no_active">No active earthquake source</string>
     <string name="places_desc">Order places by priority. Tap a wave to see how a place is monitored. Watched places receive notifications without a countdown.</string>
     <string name="feed_rule_hint">Either threshold can trigger a notification. Magnitude applies inside the circle.</string>

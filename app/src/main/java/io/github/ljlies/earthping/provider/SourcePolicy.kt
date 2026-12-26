@@ -8,7 +8,7 @@ import io.github.ljlies.earthping.geo.FlinnEngdahl
 import io.github.ljlies.earthping.geo.LatLng
 
 internal enum class SourceMode { AUTOMATIC, ALWAYS, DISABLED }
-internal enum class Reason { WORLD, AREA, REGION }
+internal enum class Reason { WORLD, AREA, HERE, WATCHED }
 
 /** Each provider owns its consent. A legacy URL authorises only its original recipient. */
 internal class SourcePolicy(private val prefs: Prefs) {
@@ -56,6 +56,8 @@ internal class SourcePolicy(private val prefs: Prefs) {
         listOfNotNull(prefs.effectiveLocation()?.let { it to 0 }) +
             prefs.watchedPlaces.map { it.place.latLng to it.radiusKm }
     }
+
+    fun regional(provider: Provider) = provider in regions
 
     /** Whether an earthquake that [provider] would report could matter within [radiusKm] of [point]. */
     fun covers(provider: Provider, point: LatLng, radiusKm: Int = 0, reachKm: Int = NEAR_KM): Boolean {
@@ -176,7 +178,8 @@ internal class SourcePolicy(private val prefs: Prefs) {
         }
     }
 
-    /** Only recommend configured, addressable products. A blank editable server
+    /** Those for the user's own location come first, and warnings before reports.
+     * Only recommend configured, addressable products. A blank editable server
      * is not a configured source. A refusal persists until changed in Sources. */
     val pending: List<Provider> get() {
         // One worldwide source is enough, including a server address that can't be read.
@@ -187,6 +190,7 @@ internal class SourcePolicy(private val prefs: Prefs) {
         }
         return ((if (worldwide || reason == null) emptyList() else catalogues) + regional)
             .filter { mode(it) == SourceMode.AUTOMATIC }
+            .sortedWith(compareBy({ reasonFor(it) != Reason.HERE }, { Product.EARLY_WARNING !in it.products }))
     }
 
     /**
@@ -201,5 +205,13 @@ internal class SourcePolicy(private val prefs: Prefs) {
     }
 
     /** Why [provider] is among the [pending]. */
-    fun reasonFor(provider: Provider) = if (provider in regions) Reason.REGION else reason
+    fun reasonFor(provider: Provider): Reason? {
+        if (provider !in regions) return reason
+        val here = prefs.effectiveLocation()
+        return if (here != null && covers(provider, here)) Reason.HERE else Reason.WATCHED
+    }
+
+    /** The first watched place that a regional [provider] would be useful for. */
+    fun watchedFor(provider: Provider) =
+        prefs.watchedPlaces.firstOrNull { covers(provider, it.place.latLng, it.radiusKm) }
 }

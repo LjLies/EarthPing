@@ -77,7 +77,7 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
             snapshot.routes(null).any { it.earlyWarning })
         requireView().findViewById<Button>(R.id.review_sources).apply {
             visibility = if (snapshot.policy.pending.isEmpty()) View.GONE else View.VISIBLE
-            setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
+            setOnClickListener { startActivity(SourcesActivity.guide(requireContext())) }
         }
         for (i in 0 until list.childCount) {
             val row = list.getChildAt(i)

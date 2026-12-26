@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.Notifications
@@ -45,7 +44,7 @@ internal object SourceReview {
         val channelId = if (sound) Notifications.CH_NO_WARNING else Notifications.CH_REVIEW
         val channel = nm.getNotificationChannel(channelId) ?: return
         if (channel.importance == NotificationManager.IMPORTANCE_NONE) return
-        val review = PendingIntent.getActivity(ctx, ID, Intent(ctx, SourcesActivity::class.java),
+        val review = PendingIntent.getActivity(ctx, ID, SourcesActivity.guide(ctx),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val text = if (missing.isEmpty()) ctx.getString(R.string.review_summary) else
             ctx.getString(R.string.no_warning_text, missing.joinToString(", ") { it.displayName })

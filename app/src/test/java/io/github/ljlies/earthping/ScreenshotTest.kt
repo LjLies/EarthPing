@@ -70,6 +70,11 @@ class ScreenshotTest {
 
     @Test fun places() { prefs(); shoot("places", MainActivity::class.java) { it.findViewById<View>(R.id.tab_places).performClick() } }
 
+    @Test fun sources() {
+        prefs().manualLocation = LatLng(35.68, 139.77)
+        shoot("sources", io.github.ljlies.earthping.ui.SourcesActivity::class.java)
+    }
+
     @Test fun settings() { prefs(); shoot("settings", MainActivity::class.java) { it.findViewById<View>(R.id.tab_settings).performClick() } }
 
     @Test @Config(qualifiers = "it-w411dp-h891dp-xhdpi")

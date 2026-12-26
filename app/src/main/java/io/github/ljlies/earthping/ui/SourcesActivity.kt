@@ -1,12 +1,14 @@
 package io.github.ljlies.earthping.ui
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
 import androidx.preference.PreferenceViewHolder
 import android.text.InputType
 import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -39,6 +41,14 @@ class SourcesActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    companion object {
+        internal const val EXTRA_GUIDE = "guide"
+
+        /** Opens the list and goes through the recommended sources, one consent text at a time. */
+        fun guide(context: Context): Intent =
+            Intent(context, SourcesActivity::class.java).putExtra(EXTRA_GUIDE, true)
+    }
 }
 
 private class SourceRow(context: Context) : Preference(context) {
@@ -59,17 +69,34 @@ class SourcesFragment : PreferenceFragmentCompat() {
     private val prefs by lazy { Prefs(requireContext()) }
     private val choices by lazy { resources.getStringArray(R.array.source_modes) }
 
+    private lateinit var recommended: PreferenceCategory
+    private val homes = mutableMapOf<Provider, PreferenceCategory>()
+
+    /** The sources still to go through, or null when not guiding. */
+    private var guide: List<String>? = null
+    private var guideSize = 0
+    private var consent: AlertDialog? = null
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        if (savedInstanceState != null) {
+            guide = savedInstanceState.getStringArrayList(GUIDE)
+            guideSize = savedInstanceState.getInt(GUIDE_SIZE)
+        } else if (requireActivity().intent.getBooleanExtra(SourcesActivity.EXTRA_GUIDE, false)) {
+            guide = SourcePolicy(prefs).pending.map { it.id }.also { guideSize = it.size }
+        }
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
         fun group(heading: Int?) = PreferenceCategory(requireContext()).apply {
             heading?.let { setTitle(it) }
             preferenceScreen.addPreference(this)
         }
+        recommended = group(R.string.source_recommended).apply { isVisible = false }
         val (warnings, reports) = Providers.byId.values.partition { Product.EARLY_WARNING in it.products }
         for ((heading, providers) in listOf(R.string.source_warning to warnings, R.string.source_catalogue to reports)) {
             val group = group(heading)
-            for (provider in providers) group.addPreference(SourceRow(requireContext()).apply {
+            for ((index, provider) in providers.withIndex()) group.addPreference(SourceRow(requireContext()).apply {
+                homes[provider] = group
                 key = provider.id
+                order = index
                 title = provider.displayName
                 setIcon(if (Product.EARLY_WARNING in provider.products) R.drawable.ic_early_warning else R.drawable.ic_pref_log)
                 widgetLayoutResource = R.layout.source_connection
@@ -89,6 +116,17 @@ class SourcesFragment : PreferenceFragmentCompat() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setDivider(null)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        guide?.let { outState.putStringArrayList(GUIDE, ArrayList(it)) }
+        outState.putInt(GUIDE_SIZE, guideSize)
+    }
+
+    override fun onDestroyView() {
+        consent?.dismiss()
+        super.onDestroyView()
     }
 
     private val statusChanged: () -> Unit = {
@@ -112,6 +150,45 @@ class SourcesFragment : PreferenceFragmentCompat() {
         ServiceStatus.addListener(statusChanged)
         prefs.raw.registerOnSharedPreferenceChangeListener(registrationChanged)
         refresh()
+        if (consent?.isShowing != true) guideOn()
+    }
+
+    /** Asks about the next recommended source. The list behind shows what was chosen so far. */
+    private fun guideOn() {
+        val pending = SourcePolicy(prefs).pending.associateBy { it.id }
+        val left = guide?.filter { it in pending }?.ifEmpty { null }
+        guide = left
+        val provider = pending[left?.first() ?: return]!!
+        val address = (provider.endpoint as? Endpoint.Fixed)?.url ?: return
+        confirm(provider, SourceMode.AUTOMATIC, address, step = guideSize - left.size + 1)
+    }
+
+    private fun guideNext() {
+        guide = guide?.drop(1)
+        guideOn()
+    }
+
+    /** What a recommended source gives, and for which place. */
+    private fun benefit(policy: SourcePolicy, provider: Provider): String {
+        val warning = Product.EARLY_WARNING in provider.products
+        return when (policy.reasonFor(provider)) {
+            Reason.WORLD -> getString(R.string.source_world)
+            Reason.HERE -> getString(if (warning) R.string.source_warns_here else R.string.source_reports_here)
+            Reason.WATCHED -> getString(if (warning) R.string.source_warns_watched else R.string.source_reports_watched,
+                policy.watchedFor(provider)?.place?.name.orEmpty())
+            else -> getString(R.string.source_area)
+        }
+    }
+
+    /** Recommended sources go to the top, each with a button, until they are accepted or refused. */
+    private fun place(row: SourceRow, provider: Provider, rank: Int) {
+        val group = if (rank >= 0) recommended else homes.getValue(provider)
+        if (row.parent !== group) {
+            row.parent?.removePreference(row)
+            row.widgetLayoutResource = if (rank >= 0) R.layout.source_connect else R.layout.source_connection
+            row.order = if (rank >= 0) rank else homes.keys.filter { homes[it] === group }.indexOf(provider)
+            group.addPreference(row)
+        } else if (rank >= 0) row.order = rank
     }
 
     private fun refresh() {
@@ -122,6 +199,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
         if (recipient != null && prefs.hasPushRegistration(recipient)) {
             view?.postDelayed(expiry, (prefs.pushRegisteredUntil - System.currentTimeMillis()).coerceAtLeast(1L))
         }
+        if (pending.isNotEmpty()) recommended.isVisible = true
         for (provider in Providers.byId.values) {
             val server = policy.approved[provider]
             val current = server != null
@@ -136,12 +214,6 @@ class SourcesFragment : PreferenceFragmentCompat() {
             }
             val state = when {
                 mode == SourceMode.DISABLED -> null
-                provider in pending -> when (policy.reasonFor(provider)) {
-                    Reason.WORLD -> R.string.source_world
-                    Reason.REGION -> R.string.source_region
-                    else -> R.string.source_area
-                }
-                provider.endpoint is Endpoint.Editable && !current -> R.string.source_needs_server
                 !managed && !current -> R.string.source_unapproved
                 !managed && provider !in policy.activeFeeds -> R.string.source_standby
                 !prefs.serviceEnabled -> R.string.state_disabled
@@ -155,20 +227,29 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 else -> R.string.feed_not_connected
             }
             findPreference<SourceRow>(provider.id)?.apply {
+                place(this, provider, pending.indexOf(provider))
                 offline = state == R.string.feed_not_connected
-                summary = listOfNotNull(
-                    listOfNotNull(choices[mode.ordinal], state?.let(::getString)).joinToString(" · "),
+                // Automatic is only the default until the source is accepted: don't make it look enabled.
+                summary = if (provider in pending) benefit(policy, provider) else listOfNotNull(
+                    listOfNotNull(choices[mode.ordinal].takeUnless { state == R.string.source_unapproved },
+                        state?.let(::getString)).joinToString(" · "),
                     // Only where the user chose the address
                     server?.takeIf { provider.endpoint is Endpoint.Editable }?.let(FeedAddress::label),
                     push?.let(::getString)
                 ).joinToString("\n")
             }
         }
+        if (pending.isEmpty()) recommended.isVisible = false
     }
 
     private fun edit(provider: Provider) {
         val policy = SourcePolicy(prefs)
         val endpoint = provider.endpoint
+        // Nothing to choose before it is accepted, so ask that directly.
+        if (endpoint is Endpoint.Fixed && provider !in policy.approved) {
+            confirm(provider, SourceMode.AUTOMATIC, endpoint.url)
+            return
+        }
         val input = if (endpoint is Endpoint.Editable) EditText(requireContext()).apply {
             hint = endpoint.suggested ?: getString(R.string.feed_server)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -209,27 +290,47 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 refresh()
                 return@setOnClickListener
             }
-            val message = when {
-                mode == SourceMode.DISABLED -> getString(R.string.source_disable, provider.displayName)
-                endpoint == Endpoint.Managed -> getString(R.string.disclaimer_full)
-                else -> buildList {
-                    provider.about?.let { add(getString(it)) }
-                    add(getString(R.string.source_disclosure, FeedAddress.label(address!!)))
-                    add(getString(if (Transport.UNIFIED_PUSH in provider.delivery)
-                        R.string.source_push_disclosure else R.string.source_local_only))
-                    if (Product.EARLY_WARNING !in provider.products) add(getString(R.string.source_reports))
-                    if (address.startsWith("ws://", true)) add(getString(R.string.source_insecure))
-                    if (old.pushServer != null && old.approved[provider] == old.pushServer &&
-                        address != old.pushServer && prefs.feedPush) add(getString(R.string.source_change_push))
-                }.joinToString("\n\n")
-            }
-            MaterialAlertDialogBuilder(requireContext()).setTitle(provider.displayName)
-                .setMessage(message).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(if (mode == SourceMode.DISABLED) R.string.source_turn_off else R.string.source_connect) { _, _ ->
-                    if (old.approved[provider] == SourcePolicy(prefs).approved[provider]) applyChoice(provider, mode, address)
-                    refresh()
-                }.show()
+            confirm(provider, mode, address)
         }
+    }
+
+    /** Shows what [mode] means for [provider] and applies it once accepted. */
+    private fun confirm(provider: Provider, mode: SourceMode, address: String?, step: Int? = null) {
+        val old = SourcePolicy(prefs)
+        val suggested = mode != SourceMode.DISABLED && provider in old.pending
+        val message = when {
+            mode == SourceMode.DISABLED -> getString(R.string.source_disable, provider.displayName)
+            provider.endpoint == Endpoint.Managed -> getString(R.string.disclaimer_full)
+            else -> buildList {
+                if (suggested) add(getString(R.string.source_recommendation, benefit(old, provider)))
+                provider.about?.let { add(getString(it)) }
+                add(getString(R.string.source_disclosure, FeedAddress.label(address!!)))
+                if (mode == SourceMode.AUTOMATIC) add(getString(
+                    if (old.regional(provider)) R.string.source_automatic_region else R.string.source_automatic_other))
+                add(getString(if (Transport.UNIFIED_PUSH in provider.delivery)
+                    R.string.source_push_disclosure else R.string.source_local_only))
+                if (Product.EARLY_WARNING !in provider.products) add(getString(R.string.source_reports))
+                if (address.startsWith("ws://", true)) add(getString(R.string.source_insecure))
+                if (old.pushServer != null && old.approved[provider] == old.pushServer &&
+                    address != old.pushServer && prefs.feedPush) add(getString(R.string.source_change_push))
+            }.joinToString("\n\n")
+        }
+        fun answer(choice: SourceMode?) {
+            if (choice != null && old.approved[provider] == SourcePolicy(prefs).approved[provider])
+                applyChoice(provider, choice, address.takeUnless { choice == SourceMode.DISABLED })
+            refresh()
+            if (step != null) guideNext()
+        }
+        consent = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(if (step != null && guideSize > 1)
+                getString(R.string.source_step, provider.displayName, step, guideSize) else provider.displayName)
+            .setMessage(message)
+            .setNegativeButton(if (suggested) getString(R.string.source_later) else getString(android.R.string.cancel)) { _, _ -> answer(null) }
+            .setPositiveButton(if (mode == SourceMode.DISABLED) R.string.source_turn_off else R.string.source_connect) { _, _ -> answer(mode) }
+            .apply { if (suggested) setNeutralButton(R.string.source_refuse) { _, _ -> answer(SourceMode.DISABLED) } }
+            // Back leaves the rest for later too
+            .setOnCancelListener { guide = null }
+            .show()
     }
 
     private fun stopPush() {
@@ -251,6 +352,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 SourceReview.refresh(requireContext())
                 ListenerService.refresh(requireContext())
                 refresh()
+                listView.scrollToPosition(0) // where the recommended ones are
             }.show()
     }
 
@@ -262,5 +364,10 @@ class SourcesFragment : PreferenceFragmentCompat() {
         old.save(provider, mode, address)
         SourceReview.refresh(requireContext())
         ListenerService.refresh(requireContext())
+    }
+
+    private companion object {
+        const val GUIDE = "guide"
+        const val GUIDE_SIZE = "guide_size"
     }
 }
