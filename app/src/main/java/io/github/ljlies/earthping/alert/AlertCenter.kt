@@ -15,6 +15,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import io.github.ljlies.earthping.EventLog
+import io.github.ljlies.earthping.Place
 import io.github.ljlies.earthping.Places
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
@@ -130,6 +131,7 @@ object AlertCenter {
      * people reported feeling (Oct-Dec 2026), about 1% first appeared after 4 hours.
      */
     const val HIDE_MS = 4 * 3600_000L
+    private const val TEST_UPDATE_MS = 10_000L
     private lateinit var app: Context
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
@@ -440,7 +442,7 @@ object AlertCenter {
         if (timeChanged) notes += "shaking ${String.format(Locale.US, "%+d", Math.round((newS!! - oldS!!) / 1000.0))} s"
         EventLog.log("Revision ${q.revision} of ${a.id}: ${notes.joinToString(", ").ifEmpty { "no visible change" }}")
 
-        val worse = (newMag != null && oldMag != null && newMag - oldMag >= 0.5) ||
+        val worse = (newMag != null && oldMag != null && newMag - oldMag >= 0.5 - 1e-6) ||
             (newMmi != null && oldMmi != null && newMmi - oldMmi >= 1.0)
         when {
             q.dismissed && worse -> {
@@ -1205,13 +1207,32 @@ object AlertCenter {
                 // Only while this test is still the current alert (another test may have started).
                 if (active?.alert?.id != alert.id) return@postDelayed
                 val q2 = alert.quake!!
-                val mag2 = mag + 0.4
+                val mag2 = testUpdated(mag)
                 val epi2 = Geo.destination(epicenter, Random.nextDouble(0.0, 360.0), 8.0)
                 val contours2 = listOf(5.0 to 1, 4.0 to 2, 3.0 to 3).mapNotNull { (mmi, level) ->
                     Geo.radiusForMmi(mag2, depth, mmi)?.takeIf { it > 1 }?.let { Contour(level, listOf(Geo.circle(epi2, it)), emptyList()) }
                 }
                 localQuake(alert.copy(contours = contours2, quake = q2.copy(magnitude = mag2, epicenter = epi2)), user, isTest = true, now)
             }, (lead * 1000L / 2).coerceIn(4000, 10_000)) // after the first announcement
+        }
+    }
+
+    private fun testUpdated(magnitude: Double) = Math.round((magnitude + prefs.testUpdate).coerceIn(1.0, 9.9) * 10) / 10.0
+
+    /** Tests: an ordinary notification, as for a watched place, and an update of it [TEST_UPDATE_MS] later. */
+    fun fireTestNotification() {
+        main.post {
+            val place = prefs.watchedPlaces.firstOrNull()?.place ?: Place("Roma", 41.9028, 12.4964)
+            val mag = Math.round(prefs.testMagnitude * 10) / 10.0
+            val now = System.currentTimeMillis()
+            val epicenter = Geo.destination(place.latLng, Random.nextDouble(0.0, 360.0), 30.0)
+            val alert = Alert(source = Source.TEST, id = "test-$now", kind = Alert.Kind.EARTHQUAKE, isTestEvent = true,
+                quake = Quake(mag, epicenter, 10.0, now - 60_000 + prefs.clockOffsetMs, null, null, true))
+            val sub = Subscription(place, primary = false)
+            val updated = alert.copy(quake = alert.quake!!.copy(magnitude = testUpdated(mag)))
+            EventLog.log("Test notification: M$mag, then M${updated.quake!!.magnitude}")
+            watchedReport(alert, sub)
+            main.postDelayed({ watchedReport(updated, sub) }, TEST_UPDATE_MS)
         }
     }
 }

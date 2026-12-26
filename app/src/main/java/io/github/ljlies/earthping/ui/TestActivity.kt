@@ -35,15 +35,19 @@ class TestActivity : AppCompatActivity() {
         delay.value = (prefs.testDelayS.coerceIn(0, 120) / 5 * 5).toFloat()
         lead.value = (prefs.testLeadS.coerceIn(5, 90) / 5 * 5).toFloat()
         mag.value = Math.round(prefs.testMagnitude.coerceIn(3f, 8.5f) * 10) / 10f
+        val change = findViewById<Slider>(R.id.update)
+        change.value = Math.round(prefs.testUpdate.coerceIn(-2f, 2f) * 10) / 10f
         val update = {
             findViewById<TextView>(R.id.delay_value).text = getString(R.string.seconds_short, delay.value.toInt())
             findViewById<TextView>(R.id.lead_value).text = getString(R.string.seconds_short, lead.value.toInt())
             findViewById<TextView>(R.id.magnitude_value).text = String.format(Locale.getDefault(), "M%.1f", mag.value)
+            findViewById<TextView>(R.id.update_value).text = String.format(Locale.getDefault(), "%+.1f → M%.1f", change.value, mag.value + change.value)
         }
         update()
         delay.addOnChangeListener { _, v, _ -> prefs.testDelayS = v.toInt(); update() }
         lead.addOnChangeListener { _, v, _ -> prefs.testLeadS = v.toInt(); update() }
         mag.addOnChangeListener { _, v, _ -> prefs.testMagnitude = v; update() }
+        change.addOnChangeListener { _, v, _ -> prefs.testUpdate = v; update() }
         findViewById<MaterialSwitch>(R.id.quiet).apply {
             isChecked = prefs.testQuiet
             setOnCheckedChangeListener { _, c -> prefs.testQuiet = c }
@@ -52,6 +56,8 @@ class TestActivity : AppCompatActivity() {
             ListenerService.scheduleTest(this)
             Toast.makeText(this, getString(R.string.test_scheduled, prefs.testDelayS), Toast.LENGTH_LONG).show()
         }
+
+        findViewById<Button>(R.id.test_notification).setOnClickListener { AlertCenter.fireTestNotification() }
 
         findViewById<Button>(R.id.play_tone).setOnClickListener {
             val playing = AlertCenter.player.preview(prefs.alarmSound, prefs.alarmTone)

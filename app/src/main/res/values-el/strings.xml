@@ -107,6 +107,9 @@
     <string name="test_magnitude">Μέγεθος</string>
     <string name="test_quiet">Αθόρυβη δοκιμή (χωρίς ήχο συναγερμού)</string>
     <string name="test_start">Προγραμματισμός δοκιμαστικής ειδοποίησης</string>
+    <string name="test_update">Ενημέρωση</string>
+    <string name="test_notification">Αποστολή δοκιμαστικής ειδοποίησης σεισμού</string>
+    <string name="test_notification_desc">Η ειδοποίηση για σεισμό σε παρακολουθούμενη τοποθεσία, με ενημέρωση μετά από 10 δευτερόλεπτα.</string>
     <string name="test_scheduled">Δοκιμαστική ειδοποίηση σε %d δ</string>
     <string name="seconds_short">%d δ</string>
     <string name="recent_alerts">Πρόσφατες ειδοποιήσεις</string>

@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 /** One notification and one history entry per earthquake, whichever sources report it. */
 @RunWith(RobolectricTestRunner::class)
@@ -307,6 +308,23 @@ class ReportedQuakesTest {
         report(shakePing, "a", 6.5, estimated, ageS = 5)
         assertEquals(Notifications.ID_LOCAL_QUAKE, nm.activeNotifications.single().id)
         assertEquals("my location", entry().where)
+    }
+
+    @Test fun testNotificationIsUpdated() {
+        fun run(change: Float): String {
+            nm.cancelAll()
+            Prefs(app).testMagnitude = 5f
+            Prefs(app).testUpdate = change
+            AlertCenter.fireTestNotification()
+            ShadowLooper.idleMainLooper()
+            assertEquals("TEST Earthquake near Tokyo M5.0", title())
+            assertEquals(Notifications.CH_WATCHED, shown().channelId)
+            ShadowLooper.idleMainLooper(10, java.util.concurrent.TimeUnit.SECONDS)
+            return title() + " " + shown().channelId + " " + silent()
+        }
+        assertEquals("TEST Earthquake near Tokyo M5.5 quake_updates false", run(0.5f))
+        assertEquals("TEST Earthquake near Tokyo M5.1 watched true", run(0.1f))
+        assertEquals("TEST Earthquake near Tokyo M4.0 watched true", run(-1f))
     }
 
     private fun endWarning() {

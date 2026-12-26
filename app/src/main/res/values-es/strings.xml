@@ -109,6 +109,9 @@
     <string name="test_magnitude">Magnitud</string>
     <string name="test_quiet">Prueba silenciosa (sin alarma)</string>
     <string name="test_start">Programar alerta de prueba</string>
+    <string name="test_update">Actualización</string>
+    <string name="test_notification">Enviar notificación de prueba</string>
+    <string name="test_notification_desc">La notificación de un terremoto en un lugar vigilado, actualizada a los 10 segundos.</string>
     <string name="test_scheduled">Alerta de prueba en %d s</string>
     <string name="seconds_short">%d s</string>
     <string name="recent_alerts">Alertas recientes</string>

@@ -105,6 +105,9 @@
     <string name="test_magnitude">Magnitudo</string>
     <string name="test_quiet">Uji senyap (tanpa suara alarm)</string>
     <string name="test_start">Jadwalkan peringatan uji</string>
+    <string name="test_update">Pembaruan</string>
+    <string name="test_notification">Kirim notifikasi uji</string>
+    <string name="test_notification_desc">Notifikasi gempa di tempat yang dipantau, diperbarui setelah 10 detik.</string>
     <string name="test_scheduled">Peringatan uji dalam %d dtk</string>
     <string name="seconds_short">%d dtk</string>
     <string name="recent_alerts">Peringatan terbaru</string>

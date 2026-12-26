@@ -107,6 +107,9 @@
     <string name="test_magnitude">Büyüklük</string>
     <string name="test_quiet">Sessiz test (alarm sesi yok)</string>
     <string name="test_start">Test uyarısı planla</string>
+    <string name="test_update">Güncelleme</string>
+    <string name="test_notification">Test bildirimi gönder</string>
+    <string name="test_notification_desc">İzlenen bir yerdeki deprem için gelen bildirim; 10 saniye sonra güncellenir.</string>
     <string name="test_scheduled">Test uyarısı %d sn sonra</string>
     <string name="seconds_short">%d sn</string>
     <string name="recent_alerts">Son uyarılar</string>
