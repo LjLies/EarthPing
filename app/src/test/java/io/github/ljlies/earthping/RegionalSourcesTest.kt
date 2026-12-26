@@ -264,13 +264,20 @@ class RegionalSourcesTest {
         assertEquals(setOf(P2PQuakeProvider, WolfxProvider), suggested(tokyo))
         assertEquals(regional.toSet(), suggested(taipei))
         assertEquals(setOf(WolfxProvider), suggested(LatLng(30.66, 104.07))) // Chengdu
-        assertEquals(Reason.REGION, SourcePolicy(prefs).reasonFor(WolfxProvider))
+        assertEquals(Reason.HERE, SourcePolicy(prefs).reasonFor(WolfxProvider))
         assertTrue(SourcePolicy(prefs).activeFeeds.isEmpty())
         SourcePolicy(prefs).save(WolfxProvider, SourceMode.DISABLED, null)
         assertFalse(WolfxProvider in suggested(tokyo))
         // A watched place counts like the location.
         prefs.watchedPlaces = listOf(WatchedPlace(Place("Osaka", 34.69, 135.5)))
         assertTrue(P2PQuakeProvider in suggested(rome))
+        assertEquals(Reason.WATCHED, SourcePolicy(prefs).reasonFor(P2PQuakeProvider))
+        assertEquals("Osaka", SourcePolicy(prefs).watchedFor(P2PQuakeProvider)?.place?.name)
+        // The location takes precedence, and its sources come first
+        suggested(LatLng(30.66, 104.07)) // Chengdu
+        SourcePolicy(prefs).reset()
+        assertEquals(listOf(WolfxProvider, P2PQuakeProvider), SourcePolicy(prefs).pending)
+        assertEquals(Reason.HERE, SourcePolicy(prefs).reasonFor(WolfxProvider))
     }
 
     @Test fun automaticFollowsThePlacesAndAlwaysDoesNot() {

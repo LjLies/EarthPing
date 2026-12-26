@@ -65,8 +65,8 @@ Cancel both the mode and disclosure dialogs and check the old feed stays active.
 
 With alerts on and no feed configured, choose a worldwide magnitude or save a
 watch with a radius. Expect one quiet recommendation without place details.
-Dismiss it and check the review remains in Settings and Places. Decline by
-selecting Disabled and confirm that reordering places does not prompt again.
+Dismiss it and check the review remains in Settings and Places. Decline with
+"Don't use" and confirm that reordering places does not prompt again.
 Repeat with notification permission off and check the in-app review.
 
 Approve SeismicPortal in Automatic. Clear the worldwide threshold and remove
@@ -114,3 +114,10 @@ heading for early warning sources and one for reports only. A crossed-out cloud 
 right means that connecting failed. Enable a source and check that it says "Connecting…"
 without the cloud, then "Live feed connected", and that nothing moves in between.
 A disabled source or a source on standby should have no crossed-out cloud.
+
+Recommended sources are at the top of the list, each with a Connect button and what it gives for
+which place. The location takes precedence over a watched place. They return to their own heading
+once accepted or refused. A source that was never accepted says "Not enabled", not "Automatic",
+and tapping it shows its consent text directly. The mode can be changed afterwards.
+The notification and the review button in Places also show the consent texts one after the other
+("Wolfx (1 of 2)"): Connect, Not now or Don't use. Back ends the review and changes nothing.

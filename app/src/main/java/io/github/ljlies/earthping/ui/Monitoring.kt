@@ -178,5 +178,9 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
     MaterialAlertDialogBuilder(context)
         .setTitle(watch?.place?.name ?: context.getString(R.string.my_location))
         .setView(ScrollView(context).apply { addView(list) })
-        .setPositiveButton(android.R.string.ok, null).show()
+        .setPositiveButton(android.R.string.ok, null)
+        .apply {
+            if (!warning && snapshot.policy.pending.isNotEmpty())
+                setNeutralButton(R.string.review_sources) { _, _ -> context.startActivity(SourcesActivity.guide(context)) }
+        }.show()
 }
