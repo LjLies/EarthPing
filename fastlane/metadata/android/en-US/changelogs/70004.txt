@@ -1,0 +1,7 @@
+• New sources: Wolfx and P2PQuake (Japan, China), ExpTech (Taiwan) and USGS (worldwide)
+• EarthFeed support, with push, to replace ShakePing
+• One notification per earthquake, even from several sources, and a different sound when an update is clearly stronger
+• New look, with a simpler place editor
+• Reset for all sources
+• Diagnostics are shared as text or a file, without private data unless you add it
+• No more crash with speech engines that refuse the connection
