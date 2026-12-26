@@ -21,6 +21,8 @@
         <item name="colorOnSurface">@color/on_surface</item>
         <item name="colorOnSurfaceVariant">@color/on_surface_soft</item>
         <item name="colorOnBackground">@color/on_surface</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">@bool/light_theme</item>
     </style>
 
     <style name="Theme.EarthPing" parent="Theme.EarthPing.Base" />
@@ -47,6 +49,8 @@
         <item name="colorOnSurface">@color/on_surface</item>
         <item name="colorOnSurfaceVariant">@color/on_surface_soft</item>
         <item name="colorOnBackground">@color/on_surface</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">@bool/light_theme</item>
         <item name="actionBarStyle">@style/ActionBar</item>
     </style>
 

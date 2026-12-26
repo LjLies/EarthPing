@@ -122,6 +122,10 @@
             android:exported="false"
             android:theme="@style/Theme.EarthPing.WithActionBar" />
         <activity
+            android:name=".ui.ShareLogActivity"
+            android:exported="false"
+            android:theme="@style/Theme.EarthPing.WithActionBar" />
+        <activity
             android:name=".ui.AlertActivity"
             android:directBootAware="true"
             android:exported="false"

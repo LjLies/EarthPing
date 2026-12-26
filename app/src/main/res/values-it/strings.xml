@@ -195,7 +195,7 @@
     <string name="heartbeat_minutes">Controllo della connessione (minuti)</string>
     <string name="heartbeat_desc">Un intervallo più breve scopre prima una connessione interrotta, con un consumo di batteria leggermente maggiore. Nel sonno profondo può allungarsi fino a circa 10 minuti.</string>
     <string name="diagnostics">Diagnostica</string>
-    <string name="diagnostics_summary">Dettagli della connessione e registro</string>
+    <string name="diagnostics_summary">Dettagli della connessione e log</string>
     <string name="about_summary">Versione %s · GPL-3.0-or-later</string>
     <string name="source_code">Codice sorgente</string>
     <string name="source_code_summary">github.com/LjLies/EarthPing</string>
@@ -229,23 +229,24 @@
     </string-array>
 
     <!-- Diagnostica -->
-    <string name="log_title">Registro</string>
+    <string name="log_title">Log</string>
     <string name="share_log">Condividi</string>
-    <string name="share_log_title">Condividi diagnostica</string>
-    <string name="share_log_contents">Contiene le impostazioni dell’app, il modello del dispositivo e il registro. Il registro riporta i terremoti che ti sono stati segnalati e lo scuotimento previsto dove ti trovavi, da cui si può intuire la tua zona.</string>
-    <string name="share_log_places">Aggiungi posizione e luoghi</string>
+    <string name="share_log_title">Condividi la diagnostica</string>
+    <string name="share_log_contents">Contiene le impostazioni dell’app, il modello del dispositivo e il log. Il log riporta i terremoti che ti sono stati segnalati e lo scuotimento previsto dove ti trovavi, da cui si può intuire la tua zona.</string>
+    <string name="share_log_places">Includi posizione e luoghi</string>
     <string name="share_log_places_summary">La tua posizione, i luoghi osservati e la distanza dei terremoti</string>
-    <string name="share_log_ids">Aggiungi identificativi e indirizzi</string>
+    <string name="share_log_ids">Includi identificativi e indirizzi</string>
     <string name="share_log_ids_summary">L’identità push anonima, gli indirizzi di rete e i server che hai aggiunto</string>
     <string name="share_as_file">Come file</string>
     <string name="share_as_text">Come testo</string>
-    <string name="copy_log">Copia</string>
-    <string name="copied">Copiato</string>
     <string name="diag_state">Stato: %s</string>
     <string name="diag_since">Connesso: %s</string>
     <string name="diag_topics">Argomenti: %s</string>
     <string name="diag_location">Posizione: %s</string>
     <string name="clear_log">Cancella</string>
+    <string name="clear_log_title">Cancellare il log?</string>
+    <string name="clear_log_message">Non si può recuperare.</string>
+    <string name="log_empty">Ancora niente</string>
 
     <!-- Configurazione iniziale -->
     <string name="welcome_short">Ti diamo il benvenuto</string>

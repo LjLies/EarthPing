@@ -220,19 +220,20 @@
     <string name="share_log">分享</string>
     <string name="share_log_title">分享診斷資訊</string>
     <string name="share_log_contents">包含應用程式設定、裝置型號和記錄。記錄會列出曾向您發出警報的地震，以及您所在位置的預計搖晃程度，可能透露您所在的地區。</string>
-    <string name="share_log_places">加入位置和地點</string>
+    <string name="share_log_places">包含位置和地點</string>
     <string name="share_log_places_summary">您的位置、關注地點以及地震的距離</string>
-    <string name="share_log_ids">加入識別碼和位址</string>
+    <string name="share_log_ids">包含識別碼和位址</string>
     <string name="share_log_ids_summary">匿名推播身分、網路位址以及您新增的伺服器</string>
     <string name="share_as_file">以檔案分享</string>
     <string name="share_as_text">以文字分享</string>
-    <string name="copy_log">複製</string>
-    <string name="copied">已複製</string>
     <string name="diag_state">狀態：%s</string>
     <string name="diag_since">已連線：%s</string>
     <string name="diag_topics">主題：%s</string>
     <string name="diag_location">位置：%s</string>
     <string name="clear_log">清除</string>
+    <string name="clear_log_title">要清除記錄嗎？</string>
+    <string name="clear_log_message">清除後無法復原。</string>
+    <string name="log_empty">尚無內容</string>
 
     <string name="welcome_short">歡迎</string>
     <string name="welcome_title">地震警報，提前數秒</string>

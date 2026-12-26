@@ -1,11 +1,19 @@
 package io.github.ljlies.earthping
 
+import android.app.Activity
+import android.content.DialogInterface
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.util.TypedValue
 import android.view.View
-import android.widget.CheckBox
+import android.widget.CompoundButton
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import io.github.ljlies.earthping.service.ServiceStatus
 import io.github.ljlies.earthping.ui.LogActivity
+import io.github.ljlies.earthping.ui.MainActivity
+import io.github.ljlies.earthping.ui.ShareLogActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -20,6 +28,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /** Sharing the diagnostics: as a file or as text, without private data unless it is chosen. */
 @RunWith(RobolectricTestRunner::class)
@@ -27,19 +37,17 @@ import java.io.File
 class LogShareTest {
     private val app get() = RuntimeEnvironment.getApplication()
 
-    private fun share(button: Int, places: Boolean = false, ids: Boolean = false): LogActivity {
-        val activity = Robolectric.buildActivity(LogActivity::class.java).setup().get()
-        activity.findViewById<View>(R.id.share).performClick()
-        ShadowLooper.idleMainLooper()
-        val dialog = ShadowDialog.getLatestDialog()
-        dialog.findViewById<CheckBox>(R.id.with_places).apply { if (isChecked != places) performClick() }
-        dialog.findViewById<CheckBox>(R.id.with_ids).apply { if (isChecked != ids) performClick() }
-        dialog.findViewById<View>(button).performClick()
+    private fun share(button: Int, places: Boolean = false, ids: Boolean = false): Activity {
+        val activity = Robolectric.buildActivity(ShareLogActivity::class.java).setup().get()
+        for ((row, on) in listOf(R.id.with_places to places, R.id.with_ids to ids)) activity.findViewById<View>(row).apply {
+            if (findViewById<CompoundButton>(R.id.row_switch).isChecked != on) performClick()
+        }
+        activity.findViewById<View>(button).performClick()
         return activity
     }
 
     @Suppress("DEPRECATION")
-    private fun sent(activity: LogActivity): Intent {
+    private fun sent(activity: Activity): Intent {
         val chooser = shadowOf(activity).nextStartedActivity
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         return chooser.getParcelableExtra(Intent.EXTRA_INTENT)!!
@@ -57,7 +65,8 @@ class LogShareTest {
         assertEquals(uri, send.clipData!!.getItemAt(0).uri)
         assertTrue(uri.lastPathSegment!!.matches(Regex("earthping-diagnostics-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}\\.txt")))
         val text = app.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-        assertTrue(text.startsWith("App ${BuildConfig.VERSION_NAME}"))
+        assertTrue(text, text.startsWith("EarthPing ${BuildConfig.VERSION_NAME}\nAndroid ${Build.VERSION.RELEASE}\n${Build.MANUFACTURER} ${Build.MODEL}\n\n"))
+        assertTrue(text, Regex("\n[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8}\\.[0-9]{3}  a line for the shared file").containsMatchIn(text))
         assertTrue(text.contains("a line for the shared file"))
         assertFalse(old.exists())
     }
@@ -80,4 +89,44 @@ class LogShareTest {
             ServiceStatus.locationInfo = null
         }
     }
+
+    @Test fun shareIconOpensTheShareScreen() {
+        val controller = Robolectric.buildActivity(LogActivity::class.java).setup().visible()
+        shadowOf(controller.get()).clickMenuItem(R.id.share)
+        assertEquals(ShareLogActivity::class.java.name, shadowOf(controller.get()).nextStartedActivity.component!!.className)
+    }
+
+    @Test fun clearAsksFirst() {
+        EventLog.log("something")
+        val activity = Robolectric.buildActivity(LogActivity::class.java).setup().get()
+        activity.findViewById<View>(R.id.clear).performClick()
+        assertTrue(EventLog.snapshot().isNotEmpty())
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        ShadowLooper.idleMainLooper()
+        assertTrue(EventLog.snapshot().isEmpty())
+        assertFalse(activity.findViewById<View>(R.id.clear).isEnabled)
+        assertEquals("Nothing yet", activity.findViewById<TextView>(R.id.log).text.toString())
+    }
+
+    @Test fun oldLinesGetTheirYear() {
+        val now = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse("2027-01-03")!!
+        assertEquals("2027-01-02 13:16:15.933  x", EventLog.withYear("01-02 13:16:15.933  x", now))
+        assertEquals("2026-12-30 13:16:15.933  x", EventLog.withYear("12-30 13:16:15.933  x", now))
+        assertEquals("2026-12-30 13:16:15.933  x", EventLog.withYear("2026-12-30 13:16:15.933  x", now))
+        assertEquals("    at a.b(C.kt:1)", EventLog.withYear("    at a.b(C.kt:1)", now))
+    }
+
+    @Suppress("DEPRECATION")
+    private fun statusBarMatches(light: Boolean) {
+        for (cls in listOf(MainActivity::class.java, LogActivity::class.java, ShareLogActivity::class.java)) {
+            val activity = Robolectric.buildActivity(cls).create().get()
+            assertEquals(cls.simpleName, activity.getColor(R.color.surface), activity.window.statusBarColor)
+            val value = TypedValue()
+            assertTrue(activity.theme.resolveAttribute(android.R.attr.windowLightStatusBar, value, true))
+            assertEquals(light, value.data != 0)
+        }
+    }
+
+    @Test @Config(sdk = [34]) fun statusBar() = statusBarMatches(light = true)
+    @Test @Config(sdk = [34], qualifiers = "night") fun statusBarAtNight() = statusBarMatches(light = false)
 }

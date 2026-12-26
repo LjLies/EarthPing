@@ -11,7 +11,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class LogPrivacyTest {
     private val privacy = LogPrivacy(listOf("Rome", "Casa di Anna"), listOf("wss://quakes.example.org/ws"))
-    private val at = "12-26 13:16:15.933  "
+    private val at = "2026-12-26 13:16:15.933  "
 
     private fun places(expected: String, line: String) = assertEquals(at + expected, privacy.withoutPlaces(at + line))
     private fun ids(expected: String, line: String) = assertEquals(at + expected, privacy.withoutIds(at + line))

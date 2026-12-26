@@ -16,6 +16,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2015 the original author or authors"
 SPDX-License-Identifier = "Apache-2.0"
 
+# The share icon, from Google's Material Symbols (https://github.com/google/material-design-icons)
+[[annotations]]
+path = "app/src/main/res/drawable/ic_share.xml"
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Screenshots: they show maps with OpenStreetMap data
 [[annotations]]
 path = ["docs/images/**", "fastlane/metadata/android/*/images/phoneScreenshots/**"]
