@@ -66,6 +66,16 @@ class ScreenshotTest {
 
     @Test fun tests() { prefs(); shoot("tests", io.github.ljlies.earthping.ui.TestActivity::class.java) }
 
+    @Test fun diagnostics() { prefs(); shoot("diagnostics", io.github.ljlies.earthping.ui.LogActivity::class.java) }
+
+    @Test @Config(qualifiers = "it-w411dp-h891dp-night-xhdpi")
+    fun diagnosticsItalianNight() { prefs(); shoot("diagnostics-it-night", io.github.ljlies.earthping.ui.LogActivity::class.java) }
+
+    @Test fun diagnosticsShare() { prefs(); shoot("diagnostics-share", io.github.ljlies.earthping.ui.ShareLogActivity::class.java) }
+
+    @Test @Config(qualifiers = "el-w411dp-h891dp-night-xhdpi")
+    fun diagnosticsShareGreek() { prefs(); shoot("diagnostics-share-el", io.github.ljlies.earthping.ui.ShareLogActivity::class.java) }
+
     @Test fun location() { prefs(); shoot("location", io.github.ljlies.earthping.ui.LocationActivity::class.java) }
 
     @Test fun places() { prefs(); shoot("places", MainActivity::class.java) { it.findViewById<View>(R.id.tab_places).performClick() } }

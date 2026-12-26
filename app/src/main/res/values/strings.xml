@@ -260,13 +260,23 @@
 
     <!-- Diagnostics -->
     <string name="log_title">Log</string>
-    <string name="copy_log">Copy</string>
-    <string name="copied">Copied</string>
+    <string name="share_log">Share</string>
+    <string name="share_log_title">Share diagnostics</string>
+    <string name="share_log_contents">Contains the app’s settings, the device model and the log. The log names the earthquakes you were alerted to and the shaking expected where you were, which can hint at your area.</string>
+    <string name="share_log_places">Include location and places</string>
+    <string name="share_log_places_summary">Your position, the places you watch and how far earthquakes were</string>
+    <string name="share_log_ids">Include IDs and addresses</string>
+    <string name="share_log_ids_summary">The anonymous push identity, network addresses and the servers you added</string>
+    <string name="share_as_file">As file</string>
+    <string name="share_as_text">As text</string>
     <string name="diag_state">State: %s</string>
     <string name="diag_since">Connected: %s</string>
     <string name="diag_topics">Topics: %s</string>
     <string name="diag_location">Location: %s</string>
     <string name="clear_log">Clear</string>
+    <string name="clear_log_title">Clear the log?</string>
+    <string name="clear_log_message">It can’t be brought back.</string>
+    <string name="log_empty">Nothing yet</string>
 
     <!-- Onboarding -->
     <string name="welcome_short">Welcome</string>

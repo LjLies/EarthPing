@@ -1,5 +1,6 @@
 package io.github.ljlies.earthping.feed
 
+import io.github.ljlies.earthping.LogPrivacy
 import org.java_websocket.WebSocket
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.drafts.Draft_6455
@@ -182,7 +183,7 @@ class FeedClient(
 
     private fun connect() {
         if (stopped || link != null) return
-        log("Feed: connecting to $url")
+        log("Feed: connecting to ${LogPrivacy.withoutSecrets(url)}")
         link = (if (url.startsWith("http", true)) EventLink() else SocketLink()).also { it.open() }
     }
 

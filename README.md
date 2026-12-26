@@ -170,6 +170,9 @@ language and speak in another.
 - **Maps** are offline: the world map is inside the app, and nothing is downloaded to show it.
 - **Location** comes from the network location provider; GPS is used only rarely and briefly,
   when nothing else works. You can also set it by hand.
+- **Diagnostics** (in Settings) stay on the phone until you share them, as a file or as text.
+  Your location and places, and IDs and addresses, are left out unless you add them. The
+  log still names the earthquakes you were alerted to, which can hint at your area.
 - **Nothing else** is collected, and there are no analytics.
 
 ## More

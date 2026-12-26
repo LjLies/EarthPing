@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 object EventLog {
     private const val MAX = 600
     private val lines = ArrayDeque<String>()
-    private val fmt = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
+    private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "eventlog").apply { isDaemon = true } }
     private var file: File? = null
     private var dirty = 0
@@ -28,7 +28,7 @@ object EventLog {
             file = f
             try {
                 if (f.exists()) {
-                    val old = f.readLines().takeLast(MAX)
+                    val old = f.readLines().takeLast(MAX).map { withYear(it) }
                     val current = lines.toList()
                     lines.clear()
                     lines.addAll(old)
@@ -36,6 +36,16 @@ object EventLog {
                 }
             } catch (_: Exception) {}
         }
+    }
+
+    private val NO_YEAR = Regex("^\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d{3}  .*")
+
+    /** Versions up to 0.7.0-beta3 wrote times without the year: it's the latest that isn't in the future. */
+    internal fun withYear(line: String, now: Date = Date()): String {
+        if (!NO_YEAR.matches(line)) return line
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now.time + 24 * 3_600_000L)) // a day's slack for time zones
+        val year = today.take(4).toInt()
+        return "${if (line.take(5) <= today.drop(5)) year else year - 1}-$line"
     }
 
     fun log(msg: String) {

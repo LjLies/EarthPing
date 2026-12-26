@@ -222,13 +222,23 @@
     </string-array>
 
     <string name="log_title">Αρχείο καταγραφής</string>
-    <string name="copy_log">Αντιγραφή</string>
-    <string name="copied">Αντιγράφηκε</string>
+    <string name="share_log">Κοινή χρήση</string>
+    <string name="share_log_title">Κοινή χρήση διαγνωστικών</string>
+    <string name="share_log_contents">Περιέχει τις ρυθμίσεις της εφαρμογής, το μοντέλο της συσκευής και το αρχείο καταγραφής. Το αρχείο αναφέρει τους σεισμούς για τους οποίους ειδοποιηθήκατε και τη δόνηση που αναμενόταν εκεί που βρισκόσασταν, κάτι που μπορεί να υποδείξει την περιοχή σας.</string>
+    <string name="share_log_places">Συμπερίληψη τοποθεσίας και μερών</string>
+    <string name="share_log_places_summary">Η θέση σας, τα μέρη που παρακολουθείτε και η απόσταση των σεισμών</string>
+    <string name="share_log_ids">Συμπερίληψη αναγνωριστικών και διευθύνσεων</string>
+    <string name="share_log_ids_summary">Η ανώνυμη ταυτότητα push, οι διευθύνσεις δικτύου και οι διακομιστές που προσθέσατε</string>
+    <string name="share_as_file">Ως αρχείο</string>
+    <string name="share_as_text">Ως κείμενο</string>
     <string name="diag_state">Κατάσταση: %s</string>
     <string name="diag_since">Συνδέθηκε: %s</string>
     <string name="diag_topics">Θέματα: %s</string>
     <string name="diag_location">Τοποθεσία: %s</string>
     <string name="clear_log">Εκκαθάριση</string>
+    <string name="clear_log_title">Εκκαθάριση του αρχείου καταγραφής;</string>
+    <string name="clear_log_message">Δεν μπορεί να ανακτηθεί.</string>
+    <string name="log_empty">Τίποτα ακόμα</string>
 
     <string name="welcome_short">Καλώς ήρθατε</string>
     <string name="welcome_title">Προειδοποιήσεις σεισμού, δευτερόλεπτα νωρίτερα</string>
