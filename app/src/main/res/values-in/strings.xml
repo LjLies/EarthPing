@@ -217,6 +217,7 @@
     </string-array>
 
     <string name="log_title">Log</string>
+    <string name="share_log">Bagikan</string>
     <string name="copy_log">Salin</string>
     <string name="copied">Disalin</string>
     <string name="diag_state">Status: %s</string>

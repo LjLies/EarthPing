@@ -66,6 +66,12 @@ class ScreenshotTest {
 
     @Test fun tests() { prefs(); shoot("tests", io.github.ljlies.earthping.ui.TestActivity::class.java) }
 
+    @Test fun diagnostics() { prefs(); shoot("diagnostics", io.github.ljlies.earthping.ui.LogActivity::class.java) }
+
+    /** The longest button labels. */
+    @Test @Config(qualifiers = "el-w411dp-h891dp-xhdpi")
+    fun diagnosticsGreek() { prefs(); shoot("diagnostics-el", io.github.ljlies.earthping.ui.LogActivity::class.java) }
+
     @Test fun location() { prefs(); shoot("location", io.github.ljlies.earthping.ui.LocationActivity::class.java) }
 
     @Test fun places() { prefs(); shoot("places", MainActivity::class.java) { it.findViewById<View>(R.id.tab_places).performClick() } }

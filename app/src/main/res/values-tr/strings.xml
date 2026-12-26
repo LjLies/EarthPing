@@ -219,6 +219,7 @@
     </string-array>
 
     <string name="log_title">Günlük</string>
+    <string name="share_log">Paylaş</string>
     <string name="copy_log">Kopyala</string>
     <string name="copied">Kopyalandı</string>
     <string name="diag_state">Durum: %s</string>

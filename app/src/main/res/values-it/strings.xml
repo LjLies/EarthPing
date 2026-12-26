@@ -230,6 +230,7 @@
 
     <!-- Diagnostica -->
     <string name="log_title">Registro</string>
+    <string name="share_log">Condividi</string>
     <string name="copy_log">Copia</string>
     <string name="copied">Copiato</string>
     <string name="diag_state">Stato: %s</string>

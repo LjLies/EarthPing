@@ -219,6 +219,7 @@
     </string-array>
 
     <string name="log_title">Αρχείο καταγραφής</string>
+    <string name="share_log">Κοινή χρήση</string>
     <string name="copy_log">Αντιγραφή</string>
     <string name="copied">Αντιγράφηκε</string>
     <string name="diag_state">Κατάσταση: %s</string>

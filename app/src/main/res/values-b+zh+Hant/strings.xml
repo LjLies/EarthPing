@@ -217,6 +217,7 @@
     </string-array>
 
     <string name="log_title">記錄</string>
+    <string name="share_log">分享</string>
     <string name="copy_log">複製</string>
     <string name="copied">已複製</string>
     <string name="diag_state">狀態：%s</string>

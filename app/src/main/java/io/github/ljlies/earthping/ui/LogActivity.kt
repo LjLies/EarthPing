@@ -2,15 +2,21 @@ package io.github.ljlies.earthping.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import io.github.ljlies.earthping.EventLog
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.service.ServiceStatus
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Connection details and the diagnostic log (kept on the device only). */
 class LogActivity : AppCompatActivity() {
@@ -24,9 +30,10 @@ class LogActivity : AppCompatActivity() {
         setContentView(R.layout.activity_log)
         setTitle(R.string.diagnostics)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        findViewById<TextView>(R.id.share).setOnClickListener { shareFile() }
         findViewById<TextView>(R.id.copy).setOnClickListener {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(
-                ClipData.newPlainText(getString(R.string.app_name), details() + "\n\n" + technical() + "\n\n" + EventLog.snapshot().joinToString("\n")))
+                ClipData.newPlainText(getString(R.string.app_name), report()))
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
         }
         findViewById<TextView>(R.id.clear).setOnClickListener { EventLog.clear(); refresh() }
@@ -80,6 +87,25 @@ class LogActivity : AppCompatActivity() {
             "Audio: ringer=${am.ringerMode}, alarm volume=${am.getStreamVolume(android.media.AudioManager.STREAM_ALARM)}/${am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM)}, media volume=${am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)}/${am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)}${if (am.isVolumeFixed) " (fixed)" else ""}, TV=${Tv.isTv(this)}, DND filter=${nm.currentInterruptionFilter}",
             "Clock offset to Google: ${p.clockOffsetMs} ms",
         ).joinToString("\n")
+    }
+
+    private fun report() = details() + "\n\n" + technical() + "\n\n" + EventLog.snapshot().joinToString("\n")
+
+    /**
+     * Shares the report as a .txt file: some apps (KDE Connect) can't cope with this much plain
+     * text. The file stays in the cache for a day, since the receiving app may read it late.
+     */
+    private fun shareFile() {
+        val dir = File(cacheDir, "shared").apply { mkdirs() }
+        val now = Date()
+        dir.listFiles()?.filter { it.lastModified() < now.time - 24 * 3_600_000L }?.forEach { it.delete() }
+        val file = File(dir, "earthping-diagnostics-" + SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.ROOT).format(now) + ".txt")
+        file.writeText(report())
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(null, uri) // what carries the permission through the chooser
+        startActivity(Intent.createChooser(send, null))
     }
 
     private fun refresh() {
