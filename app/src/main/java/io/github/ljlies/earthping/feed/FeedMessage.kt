@@ -3,6 +3,7 @@ package io.github.ljlies.earthping.feed
 import io.github.ljlies.earthping.alert.Alert
 import io.github.ljlies.earthping.alert.Quake
 import io.github.ljlies.earthping.alert.Source
+import io.github.ljlies.earthping.alert.Upstream
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.provider.ShakePingProvider
 import org.json.JSONObject
@@ -11,8 +12,9 @@ import java.time.format.DateTimeParseException
 
 /**
  * One message of an earthquake feed in seismicportal.eu's WebSocket format, which ShakePing
- * extends (its docs/realtime-events.md). SeismicPortal sends only [Event]s; ShakePing also sends
- * [Cancel], [Final] and [Hello], and adds revision, confidence and magnitude range to events.
+ * (its docs/realtime-events.md) and EarthFeed (its docs/protocol) extend. SeismicPortal sends
+ * [Event]s and [Cancel]s. The other two also send [Final] and [Hello], and add revision and
+ * confidence to events.
  *
  * No Android types here (org.json exists as a plain Java library too), so that a desktop
  * EarthPing could share it.
@@ -28,7 +30,7 @@ sealed class FeedMessage {
     data class Final(val id: String, val revision: Int?) : FeedMessage()
 
     /**
-     * First message from a ShakePing server: its name, version, clock and extra features. With
+     * First message from an EarthFeed or ShakePing server: its name, version, clock and extra features. With
      * "push" among them, [vapid] is the key the server signs its pushes with.
      */
     data class Hello(val server: String, val version: String?, val timeMs: Long?, val features: List<String>,
@@ -52,16 +54,17 @@ object FeedParser {
         null
     }
 
-    /** seismicportal.eu's format with ShakePing's extensions. */
+    /** seismicportal.eu's format with ShakePing's and EarthFeed's extensions. */
     fun standard(o: JSONObject, source: Source): FeedMessage? {
         val action = o.optString("action")
         return when (action) {
             "create", "update", "remove" -> o.optJSONObject("data")?.let { event(it, source) }?.let { FeedMessage.Event(action, it) }
-            "cancel" -> o.optString("data").ifEmpty { null }?.let {
-                FeedMessage.Cancel(key(source, it), o.optIntOrNull("rev"), o.optString("reason", "retracted"),
-                    o.optString("into").ifEmpty { null }?.let { into -> key(source, into) })
+            // ShakePing says "cancel" for what SeismicPortal and EarthFeed call "delete".
+            "delete", "cancel" -> o.optString("data").ifEmpty { null }?.let {
+                FeedMessage.Cancel(eventKey(source, it), o.optIntOrNull("rev"), o.optString("reason", "retracted"),
+                    o.optString("into").ifEmpty { null }?.let { into -> eventKey(source, into) })
             }
-            "final" -> o.optString("data").ifEmpty { null }?.let { FeedMessage.Final(key(source, it), o.optIntOrNull("rev")) }
+            "final" -> o.optString("data").ifEmpty { null }?.let { FeedMessage.Final(eventKey(source, it), o.optIntOrNull("rev")) }
             "hello" -> FeedMessage.Hello(o.optString("data"), o.optString("version").ifEmpty { null }, o.optLongOrNull("time"),
                 o.optJSONArray("features")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
                 o.optString("vapid").ifEmpty { null },
@@ -77,6 +80,8 @@ object FeedParser {
     /** Ids are prefixed with the server, so that two feeds' events never share one. */
     fun key(source: Source, id: String) = "${source.name}#$id"
 
+    private fun eventKey(source: Source, id: String) = source.provider?.eventKey(source, id) ?: key(source, id)
+
     /** A GeoJSON feature as an [Alert]. The properties win over the geometry when both are present. */
     fun event(f: JSONObject, source: Source): Alert? {
         val p = f.optJSONObject("properties") ?: return null
@@ -90,7 +95,7 @@ object FeedParser {
         val evtype = p.optString("evtype")
         return Alert(
             source = source,
-            id = key(source, id),
+            id = eventKey(source, id),
             // seismicportal.eu marks other events too (explosions, quarry blasts): "ke" is a known earthquake
             kind = if (evtype.isEmpty() || evtype == "earthquake" || evtype == "ke" || evtype == "se") Alert.Kind.EARTHQUAKE else Alert.Kind.OTHER,
             quake = Quake(
@@ -109,6 +114,9 @@ object FeedParser {
             magnitudeType = p.optString("magtype").ifEmpty { null },
             isTestEvent = p.optBoolean("test", false),
             regionName = p.optString("flynn_region").ifEmpty { null },
+            upstream = Upstream(p.textOrNull("source"), p.textOrNull("auth"), p.textOrNull("credit"),
+                when (p.optString("kind")) { "warning" -> true; "report" -> false; else -> null },
+                p.optIntOrNull("time_precision")),
         )
     }
 
@@ -119,6 +127,7 @@ object FeedParser {
         null
     }
 
+    private fun JSONObject.textOrNull(k: String): String? = optString(k).ifEmpty { null }
     private fun JSONObject.optIntOrNull(k: String): Int? = optDoubleOrNull(k)?.toInt()
     private fun JSONObject.optLongOrNull(k: String): Long? =
         if (has(k) && !isNull(k) && get(k) is Number) getLong(k) else null
@@ -159,7 +168,7 @@ object FeedParser {
 internal fun JSONObject.optDoubleOrNull(k: String): Double? =
     if (has(k) && !isNull(k)) optDouble(k).takeIf { it.isFinite() } else null
 
-/** What the app sends to a ShakePing server (seismicportal.eu takes nothing). */
+/** What the app sends to an EarthFeed or ShakePing server (seismicportal.eu takes nothing). */
 object FeedRequest {
     /** An area to be woken for: within [radiusKm] of a point, from an expected intensity or a magnitude. */
     data class Area(val lat: Double, val lon: Double, val radiusKm: Double, val mmi: Int? = null, val magnitude: Double? = null)
@@ -168,11 +177,14 @@ object FeedRequest {
      * Asks the server to push the first message of each earthquake that matches [areas], or reaches
      * [worldMagnitude] anywhere, to [endpoint], encrypted for [p256dh] and [auth] (RFC 8291).
      * Positions are rounded to 0.1° (about 10 km): the server needs no more.
+     *
+     * [intensity] is for ShakePing, which estimates the shaking and may do it differently. EarthFeed
+     * takes the wanted intensities as they are, and leaves tests out unless asked for [tests].
      */
     fun register(device: String, endpoint: String, p256dh: String, auth: String, areas: List<Area>,
-                 worldMagnitude: Double?, minConfidence: Int, serverIntensityVersion: Int?): String = JSONObject().apply {
-        val intensity = ShakePingProvider.PushIntensity(serverIntensityVersion)
-        intensity.version?.let { put("intensity_version", it) }
+                 worldMagnitude: Double?, minConfidence: Int, intensity: ShakePingProvider.PushIntensity? = null,
+                 tests: Boolean = false): String = JSONObject().apply {
+        intensity?.version?.let { put("intensity_version", it) }
         put("action", "register")
         put("device", device)
         put("endpoint", endpoint)
@@ -184,15 +196,19 @@ object FeedRequest {
                     put("lat", Math.round(a.lat * 10) / 10.0)
                     put("lon", Math.round(a.lon * 10) / 10.0)
                     put("r", a.radiusKm)
-                    a.mmi?.let { put("mmi", intensity.threshold(it)) }
+                    a.mmi?.let { put("mmi", intensity?.threshold(it) ?: it) }
                     a.magnitude?.let { put("mag", it) }
                 })
             }
         })
-        // "Every magnitude" is stored as -10; ShakePing accepts 0 to 10, and 0 already means every quake.
+        // "Every magnitude" is stored as -10; servers accept 0 to 10, and 0 already means every quake.
         worldMagnitude?.let { put("world", it.coerceIn(0.0, 10.0)) }
         put("min_confidence", minConfidence)
+        if (tests) put("tests", true)
     }.toString()
+
+    /** The whole stream, as without asking, but with EarthFeed's test earthquakes in it. */
+    fun subscribeWithTests(): String = JSONObject().put("action", "subscribe").put("tests", true).toString()
 
     fun unregister(device: String): String = JSONObject().put("action", "unregister").put("device", device).toString()
 }

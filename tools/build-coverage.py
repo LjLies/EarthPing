@@ -67,5 +67,8 @@ if __name__ == "__main__":
         elif provider == "usgs":
             layers = [dict(layers[0], source="usgs_pdl_shakealert"), extra["usgs"]]
         write(provider, layers)
+    # It depends on the sources that each server has.
+    write("earthfeed", [{"source": "earthfeed_self_hosted", "product": product, "scope": "unspecified",
+                         "default": "unverified"} for product in ("early_warning", "rapid_report")])
     for provider in extra.keys() - feeds.keys():
         write(provider, [extra[provider]])

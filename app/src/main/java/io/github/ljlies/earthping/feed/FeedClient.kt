@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping.feed
 
 import io.github.ljlies.earthping.LogPrivacy
+import io.github.ljlies.earthping.alert.Source
 import org.java_websocket.WebSocket
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.drafts.Draft_6455
@@ -30,14 +31,13 @@ class FeedClient(
     private val listener: Listener,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val selfPingMs: Long? = null,
+    val source: Source = FeedAddress.source(url),
     private val log: (String) -> Unit,
 ) {
     interface Listener {
         fun onMessage(client: FeedClient, message: FeedMessage)
         fun onState(client: FeedClient, connected: Boolean) {}
     }
-
-    val source = FeedAddress.source(url)
 
     /** The server said hello and lists "eew": it sends cancel and final, so remove can be ignored. */
     @Volatile var sendsCancel = false

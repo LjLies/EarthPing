@@ -36,7 +36,7 @@ class FeedConnections(private val ctx: Context) {
     fun wake(url: String) = sessions[url]?.wake("push")
     private fun pushSession() = SourcePolicy(prefs).pushServer?.let { sessions[it] }
     fun onFiltersChanged() = pushSession()?.onFiltersChanged()
-    fun sendUnregister() = pushSession()?.sendUnregister()
+    fun sendUnregister(url: String) = sessions[url]?.sendUnregister()
     fun statusFor(url: String) = sessions[url]?.state
     /** Also just after a source is enabled, before the service has opened its connection. */
     fun connecting(url: String) = sessions[url]?.connecting ?: true

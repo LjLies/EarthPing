@@ -18,7 +18,7 @@ class AreaGeometryTest {
     }
 
     @Test fun pushKeepsItsFixedAllowanceEvenOnTheGrid() {
-        val push = ShakePingProvider.pushGeometry
+        val push = FeedServer.pushGeometry
         assertEquals(WireArea.Circle(LatLng(35.7, 139.8), 60.0), push.translate(tokyo, 50.0))
         for (lat in listOf(-89.95, -0.05, 0.0, 0.05, 89.95)) {
             val p = LatLng(lat, 179.95)

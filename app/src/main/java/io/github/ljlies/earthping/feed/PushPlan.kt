@@ -6,8 +6,8 @@ import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.feed.FeedRequest.Area
 import io.github.ljlies.earthping.geo.LatLng
 import io.github.ljlies.earthping.provider.Demand
+import io.github.ljlies.earthping.provider.FeedServer
 import io.github.ljlies.earthping.provider.Offer
-import io.github.ljlies.earthping.provider.ShakePingProvider
 import io.github.ljlies.earthping.provider.SlotPool
 import io.github.ljlies.earthping.provider.allocateSlots
 
@@ -22,11 +22,11 @@ data class PushPlan(val areas: List<Area>, val incomplete: Set<String>)
  */
 fun planPush(primary: LatLng?, watches: List<WatchedPlace>): PushPlan {
     fun area(point: LatLng, radiusKm: Int, mmi: Int? = null, mag: Double? = null): Area {
-        val circle = ShakePingProvider.pushGeometry.translate(point, radiusKm.toDouble())
+        val circle = FeedServer.pushGeometry.translate(point, radiusKm.toDouble())
         return Area(circle.centre.lat, circle.centre.lon, circle.radiusKm, mmi, mag)
     }
 
-    val pool = SlotPool(ShakePingProvider.id, ShakePingProvider.MAX_AREAS,
+    val pool = SlotPool("push", FeedServer.MAX_AREAS,
         primary?.let { area(it, 0, mmi = AlertCenter.FEED_MIN_MMI) })
     val requested = Places.warningOrder(watches).associate { watch ->
         val point = watch.place.latLng

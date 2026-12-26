@@ -45,7 +45,8 @@ already have good coverage. Keep the consent review accessible from Places and S
 The plugin declares its endpoint. Managed transports such as Google MCS handle their
 own connection details. A fixed feed supplies a URL such as SeismicPortal's. Neither
 needs a textbox. An editable feed supplies a parser and optionally a suggested address.
-ShakePing accepts a host, host and port, or URL and currently suggests no server.
+EarthFeed and ShakePing accept a host, host and port, or URL and currently suggest no server.
+Only one of them is registered for push: EarthFeed if both are active, after separate consent.
 A suggestion is a hint. Never use it when the field is empty, probe it, overwrite an
 existing address on upgrade or infer consent from its presence. A future Sources
 editor should offer an explicit action to copy a suggestion into the draft.
@@ -467,7 +468,8 @@ defines each policy and its test cases. Follow its upgrade checklist before
 changing the calculation. When bumping `ShakePingProvider.INTENSITY_VERSION`,
 update both this link and the one in SHAKING.md to the corresponding revision.
 
-Only the ShakePing adapter negotiates this policy. Local decisions always
+Only the ShakePing adapter negotiates this policy. EarthFeed only checks the distance,
+generously, and takes the wanted intensity without a margin. Local decisions always
 use the installed estimator and the user's own thresholds. The WebSocket
 event stream, provider contours, magnitude rules, confidence and existing
 geographic padding are independent. See [shaking estimates](SHAKING.md)

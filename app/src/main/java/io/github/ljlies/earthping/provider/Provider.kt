@@ -67,6 +67,9 @@ interface Provider {
     /** The feed's message in EarthPing's terms, or null for anything that isn't about an earthquake. */
     fun parse(message: JSONObject, source: Source): FeedMessage? = FeedParser.standard(message, source)
 
+    /** The [Alert.id] for what a feed in the [standard][FeedParser.standard] format calls [id]. */
+    fun eventKey(source: Source, id: String): String = FeedParser.key(source, id)
+
     /**
      * Who located the earthquake. One feed can relay several agencies, each with its own ID for
      * the same earthquake, while two IDs from one agency are two earthquakes.

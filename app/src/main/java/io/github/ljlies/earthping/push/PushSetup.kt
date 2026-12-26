@@ -48,8 +48,9 @@ object PushSetup {
         }
     }
 
-    fun disable(ctx: Context) {
-        FeedConnection.instance?.sendUnregister()
+    /** [server] is the one to tell, even if it has just been replaced by another in Sources. */
+    fun disable(ctx: Context, server: String? = SourcePolicy(Prefs(ctx)).pushServer) {
+        server?.let { FeedConnection.instance?.sendUnregister(it) }
         try { UnifiedPush.unregister(ctx) } catch (e: Exception) { EventLog.log("UnifiedPush unregister failed: $e") }
         forget(ctx)
         EventLog.log("Push turned off")
