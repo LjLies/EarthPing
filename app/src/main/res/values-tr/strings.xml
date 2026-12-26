@@ -83,7 +83,6 @@
     <string name="required_tag">(zorunlu)</string>
     <string name="fix_permissions">İzinleri gözden geçir</string>
     <string name="no_location_yet">Konumunuz henüz bilinmiyor, bu yüzden bölgenize ait uyarılar alınamıyor. Konum erişimine izin verin veya konumunuzu Yerler\'den elle girin.</string>
-    <string name="subscriptions">Bölgeler</string>
     <string name="my_location">Konumum</string>
     <string name="location_unknown">Henüz bilinmiyor</string>
     <string name="manual">elle girildi</string>
@@ -126,8 +125,6 @@
     <string name="live_rules">Bazı kurallar canlı akış gerektirir</string>
     <string name="area_mmi">Bölgede tahmini en fazla MMI %s</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">Sıralamak için basılı tutup sürükleyin veya tutamaca dokunun.</string>
-    <string name="reorder_place">Sırala: %s</string>
     <string name="unsaved_place">Kaydedilmemiş değişiklikler</string>
     <string name="discard_place">Vazgeç</string>
     <string name="add_place">Yer ekle</string>
@@ -313,8 +310,6 @@
     <string name="use_detected_location">Algılananı kullan</string>
     <string name="tts_mag_higher">Şimdi daha yüksek büyüklük, %s.</string>
     <string name="tts_mag_lower">Şimdi daha düşük büyüklük, %s.</string>
-    <string name="back_alarm_settings">Alarm ayarları</string>
-    <string name="back_speech_settings">Konuşma ayarları</string>
     <string name="history_map">Harita</string>
     <string name="history_map_title">Uyarı haritası</string>
     <string name="history_map_empty">Konumu olan son uyarı yok.</string>

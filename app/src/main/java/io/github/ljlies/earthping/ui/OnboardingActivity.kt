@@ -30,7 +30,7 @@ class OnboardingActivity : AppCompatActivity() {
         prefs = Prefs(this)
         setContentView(R.layout.activity_onboarding)
         setTitle(if (review) R.string.permissions else R.string.welcome_short)
-        if (review) supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        if (review) supportActionBar?.setDisplayHomeAsUpEnabled(!Tv.isTv(this))
         findViewById<View>(R.id.intro).visibility = if (review) View.GONE else View.VISIBLE
         findViewById<Button>(R.id.continue_btn).setOnClickListener { finishOnboarding() }
     }

@@ -52,7 +52,7 @@ class LocationActivity : AppCompatActivity() {
             else -> getString(R.string.add_place)
         }
         setTitle(title)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayHomeAsUpEnabled(!Tv.isTv(this))
         val current = if (personal) {
             prefs.manualLocation?.takeIf { prefs.manualLocationEnabled }?.let {
                 Place(prefs.manualLocationName ?: title, it.lat, it.lon)

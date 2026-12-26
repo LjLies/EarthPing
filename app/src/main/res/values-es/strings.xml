@@ -85,7 +85,6 @@
     <string name="required_tag">(obligatorio)</string>
     <string name="fix_permissions">Revisar permisos</string>
     <string name="no_location_yet">Aún no se conoce tu ubicación, así que no se pueden recibir alertas para tu zona. Permite el acceso a la ubicación o indícala manualmente en Lugares.</string>
-    <string name="subscriptions">Zonas</string>
     <string name="my_location">Mi ubicación</string>
     <string name="location_unknown">Aún desconocida</string>
     <string name="manual">indicada manualmente</string>
@@ -128,8 +127,6 @@
     <string name="live_rules">Algunas reglas necesitan conexión en directo</string>
     <string name="area_mmi">Hasta MMI %s estimado en la zona</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">Mantén pulsado y arrastra para reordenar o toca el asa.</string>
-    <string name="reorder_place">Reordenar %s</string>
     <string name="unsaved_place">Cambios sin guardar</string>
     <string name="discard_place">Descartar</string>
     <string name="add_place">Añadir lugar</string>
@@ -315,8 +312,6 @@
     <string name="use_detected_location">Usar la detectada</string>
     <string name="tts_mag_higher">Ahora magnitud mayor, %s.</string>
     <string name="tts_mag_lower">Ahora magnitud menor, %s.</string>
-    <string name="back_alarm_settings">Ajustes de alarma</string>
-    <string name="back_speech_settings">Ajustes de voz</string>
     <string name="history_map">Mapa</string>
     <string name="history_map_title">Mapa de alertas</string>
     <string name="history_map_empty">No hay alertas recientes con ubicación.</string>

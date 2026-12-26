@@ -35,6 +35,7 @@
             app:entryValues="@array/siren_values"
             app:defaultValue="7" />
         <SwitchPreferenceCompat
+            app:widgetLayout="@layout/pref_switch"
             app:key="override_silence"
             app:icon="@drawable/ic_pref_silent"
             app:title="@string/override_silence"
@@ -56,6 +57,7 @@
 
     <PreferenceCategory app:title="@string/cat_speech">
         <SwitchPreferenceCompat
+            app:widgetLayout="@layout/pref_switch"
             app:key="tts"
             app:icon="@drawable/ic_pref_speech"
             app:title="@string/tts_enabled"
@@ -92,6 +94,7 @@
 
     <PreferenceCategory app:title="@string/cat_notifications">
         <SwitchPreferenceCompat
+            app:widgetLayout="@layout/pref_switch"
             app:key="crisis_alerts"
             app:icon="@drawable/ic_pref_crisis"
             app:title="@string/crisis_alerts"
@@ -112,6 +115,7 @@
             app:entryValues="@array/feed_confidence_values"
             app:defaultValue="2" />
         <SwitchPreferenceCompat
+            app:widgetLayout="@layout/pref_switch"
             app:key="feed_push"
             app:icon="@drawable/ic_pref_push"
             app:title="@string/prefer_push"
@@ -139,15 +143,14 @@
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cat_connection">
-        <SeekBarPreference
+        <io.github.ljlies.earthping.ui.SliderPreference
             app:key="heartbeat_min"
             app:icon="@drawable/ic_pref_heartbeat"
             app:title="@string/heartbeat_minutes"
             app:summary="@string/heartbeat_desc"
             app:defaultValue="5"
-            app:min="1"
-            android:max="28"
-            app:showSeekBarValue="true" />
+            android:valueFrom="1"
+            android:valueTo="28" />
         <Preference
             app:key="diagnostics"
             app:icon="@drawable/ic_pref_log"

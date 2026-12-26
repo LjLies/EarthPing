@@ -83,7 +83,6 @@
     <string name="required_tag">(απαιτείται)</string>
     <string name="fix_permissions">Έλεγχος αδειών</string>
     <string name="no_location_yet">Η θέση σας δεν είναι ακόμη γνωστή, οπότε δεν μπορούν να ληφθούν ειδοποιήσεις για την περιοχή σας. Επιτρέψτε την πρόσβαση στην τοποθεσία ή ορίστε τη θέση σας χειροκίνητα στις Τοποθεσίες.</string>
-    <string name="subscriptions">Περιοχές</string>
     <string name="my_location">Η θέση μου</string>
     <string name="location_unknown">Άγνωστη ακόμη</string>
     <string name="manual">ορίστηκε χειροκίνητα</string>
@@ -126,8 +125,6 @@
     <string name="live_rules">Ορισμένοι κανόνες απαιτούν ζωντανή ροή</string>
     <string name="area_mmi">Εκτίμηση έως MMI %s στην περιοχή</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">Πατήστε παρατεταμένα και σύρετε για αλλαγή σειράς ή πατήστε τη λαβή.</string>
-    <string name="reorder_place">Αλλαγή σειράς: %s</string>
     <string name="unsaved_place">Μη αποθηκευμένες αλλαγές</string>
     <string name="discard_place">Απόρριψη</string>
     <string name="add_place">Προσθήκη τοποθεσίας</string>
@@ -313,8 +310,6 @@
     <string name="use_detected_location">Χρήση εντοπισμένης</string>
     <string name="tts_mag_higher">Τώρα μεγαλύτερο μέγεθος, %s.</string>
     <string name="tts_mag_lower">Τώρα μικρότερο μέγεθος, %s.</string>
-    <string name="back_alarm_settings">Ρυθμίσεις συναγερμού</string>
-    <string name="back_speech_settings">Ρυθμίσεις ομιλίας</string>
     <string name="history_map">Χάρτης</string>
     <string name="history_map_title">Χάρτης ειδοποιήσεων</string>
     <string name="history_map_empty">Δεν υπάρχουν πρόσφατες ειδοποιήσεις με τοποθεσία.</string>

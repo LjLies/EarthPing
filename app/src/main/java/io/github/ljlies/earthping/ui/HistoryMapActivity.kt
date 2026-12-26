@@ -58,7 +58,7 @@ class HistoryMapActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_history_map)
         setTitle(R.string.history_map_title)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayHomeAsUpEnabled(!Tv.isTv(this))
         AlertHistory.init(this)
         entries = AlertHistory.list().filter { it.position != null }
         map = OfflineMap(this, findViewById(R.id.map), savedInstanceState)

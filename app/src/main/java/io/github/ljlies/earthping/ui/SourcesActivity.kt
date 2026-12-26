@@ -33,7 +33,7 @@ class SourcesActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setTitle(R.string.sources)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayHomeAsUpEnabled(!Tv.isTv(this))
         if (savedInstanceState == null) supportFragmentManager.beginTransaction()
             .replace(android.R.id.content, SourcesFragment()).commit()
     }
@@ -84,6 +84,11 @@ class SourcesFragment : PreferenceFragmentCompat() {
             setIcon(R.drawable.ic_restart)
             setOnPreferenceClickListener { confirmReset(); true }
         })
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setDivider(null)
     }
 
     private val statusChanged: () -> Unit = {

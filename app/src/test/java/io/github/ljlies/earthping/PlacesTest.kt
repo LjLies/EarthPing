@@ -75,16 +75,86 @@ class PlacesTest {
         assertEquals(View.GONE, automatic.findViewById<View>(R.id.use_detected).visibility)
     }
 
-    @Test fun phoneShowsDragHandleAndHidesArrows() {
-        prefs().userDecoys = listOf(Place("A", 0.0, 0.0), Place("B", 2.0, 2.0))
+    private fun phonePlaces(): Pair<MainActivity, LinearLayout> {
         val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         main.selectTab(R.id.tab_places)
-        val row = main.findViewById<LinearLayout>(R.id.watched_list).getChildAt(0)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        return main to main.findViewById(R.id.watched_list)
+    }
+
+    private fun touch(view: View, action: Int, dy: Float) {
+        val e = android.view.MotionEvent.obtain(0, 0, action, 5f, 5f + dy, 0)
+        view.dispatchTouchEvent(e)
+        e.recycle()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun phoneDragsByTheHandleOrALongPressAndHidesArrows() {
+        val prefs = prefs()
+        prefs.userDecoys = List(3) { Place("P$it", it * 5.0, 0.0) }
+        val (_, list) = phonePlaces()
+        fun names() = prefs.watchedPlaces.map { it.place.name }
+        val row = list.getChildAt(0)
         val grip = row.findViewById<View>(R.id.reorder)
         assertEquals(View.VISIBLE, grip.visibility)
-        assertTrue(grip.isLongClickable)
-        assertTrue(grip.hasOnClickListeners())
         assertEquals(View.GONE, row.findViewById<View>(R.id.move_down).visibility)
+        val step = list.getChildAt(1).top - row.top
+        assertTrue(step > 0)
+
+        touch(grip, android.view.MotionEvent.ACTION_DOWN, 0f)
+        touch(grip, android.view.MotionEvent.ACTION_MOVE, step * 1.2f)
+        assertEquals(listOf("P0", "P1", "P2"), names())
+        touch(grip, android.view.MotionEvent.ACTION_UP, step * 1.2f)
+        assertEquals(listOf("P1", "P0", "P2"), names())
+        assertSame(row, list.getChildAt(1))
+
+        // A cancelled touch changes nothing
+        touch(grip, android.view.MotionEvent.ACTION_DOWN, 0f)
+        touch(grip, android.view.MotionEvent.ACTION_MOVE, step * 1.2f)
+        touch(grip, android.view.MotionEvent.ACTION_CANCEL, 0f)
+        assertEquals(listOf("P1", "P0", "P2"), names())
+
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+        val first = list.getChildAt(0).findViewById<View>(R.id.edit_place)
+        touch(first, android.view.MotionEvent.ACTION_DOWN, 0f)
+        first.performLongClick()
+        touch(first, android.view.MotionEvent.ACTION_MOVE, step * 5f)
+        touch(first, android.view.MotionEvent.ACTION_UP, step * 5f)
+        assertEquals(listOf("P0", "P2", "P1"), names())
+    }
+
+    @Test fun screenReaderCanReorder() {
+        val prefs = prefs()
+        prefs.userDecoys = listOf(Place("A", 0.0, 0.0), Place("B", 2.0, 2.0))
+        val (_, list) = phonePlaces()
+        fun actions(i: Int) = list.getChildAt(i).findViewById<View>(R.id.edit_place)
+            .createAccessibilityNodeInfo().actionList.map { it.id }
+        assertTrue(R.id.move_down in actions(0) && R.id.move_up !in actions(0))
+        assertTrue(R.id.move_up in actions(1) && R.id.move_down !in actions(1))
+        list.getChildAt(1).findViewById<View>(R.id.edit_place).performAccessibilityAction(R.id.move_up, null)
+        assertEquals(listOf("B", "A"), prefs.watchedPlaces.map { it.place.name })
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun connectionCheckSliderSaves() {
+        val prefs = prefs()
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        main.selectTab(R.id.tab_settings)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        val settings = main.supportFragmentManager.fragments
+            .filterIsInstance<io.github.ljlies.earthping.ui.SettingsFragment>().single()
+        settings.scrollToPreference("heartbeat_min")
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        val slider = main.findViewById<com.google.android.material.slider.Slider>(R.id.slider)
+        assertEquals(5f, slider.value)
+        slider.requestFocus()
+        slider.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent(0, 23))
+        slider.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent(0, 22))
+        assertEquals(slider.value.toInt(), prefs.heartbeatMinutes)
+        assertTrue(prefs.heartbeatMinutes > 5)
     }
 
     @Test fun addFourthReorderAndEditByIdOnTv() {

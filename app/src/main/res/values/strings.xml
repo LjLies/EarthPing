@@ -92,7 +92,6 @@
     <string name="required_tag">(required)</string>
     <string name="fix_permissions">Review permissions</string>
     <string name="no_location_yet">Your location is not known yet, so alerts for your area cannot be received. Allow location access, or set your location by hand in Places.</string>
-    <string name="subscriptions">Areas</string>
     <string name="my_location">My location</string>
     <string name="location_unknown">Not known yet</string>
     <string name="manual">set by hand</string>
@@ -136,8 +135,6 @@
     <string name="live_rules">Some rules need a live feed</string>
     <string name="area_mmi">Estimated up to MMI %s in the area</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">Hold and drag to reorder, or tap the handle.</string>
-    <string name="reorder_place">Reorder %s</string>
     <string name="unsaved_place">Unsaved changes</string>
     <string name="discard_place">Discard</string>
     <string name="add_place">Add a place</string>
@@ -362,8 +359,6 @@
     <string name="use_detected_location">Use detected</string>
     <string name="tts_mag_higher">Now higher magnitude %s.</string>
     <string name="tts_mag_lower">Now lower magnitude %s.</string>
-    <string name="back_alarm_settings">Alarm settings</string>
-    <string name="back_speech_settings">Speech settings</string>
     <string name="history_map">Map</string>
     <string name="history_map_title">Alert map</string>
     <string name="history_map_empty">No recent alerts with a location.</string>

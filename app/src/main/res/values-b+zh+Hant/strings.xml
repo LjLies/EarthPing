@@ -81,7 +81,6 @@
     <string name="required_tag">（必要）</string>
     <string name="fix_permissions">檢查權限</string>
     <string name="no_location_yet">尚未得知你的位置，因此無法接收你所在地區的警報。請允許位置存取權，或在「地點」中手動設定位置。</string>
-    <string name="subscriptions">區域</string>
     <string name="my_location">我的位置</string>
     <string name="location_unknown">尚未得知</string>
     <string name="manual">手動設定</string>
@@ -124,8 +123,6 @@
     <string name="live_rules">部分規則需要即時串流</string>
     <string name="area_mmi">區域內預估最高達 MMI %s</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">長按並拖曳來排序，或輕觸拖曳控點。</string>
-    <string name="reorder_place">重新排列 %s</string>
     <string name="unsaved_place">尚未儲存變更</string>
     <string name="discard_place">捨棄</string>
     <string name="add_place">新增地點</string>
@@ -311,8 +308,6 @@
     <string name="use_detected_location">使用偵測位置</string>
     <string name="tts_mag_higher">現在規模提高為 %s。</string>
     <string name="tts_mag_lower">現在規模降低為 %s。</string>
-    <string name="back_alarm_settings">警報音設定</string>
-    <string name="back_speech_settings">語音設定</string>
     <string name="history_map">地圖</string>
     <string name="history_map_title">警報地圖</string>
     <string name="history_map_empty">沒有附位置的最近警報。</string>

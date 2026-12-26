@@ -81,7 +81,6 @@
     <string name="required_tag">(wajib)</string>
     <string name="fix_permissions">Tinjau izin</string>
     <string name="no_location_yet">Lokasi Anda belum diketahui, jadi peringatan untuk daerah Anda tidak dapat diterima. Izinkan akses lokasi, atau atur lokasi Anda secara manual di Tempat.</string>
-    <string name="subscriptions">Area</string>
     <string name="my_location">Lokasi saya</string>
     <string name="location_unknown">Belum diketahui</string>
     <string name="manual">diatur manual</string>
@@ -124,8 +123,6 @@
     <string name="live_rules">Beberapa aturan perlu siaran langsung</string>
     <string name="area_mmi">Perkiraan hingga MMI %s di area</string>
     <string name="watch_km">%d km</string>
-    <string name="drag_hint">Tekan lama dan seret untuk mengubah urutan, atau ketuk gagang.</string>
-    <string name="reorder_place">Ubah urutan %s</string>
     <string name="unsaved_place">Perubahan belum disimpan</string>
     <string name="discard_place">Buang</string>
     <string name="add_place">Tambah tempat</string>
@@ -311,8 +308,6 @@
     <string name="use_detected_location">Gunakan yang terdeteksi</string>
     <string name="tts_mag_higher">Sekarang magnitudo lebih tinggi, %s.</string>
     <string name="tts_mag_lower">Sekarang magnitudo lebih rendah, %s.</string>
-    <string name="back_alarm_settings">Setelan alarm</string>
-    <string name="back_speech_settings">Setelan ucapan</string>
     <string name="history_map">Peta</string>
     <string name="history_map_title">Peta peringatan</string>
     <string name="history_map_empty">Tidak ada peringatan terbaru dengan lokasi.</string>

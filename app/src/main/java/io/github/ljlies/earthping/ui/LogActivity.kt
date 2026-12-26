@@ -23,7 +23,7 @@ class LogActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_log)
         setTitle(R.string.diagnostics)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayHomeAsUpEnabled(!Tv.isTv(this))
         findViewById<TextView>(R.id.copy).setOnClickListener {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(
                 ClipData.newPlainText(getString(R.string.app_name), details() + "\n\n" + technical() + "\n\n" + EventLog.snapshot().joinToString("\n")))

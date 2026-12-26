@@ -13,8 +13,9 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
 - Phone testing confirmed keyboard dismissal and map visibility after Enter. Check
   the search icon too. An unsuccessful search brings back the place, name included, as
   it was before the search.
-- A long press drags a watch. Tapping the grip also offers moves. Retain the TV
-  arrows and focus the moved entry. Check the animation by swapping rows three and
+- The grip drags a watch at once, the rest of the row after a long press. Screen readers
+  and switches get Move up and Move down as actions of the row instead of a visible
+  menu. Retain the TV arrows and focus the moved entry. Check the animation by swapping rows three and
   four. The feed-only label can stay in the same position while the names swap.
 - Removal is in the bar below the editor, for an existing watch only, and asks for
   confirmation by the saved name, even after a draft rename. A bin on every row made the
@@ -28,8 +29,9 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
    fits with the map. Tap the coordinates to edit them and cancel to keep the draft.
    Check the full coordinate precision survives a rename.
 2. A dragged row stays under the finger where it was touched. Test both the grip and
-   a long press on the name. The row still follows sideways movement: Android's drag
-   and drop can't keep it aligned with the list.
+   a long press on the name. It moves only up and down, the other rows make room, and
+   the list scrolls when the finger nears its top or bottom. A tap still opens the
+   editor and a swipe on the row still scrolls.
 
 ## Watched areas
 
@@ -47,7 +49,9 @@ is always there, with room for the longest message, so nothing moves when it cha
 drag Radius to zero and back with a magnitude set, and the slider must stay put.
 Check narrow screens, large fonts, disabled animations and the screen reader label
 of the X. The X and Save at the top are the same for every place, and the X asks
-before discarding changes, like Back. A TV has Cancel and Save below the form instead.
+before discarding changes, like Back. A TV has Cancel and Save below the form instead,
+and no X or back arrow at the top of any screen: Android's TV guidelines leave going back to the remote,
+but ask for a Cancel button where the only other actions confirm or delete.
 The map takes the height the other controls leave, so that the whole form fits a phone
 screen without scrolling. In manual mode, My location has a separate labelled Use detected action.
 Check that cancelling a rename leaves the manual point and mode unchanged.
