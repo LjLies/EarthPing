@@ -103,6 +103,16 @@
                 android:textAppearance="?attr/textAppearanceBodySmall" />
         </FrameLayout>
 
+        <ImageButton
+            android:id="@+id/remove_place"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/remove_place"
+            android:src="@drawable/ic_remove_place"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/clear"
             android:text="@android:string/cancel"

@@ -122,6 +122,20 @@ class LocationActivity : AppCompatActivity() {
                 done(R.string.location_auto_summary)
             }
         }
+        if (existing != null) findViewById<View>(R.id.remove_place).apply {
+            visibility = View.VISIBLE
+            setOnClickListener {
+                // By its saved name, whatever the draft says
+                MaterialAlertDialogBuilder(this@LocationActivity)
+                    .setTitle(getString(R.string.remove_place_question, existing.place.name))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.remove_place) { _, _ ->
+                        prefs.watchedPlaces = prefs.watchedPlaces.filterNot { it.id == existing.id }
+                        ListenerService.refresh(this@LocationActivity)
+                        finish()
+                    }.show()
+            }
+        }
         save.setOnClickListener {
             val point = editor.read() ?: return@setOnClickListener
             if (personal) {

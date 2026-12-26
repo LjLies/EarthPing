@@ -13,7 +13,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.WatchedPlace
@@ -172,19 +171,6 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
                     item(R.string.move_up, index - 1)
                     item(R.string.move_down, index + 1)
                     menu.show()
-                }
-            }
-            row.findViewById<View>(R.id.remove_place).apply {
-                contentDescription = getString(R.string.remove_place) + ", " + point.name
-                setOnClickListener {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(getString(R.string.remove_place_question, point.name))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.remove_place) { _, _ ->
-                            prefs.watchedPlaces = prefs.watchedPlaces.filterNot { it.id == entry.id }
-                            render()
-                            ListenerService.refresh(requireContext())
-                        }.show()
                 }
             }
             row.setOnDragListener { target, event ->

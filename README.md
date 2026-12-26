@@ -50,7 +50,7 @@ later is needed.
   - updates the warning in place when Google revises the magnitude or area seconds later.
 - **Watched places.** In Places, tap a name to edit it or add a place by search,
   coordinates or a long press on the map. Hold and drag to reorder, tap the handle for move options, or use the arrows on TV.
-  Search previews a location. Save confirms it. Tap the trash icon to review removal.
+  Search previews a location. Save confirms it. To remove a place, open it and tap the trash icon.
   Google uses its own rules for the centre cell of the first three distinct watched
   areas outside your own. Unused slots get automatic privacy decoys.
   - **Earthquake feeds** can watch a point or a circle. Choose minimum expected shaking

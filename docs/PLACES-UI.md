@@ -5,7 +5,7 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
 
 ## Keep these behaviours
 
-- My location stays first, recognisable by its tint and icon. It shares the editor
+- My location stays first, recognisable by its icon and its place above the heading. It shares the editor
   with watches and remains a point. Only watched places can move or be removed.
 - Editing preserves priority, ID and alert preferences. A search result or map pick
   previews a draft. Save commits it. Back offers to save or discard changes. Keep
@@ -16,8 +16,10 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
 - A long press drags a watch. Tapping the grip also offers moves. Retain the TV
   arrows and focus the moved entry. Check the animation by swapping rows three and
   four. The feed-only label can stay in the same position while the names swap.
-- Keep removal visible in the list and require confirmation. Reconsider swipe only
-  if accidental removal and gesture conflicts can be prevented.
+- Removal is in the bar below the editor, for an existing watch only, and asks for
+  confirmation by the saved name, even after a draft rename. A bin on every row made the
+  list heavy. Reconsider swipe only if accidental removal and gesture conflicts can be
+  prevented.
 
 ## Follow-up from phone testing
 
@@ -28,9 +30,6 @@ the software keyboard, large text, light and dark themes, landscape and a TV rem
 2. A dragged row stays under the finger where it was touched. Test both the grip and
    a long press on the name. The row still follows sideways movement: Android's drag
    and drop can't keep it aligned with the list.
-3. Consider a second delete action in the editor for an existing watch. Share the
-   list confirmation, identify the saved watch even after a draft rename and
-   exclude My location and unsaved new entries.
 
 ## Watched areas
 

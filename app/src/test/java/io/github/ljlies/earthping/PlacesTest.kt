@@ -145,12 +145,22 @@ class PlacesTest {
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         a.selectTab(R.id.tab_places)
         val list = a.findViewById<LinearLayout>(R.id.watched_list)
-        list.getChildAt(0).findViewById<View>(R.id.remove_place).performClick()
+        assertNull(list.getChildAt(0).findViewById<View>(R.id.remove_place))
+        val intent = LocationActivity.watched(RuntimeEnvironment.getApplication(), entry.id)
+        val editor = Robolectric.buildActivity(LocationActivity::class.java, intent).setup().get()
+        editor.findViewById<EditText>(R.id.name).setText("Changed")
+        editor.findViewById<View>(R.id.remove_place).performClick()
         assertEquals(entry, prefs.watchedPlaces.single())
         val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
         dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
         assertTrue(prefs.watchedPlaces.isEmpty())
+        assertTrue(editor.isFinishing)
+        // Nothing to remove for My location or a new place
+        for (other in listOf(null, LocationActivity.watched(RuntimeEnvironment.getApplication(), null))) {
+            val a = Robolectric.buildActivity(LocationActivity::class.java, other).setup().get()
+            assertEquals(View.GONE, a.findViewById<View>(R.id.remove_place).visibility)
+        }
     }
 
     @Test fun backOffersSaveWithoutOverwritingUntilConfirmed() {
