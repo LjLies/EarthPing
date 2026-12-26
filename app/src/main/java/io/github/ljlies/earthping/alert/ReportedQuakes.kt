@@ -8,8 +8,8 @@ import io.github.ljlies.earthping.geo.LatLng
  * history entry, both under [key], whichever sources report it.
  */
 class ReportedQuake(val key: String, private val test: Boolean = false) {
-    /** [alert] is null when only the ID is known: after a restart, or for the target of a merge. */
-    private class Report(val agency: String, val alert: Alert?)
+    /** [alert] is null when only the ID is known: after a restart, or when [awaited] as the target of a merge. */
+    private class Report(val agency: String, val alert: Alert?, val awaited: Boolean = false)
     private val reports = LinkedHashMap<String, Report>()
 
     /** The report being shown; null when it was merged away and its successor hasn't arrived. */
@@ -21,6 +21,15 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
     /** The highest magnitude the user was notified of. */
     var toldMagnitude: Double? = null
         private set
+    /** The highest intensity the user was notified of, and the place it was for. */
+    var toldMmi: Double? = null
+        private set
+    var toldPlace: String? = null
+        private set
+
+    /** Who reported it first. */
+    var firstAgency: String? = null
+        private set
 
     val ids: Set<String> get() = reports.keys
     /** Event IDs and who located each, to recognise them after a restart. */
@@ -29,7 +38,10 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
     /** Adds or revises a report. Returns whether it is the one to show now. */
     fun add(a: Alert): Boolean {
         reports.remove(a.id)
+        // ShakePing may merge two detections into each other, and the quake comes back under a new ID.
+        reports.values.removeAll { it.awaited && it.agency == a.agency }
         reports[a.id] = Report(a.agency, a)
+        if (firstAgency == null) firstAgency = a.agency
         // An agency's report replaces an automatic estimate and older reports. Automatic estimates
         // don't take turns, but a clearly stronger one is never held back.
         val takes = shown == null || a.id == shown || !a.automatic || isStronger(a)
@@ -43,20 +55,30 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
         a.quake?.originMs?.let { originMs = it }
     }
 
+    /** Whether the shaking expected at the [place] the user was told about is at least a level higher, and can be felt. */
+    fun shakesHarder(mmi: Double?, place: String?): Boolean {
+        val told = toldMmi ?: return false
+        return mmi != null && place == toldPlace && mmi - told >= 1.0 && Math.round(mmi) >= AlertCenter.FEED_MIN_MMI
+    }
+
     fun isStronger(a: Alert): Boolean {
         val told = toldMagnitude ?: return false
         // Magnitudes have one decimal: the margin is for how those are stored.
         return (a.quake?.magnitude ?: return false) - told >= STRONGER - 1e-6
     }
 
-    fun told(magnitude: Double?) {
+    fun told(magnitude: Double?, mmi: Double?, place: String?) {
         if (magnitude != null) toldMagnitude = maxOf(magnitude, toldMagnitude ?: magnitude)
+        if (mmi != null) {
+            toldMmi = if (place == toldPlace) maxOf(mmi, toldMmi ?: mmi) else mmi
+            toldPlace = place
+        }
     }
 
     /** Another ID the same source now uses for the report [id]. */
     fun continuesAs(id: String, into: String) {
         val r = reports[id] ?: return
-        if (into !in reports) reports[into] = Report(r.agency, null)
+        if (into !in reports) reports[into] = Report(r.agency, null, awaited = true)
     }
 
     /** Removes a withdrawn report. If it was being shown, returns the one to show instead, if any. */
@@ -70,26 +92,20 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
 
     /**
      * How far apart this and [a] are, below 1 if they can be the same quake; null if they can't.
-     * Two IDs from one agency are two quakes, except that an automatic system may detect one twice.
+     * Two IDs from one agency are two quakes, but an automatic system may detect one twice.
      */
     fun distanceTo(a: Alert): Double? {
         if (a.isTestEvent != test) return null
-        val sameAgency = reports.values.any { it.agency == a.agency }
-        if (sameAgency && !a.automatic) return null
+        if (!a.automatic && reports.values.any { it.agency == a.agency }) return null
         val km = Geo.distanceKm(epicenter ?: return null, a.quake?.epicenter ?: return null)
         val ms = kotlin.math.abs((originMs ?: return null) - (a.quake.originMs ?: return null))
-        val maxKm = if (sameAgency) TWICE_KM else SAME_QUAKE_KM
-        val maxMs = if (sameAgency) TWICE_MS else SAME_QUAKE_MS
-        return if (km < maxKm && ms < maxMs) maxOf(km / maxKm, ms.toDouble() / maxMs) else null
+        return maxOf(km / SAME_QUAKE_KM, ms.toDouble() / SAME_QUAKE_MS).takeIf { it < 1 }
     }
 
     companion object {
         /** Reports from different sources closer than this in place and time are about one quake. */
         const val SAME_QUAKE_KM = 150
         const val SAME_QUAKE_MS = 90_000L
-        /** The same for two detections by one automatic system. */
-        private const val TWICE_KM = 50
-        private const val TWICE_MS = 20_000L
         /** A magnitude higher by this much is worth another sound. */
         private const val STRONGER = 0.5
 
@@ -99,6 +115,9 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
             epicenter = e.position
             originMs = e.originMs
             toldMagnitude = e.toldMagnitude
+            toldMmi = e.toldMmi
+            toldPlace = e.toldPlace
+            firstAgency = e.firstAgency
         }
     }
 }

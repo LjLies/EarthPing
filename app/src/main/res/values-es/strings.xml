@@ -10,6 +10,8 @@
     <string name="ch_status_desc">Te avisa cuando no se pueden recibir alertas.</string>
     <string name="ch_watched">Terremotos en lugares vigilados</string>
     <string name="ch_watched_desc">Terremotos cerca de los lugares que vigilas.</string>
+    <string name="ch_updates">Actualizaciones de terremotos</string>
+    <string name="ch_updates_desc">Un terremoto ya notificado resulta ser claramente más fuerte.</string>
     <string name="ch_quake">Alerta de terremoto (mi ubicación)</string>
     <string name="ch_quake_desc">Alerta sonora a pantalla completa cuando se esperan sacudidas donde estás.</string>
     <string name="ch_info">Terremoto cercano (mi ubicación)</string>
@@ -391,6 +393,8 @@
     <string name="feed_world">Terremotos en cualquier lugar</string>
     <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
     <string name="notif_old_report">Informe antiguo: hace %s</string>
+    <string name="history_source">Fuente: %s</string>
+    <string name="history_first_source">Primer aviso: %s</string>
     <string name="warning_withdrawn">Alerta de terremoto retirada</string>
     <string name="tts_withdrawn">La alerta de terremoto ha sido retirada.</string>
     <string name="note_withdrawn">retirada</string>

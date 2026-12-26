@@ -429,10 +429,12 @@ ten minutes. Google takes the lead when present.
 Every quake the user was told about, by a warning or a notice, has one notification
 and one history entry (`ReportedQuakes`). Reports join it by ID, or by the same
 distances from the report being shown. Two IDs from one agency are two quakes, but an
-automatic system's detections within 50 km and 20 seconds are one. An agency's report
+automatic system's detections that close are one. An agency's report
 replaces an automatic estimate, and the latest agency report is shown. Updates are
 silent and don't bring back a dismissed notification, unless the magnitude is at least
-0.5 above the one last announced. A withdrawal falls back to another source's report.
+0.5 above the one last announced, or the intensity expected at the same place is a level
+higher and at least III. Then the notification moves to the "Earthquake updates" channel,
+which has its own sound. A withdrawal falls back to another source's report.
 Entries keep the event IDs, so this survives a restart.
 
 Keep useful revisions in history and on the open map. During active EEW, update

@@ -39,6 +39,8 @@ object Notifications {
     /** While the full-screen warning is on screen: silent, so no heads-up covers it. */
     const val CH_ALERT_SHOWN = "alert_on_screen"
     const val CH_WATCHED = "watched"
+    /** A quake already notified that turns out clearly stronger: its notification moves here, for another sound. */
+    const val CH_UPDATES = "quake_updates"
     /** Public alerts (floods, storms…) for my location and for watched places. */
     const val CH_CRISIS = "crisis"
     const val CH_WATCHED_PUBLIC = "watched_public"
@@ -95,6 +97,9 @@ object Notifications {
             enableVibration(true)
         }
         create(CH_WATCHED, GROUP_QUAKES, R.string.ch_watched, R.string.ch_watched_desc, NotificationManager.IMPORTANCE_DEFAULT)
+        create(CH_UPDATES, GROUP_QUAKES, R.string.ch_updates, R.string.ch_updates_desc, NotificationManager.IMPORTANCE_DEFAULT) {
+            setSound(android.net.Uri.parse("android.resource://${ctx.packageName}/${R.raw.update_chime}"), notifAttrs)
+        }
 
         // Other public alerts
         create(CH_CRISIS, GROUP_PUBLIC, R.string.ch_crisis, R.string.ch_crisis_desc, NotificationManager.IMPORTANCE_HIGH) {
@@ -119,6 +124,8 @@ object Notifications {
     }
 
     private fun channel(ctx: Context, id: String): NotificationChannel? = nm(ctx).getNotificationChannel(id)
+
+    fun updatesBlocked(ctx: Context) = channel(ctx, CH_UPDATES)?.importance == NotificationManager.IMPORTANCE_NONE
 
     fun quakeChannelBypassesDnd(ctx: Context): Boolean = channel(ctx, CH_QUAKE)?.canBypassDnd() == true
 

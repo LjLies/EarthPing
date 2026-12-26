@@ -395,7 +395,7 @@ object AlertCenter {
         val known = reported.find(a)
         if (known != null && !shows(known, a)) return
         AlertHistory.add(app, a, null, note = if (q.isTest) "Test" else null, local = true, distanceKm = q.distanceKm, event = known?.key, at = q.user)
-        notifyReport(a, known, Notifications.CH_NOTICE, localTitle(q), localText(q))
+        notifyReport(a, known, Notifications.CH_NOTICE, localTitle(q), localText(q), q.effectiveMmi, "my location")
     }
 
     /** The user was warned about [q]: later reports of it, from any source, are not news. */
@@ -404,7 +404,7 @@ object AlertCenter {
         if (q.alert.source == Source.TEST) return
         val known = reported.byId(q.eventId) ?: reported.create(q.alert, q.eventId)
         known.add(q.alert)
-        known.told(q.magnitude)
+        known.told(q.magnitude, q.effectiveMmi, "my location")
         AlertHistory.remember(app, known)
     }
 
@@ -789,7 +789,8 @@ object AlertCenter {
                 append(" · ").append(str(R.string.est_intensity, Geo.roman(Geo.shakingMmi(q.magnitude, dist, q.depthKm))))
             }
         }
-        notifyReport(a, known, Notifications.CH_WATCHED, title, text)
+        val mmi = areaMmi ?: if (q?.magnitude != null && dist != null) Geo.shakingMmi(q.magnitude, dist, q.depthKm) else null
+        notifyReport(a, known, Notifications.CH_WATCHED, title, text, mmi, place.name)
     }
 
     /** Public and SOS alerts: only Google sends them. */
@@ -842,25 +843,31 @@ object AlertCenter {
 
     /**
      * Notifies a quake, or updates its notification if it is [known]. It makes a sound the first
-     * time and when it turns out clearly stronger, but never when the quake is old. Other updates
-     * are silent and don't bring back a notification that was dismissed. The age is given if the
+     * time, and another one when it turns out clearly stronger or is expected to shake [place]
+     * harder ([mmi]), but never when the quake is old. Other updates are silent and don't bring
+     * back a notification that was dismissed. The age is given if the
      * first report came late, not for a late revision of a timely one.
      */
-    private fun notifyReport(a: Alert, known: ReportedQuake?, channel: String, title: String, text: String) {
+    private fun notifyReport(a: Alert, known: ReportedQuake?, channel: String, title: String, text: String,
+                             mmi: Double? = null, place: String? = null) {
         val nm = app.getSystemService(NotificationManager::class.java)
         val quake = known ?: reported.create(a)
         val age = oldAge(a)
-        val sounds = age == null && (known == null || known.isStronger(a))
+        val sounds = age == null && (known == null || known.isStronger(a) || known.shakesHarder(mmi, place))
         if (known == null || sounds || nm.activeNotifications.any { it.id == otherNotificationId(quake.key) }) {
             // After a warning, its notification may still be there.
             active?.takeIf { it.eventId == quake.key }?.let {
                 nm.cancel(Notifications.ID_LOCAL_QUAKE)
                 nm.cancel(Notifications.ID_LOCAL_QUAKE + 1)
             }
-            if (known == null || sounds) quake.told(a.quake?.magnitude)
+            if (known == null || sounds) quake.told(a.quake?.magnitude, mmi, place)
             val receivedMs = AlertHistory.list().firstOrNull { it.event == quake.key }?.timeMs ?: System.currentTimeMillis()
             val cameLate = age != null && System.currentTimeMillis() - receivedMs <= age - OLD_MS
-            notifyOther(quake.key, channel, title, withAge(age.takeIf { cameLate }, text), silent = !sounds)
+            // A blocked channel would drop the update, so then it only goes without the sound.
+            val updates = known != null && sounds
+            val blocked = updates && Notifications.updatesBlocked(app)
+            notifyOther(quake.key, if (updates && !blocked) Notifications.CH_UPDATES else channel, title,
+                withAge(age.takeIf { cameLate }, text), silent = !sounds || blocked)
         }
         AlertHistory.remember(app, quake)
     }

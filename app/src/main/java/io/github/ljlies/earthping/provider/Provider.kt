@@ -95,4 +95,7 @@ object Providers {
     val byId = bundledProviders.associateBy { it.id }.also {
         require(it.size == bundledProviders.size) { "Duplicate provider ID" }
     }
+
+    /** The name of the source behind an [io.github.ljlies.earthping.alert.Alert.agency]: "server/provider" and maybe more. */
+    fun name(agency: String) = byId[agency.substringAfter('/').substringBefore('/')]?.displayName ?: agency.substringBefore('/')
 }

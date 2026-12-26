@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import io.github.ljlies.earthping.alert.Alert
 import io.github.ljlies.earthping.alert.AlertCenter
 import io.github.ljlies.earthping.alert.AlertHistory
+import io.github.ljlies.earthping.alert.Notifications
 import io.github.ljlies.earthping.alert.Quake
 import io.github.ljlies.earthping.alert.QuakeRules
 import io.github.ljlies.earthping.alert.ReportedQuakes
@@ -12,6 +13,7 @@ import io.github.ljlies.earthping.alert.Source
 import io.github.ljlies.earthping.feed.FeedAddress
 import io.github.ljlies.earthping.feed.FeedParser
 import io.github.ljlies.earthping.geo.LatLng
+import io.github.ljlies.earthping.provider.Providers
 import io.github.ljlies.earthping.provider.SeismicPortalProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,14 +46,15 @@ class ReportedQuakesTest {
         prefs.alarmSound = Prefs.SOUND_NONE
         prefs.raw.edit().putBoolean("tts", false).commit()
         prefs.watchedPlaces = listOf(WatchedPlace(Place("Tokyo", 35.68, 139.77), radiusKm = 100, rules = QuakeRules(minMagnitude = 4.0)))
+        Notifications.ensureChannels(app)
         AlertCenter.init(app)
         AlertHistory.clear(app)
         nm.cancelAll()
     }
 
-    private fun alert(source: Source, id: String, mag: Double, at: LatLng, ageS: Int = 54) =
+    private fun alert(source: Source, id: String, mag: Double, at: LatLng, ageS: Int = 54, depth: Double = 100.0) =
         Alert(source, FeedParser.key(source, id), Alert.Kind.EARTHQUAKE,
-            quake = Quake(mag, at, 100.0, now - ageS * 1000L, null, null, true))
+            quake = Quake(mag, at, depth, now - ageS * 1000L, null, null, true))
     private fun report(source: Source, id: String, mag: Double, at: LatLng, ageS: Int = 54) =
         AlertCenter.onFeedEvent(alert(source, id, mag, at, ageS))
     private fun cancel(id: String, into: String? = null, source: Source = shakePing) = AlertCenter.onFeedCancel(
@@ -85,6 +88,7 @@ class ReportedQuakesTest {
         // Small steps add up from the magnitude that sounded.
         report(emsc, "a", 5.1, located)
         assertFalse(silent())
+        assertEquals(Notifications.CH_UPDATES, shown().channelId)
         report(emsc, "a", 5.2, located)
         assertTrue(silent())
         // An estimate this much stronger isn't held back, even after an agency's report.
@@ -126,7 +130,7 @@ class ReportedQuakesTest {
         assertTrue(silent())
         assertEquals(1, AlertHistory.list().size)
         // Further apart, they are two.
-        report(shakePing, "c", 4.4, located, ageS = 10)
+        report(shakePing, "c", 4.4, located, ageS = 200)
         assertEquals(2, nm.activeNotifications.size)
     }
 
@@ -142,9 +146,83 @@ class ReportedQuakesTest {
         assertEquals("Withdrawn", entry().note)
     }
 
+    /** ShakePing may merge two detections into each other: both are cancelled, and the quake may return. */
+    @Test fun mergedIntoEachOther() {
+        report(shakePing, "a", 4.6, estimated)
+        report(shakePing, "b", 4.4, located)
+        cancel("a", into = "b")
+        cancel("b", into = "a")
+        assertEquals(1, nm.activeNotifications.size)
+        assertEquals(null, entry().note)
+        report(shakePing, "c", 4.7, located)
+        assertEquals("Earthquake near Tokyo M4.7", title())
+        assertTrue(silent())
+        cancel("c")
+        assertEquals(0, nm.activeNotifications.size)
+        assertEquals("Withdrawn", entry().note)
+    }
+
+    @Test fun warningMergedIntoEachOther() {
+        Prefs(app).manualLocation = LatLng(35.68, 139.77)
+        report(shakePing, "a", 6.0, estimated, ageS = 5)
+        report(shakePing, "b", 5.9, located, ageS = 6)
+        val warning = AlertCenter.active!!
+        cancel("a", into = "b")
+        cancel("b", into = "a")
+        assertFalse(warning.withdrawn)
+        report(shakePing, "c", 6.2, located, ageS = 5)
+        assertEquals(warning, AlertCenter.active)
+        assertEquals(6.2, entry().magnitude!!, 0.0)
+        cancel("c")
+        assertTrue(warning.withdrawn)
+    }
+
+    @Test fun soundsAgainWhenShakingIsExpectedToBeStronger() {
+        val tokyo = LatLng(35.68, 139.77)
+        Prefs(app).watchedPlaces = listOf(WatchedPlace(Place("Tokyo", tokyo.lat, tokyo.lon), radiusKm = 0, rules = QuakeRules(minMmi = 2)))
+        fun at(epicenter: LatLng) = AlertCenter.onFeedEvent(alert(emsc, "a", 5.0, epicenter, depth = 10.0))
+        val far = LatLng(35.68, 139.10)
+        at(far)
+        assertEquals(Notifications.CH_WATCHED, shown().channelId)
+        at(tokyo)
+        assertEquals(Notifications.CH_UPDATES, shown().channelId)
+        assertFalse(silent())
+        // Back and forth doesn't sound each time.
+        at(far)
+        at(tokyo)
+        assertTrue(silent())
+    }
+
+    @Test fun shakingTooWeakToFeelDoesNotSoundAgain() {
+        report(emsc, "a", 4.0, LatLng(35.68, 138.80))
+        report(emsc, "a", 4.4, LatLng(35.68, 139.77))
+        assertTrue(entry().toldMmi!! < 2.5)
+        assertTrue(silent())
+    }
+
+    @Test fun blockedUpdatesStayInPlaceSilently() {
+        report(shakePing, "a", 4.6, estimated)
+        nm.deleteNotificationChannel(Notifications.CH_UPDATES)
+        nm.createNotificationChannel(android.app.NotificationChannel(Notifications.CH_UPDATES, "x", NotificationManager.IMPORTANCE_NONE))
+        report(emsc, "a", 5.4, located)
+        assertEquals("Earthquake near Tokyo M5.4", title())
+        assertEquals(Notifications.CH_WATCHED, shown().channelId)
+        assertTrue(silent())
+    }
+
+    @Test fun remembersWhoReportedItFirst() {
+        report(shakePing, "a", 4.6, estimated)
+        report(emsc, "a", 4.3, located)
+        restart()
+        report(emsc, "a", 4.4, located)
+        assertEquals("ShakePing", Providers.name(entry().firstAgency!!))
+        assertEquals(SeismicPortalProvider.displayName, Providers.name(entry().shownAgency!!))
+        assertEquals("Google", Providers.name(Source.GOOGLE.name))
+    }
+
     @Test fun mergedIntoAnotherNotifiedQuake() {
         report(shakePing, "a", 4.6, estimated, ageS = 54)
-        report(shakePing, "b", 4.4, located, ageS = 10)
+        report(shakePing, "b", 4.4, located, ageS = 200)
         assertEquals(2, nm.activeNotifications.size)
         cancel("b", into = "a")
         assertEquals("Earthquake near Tokyo M4.6", title())
@@ -227,7 +305,7 @@ class ReportedQuakesTest {
         assertEquals("Earthquake near Tokyo M4.2", title())
         Prefs(app).manualLocation = LatLng(35.68, 139.77)
         report(shakePing, "a", 6.5, estimated, ageS = 5)
-        assertEquals(io.github.ljlies.earthping.alert.Notifications.ID_LOCAL_QUAKE, nm.activeNotifications.single().id)
+        assertEquals(Notifications.ID_LOCAL_QUAKE, nm.activeNotifications.single().id)
         assertEquals("my location", entry().where)
     }
 

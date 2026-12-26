@@ -45,11 +45,18 @@ data class HistoryEntry(
     val reports: Map<String, String> = emptyMap(),
     /** The highest magnitude the user was notified of. */
     val toldMagnitude: Double? = null,
+    /** The highest intensity the user was notified of, and the place it was for. */
+    val toldMmi: Double? = null,
+    val toldPlace: String? = null,
+    /** Who reported the earthquake first, as in [reports]. */
+    val firstAgency: String? = null,
 ) {
     /** From the earthquake to the first alert; null if unknown, or negative because of a wrong clock. */
     val delayMs: Long? get() = originMs?.let { timeMs + clockOffsetMs - it }?.takeIf { it >= 0 }
 
     val position: LatLng? get() = if (lat != null && lon != null) LatLng(lat, lon) else null
+    /** Who the values shown come from. */
+    val shownAgency: String? get() = reports[id]
     val isEarthquake get() = kind == "earthquake"
 }
 
@@ -86,7 +93,8 @@ object AlertHistory {
                         area = o.optJSONArray("a")?.let { readArea(it) }, source = o.optString("src").ifEmpty { null },
                         at = d("wlat")?.let { lat -> d("wlon")?.let { LatLng(lat, it) } }, clockOffsetMs = o.optLong("c", 0),
                         reports = o.optJSONObject("ids")?.let { r -> r.keys().asSequence().associateWith { r.getString(it) } }.orEmpty(),
-                        toldMagnitude = d("told"))
+                        toldMagnitude = d("told"),
+                        toldMmi = d("toldi"), toldPlace = o.optString("toldw").ifEmpty { null }, firstAgency = o.optString("first").ifEmpty { null })
                 }
             }
         } catch (_: Exception) {}
@@ -154,7 +162,8 @@ object AlertHistory {
                 lat = fresh.lat ?: old.lat, lon = fresh.lon ?: old.lon, expiresMs = fresh.expiresMs ?: old.expiresMs,
                 area = fresh.area ?: old.area, source = fresh.source ?: old.source,
                 revisions = old.revisions + 1, updatedMs = now,
-                reports = old.reports, toldMagnitude = old.toldMagnitude)
+                reports = old.reports, toldMagnitude = old.toldMagnitude, toldMmi = old.toldMmi,
+                toldPlace = old.toldPlace, firstAgency = old.firstAgency)
         } else {
             entries.add(0, fresh)
         }
@@ -178,7 +187,8 @@ object AlertHistory {
         init(ctx)
         val i = entries.indexOfFirst { it.event == q.key }
         if (i < 0) return
-        val e = entries[i].copy(reports = q.agencies, toldMagnitude = q.toldMagnitude)
+        val e = entries[i].copy(reports = q.agencies, toldMagnitude = q.toldMagnitude, toldMmi = q.toldMmi,
+            toldPlace = q.toldPlace, firstAgency = q.firstAgency)
         if (e == entries[i]) return
         entries[i] = e
         save()
@@ -236,6 +246,8 @@ object AlertHistory {
                     if (e.clockOffsetMs != 0L) put("c", e.clockOffsetMs)
                     if (e.reports.isNotEmpty()) put("ids", JSONObject(e.reports))
                     e.toldMagnitude?.let { put("told", it) }
+                    e.toldMmi?.let { put("toldi", it) }; e.toldPlace?.let { put("toldw", it) }
+                    e.firstAgency?.let { put("first", it) }
                 })
             }
             file.writeText(arr.toString())

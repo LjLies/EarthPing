@@ -10,6 +10,8 @@
     <string name="ch_status_desc">Uyarılar alınamadığında sizi bilgilendirir.</string>
     <string name="ch_watched">İzlenen yerlerdeki depremler</string>
     <string name="ch_watched_desc">İzlediğiniz yerlerin yakınındaki depremler.</string>
+    <string name="ch_updates">Deprem güncellemeleri</string>
+    <string name="ch_updates_desc">Daha önce bildirilen bir depremin belirgin şekilde daha güçlü olduğu anlaşıldı.</string>
     <string name="ch_quake">Deprem uyarısı (konumum)</string>
     <string name="ch_quake_desc">Bulunduğunuz yerde sarsıntı beklendiğinde sesli, tam ekran uyarı.</string>
     <string name="ch_info">Yakında deprem (konumum)</string>
@@ -387,6 +389,8 @@
     <string name="feed_world">Her yerdeki depremler</string>
     <string name="notif_world_quake">%1$s deprem: %2$s</string>
     <string name="notif_old_report">Eski bildirim: %s önce</string>
+    <string name="history_source">Kaynak: %s</string>
+    <string name="history_first_source">İlk bildiren: %s</string>
     <string name="warning_withdrawn">Deprem uyarısı geri çekildi</string>
     <string name="tts_withdrawn">Deprem uyarısı geri çekildi.</string>
     <string name="note_withdrawn">geri çekildi</string>

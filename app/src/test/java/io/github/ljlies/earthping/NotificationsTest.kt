@@ -24,7 +24,7 @@ class NotificationsTest {
         Notifications.ensureChannels(app)
         val byGroup = nm.notificationChannels.groupBy({ it.group }, { it.id })
         assertEquals(setOf("quakes", "public", "status"), byGroup.keys)
-        assertEquals(setOf(Notifications.CH_QUAKE, Notifications.CH_ALERT_SHOWN, Notifications.CH_NOTICE, Notifications.CH_WATCHED), byGroup["quakes"]!!.toSet())
+        assertEquals(setOf(Notifications.CH_QUAKE, Notifications.CH_ALERT_SHOWN, Notifications.CH_NOTICE, Notifications.CH_WATCHED, Notifications.CH_UPDATES), byGroup["quakes"]!!.toSet())
         assertEquals(setOf(Notifications.CH_CRISIS, Notifications.CH_WATCHED_PUBLIC), byGroup["public"]!!.toSet())
         assertTrue(Notifications.noticeChannelAudible(app))
     }
