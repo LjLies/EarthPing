@@ -1,0 +1,1 @@
+• Fixed a crash on every start on devices where the text-to-speech engine can't be used: EarthPing now runs without speech instead
