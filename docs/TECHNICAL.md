@@ -42,6 +42,8 @@ which ShakePing extends with revision numbers, a confidence level (1 to 3), a ma
 and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). One parser
 (`feed/FeedMessage.kt`) reads both. `feed/FeedAddress.kt` resolves the existing server
 preference through provider declarations. SeismicPortal supplies its fixed URL and aliases.
+The other sources have formats of their own, which their file in `provider/` turns into the
+same messages. ExpTech sends Server-Sent Events instead (`feed/EventStream.kt`).
 ShakePing parses `name:port` as `ws://name:port/realtime_events/v1` and uses `wss://`
 for a bare name or port 443. An empty field leaves the feed off.
 
@@ -67,8 +69,8 @@ for a bare name or port 443. An empty field leaves the feed off.
   server's pings, and sends its own with Google's heartbeat alarms, at the interval learned for
   the current network (see "Staying alive"); no answer within 30 s means the network dropped
   the connection, and it reconnects. The watchdog job pings it too, in case Google's
-  connection is down. The
-  parser, tracker and client use no Android classes, for a future desktop version.
+  connection is down. An event stream can't be pinged, so it counts as lost after 90 s of
+  silence. The parser, tracker and client use no Android classes, for a future desktop version.
 - **Push.** If the server's `hello` lists `push`, it also gives its VAPID key. With push on,
   EarthPing asks the UnifiedPush distributor for an endpoint bound to that key (the connector
   library makes the encryption keys on the phone), then sends

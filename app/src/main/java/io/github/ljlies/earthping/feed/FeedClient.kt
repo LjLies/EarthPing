@@ -11,14 +11,15 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * Keeps a WebSocket open to one earthquake feed (ShakePing or seismicportal.eu) and hands its
- * parsed messages to [listener]. Reconnects by itself with a growing delay.
+ * Keeps a connection open to one earthquake feed (a WebSocket, or an event stream for an https
+ * address) and hands its parsed messages to [listener]. Reconnects by itself with a growing delay.
  *
  * Keepalive: like Google's connection (ConnectionController), the phone sends its own pings
  * from exact alarms, which also fire in Doze, at the interval EarthPing has learned for the
  * current network, and calls the connection dead when no answer comes ([heartbeat]). A timer
  * inside the client would not do: its clock stops while the phone sleeps. Where there are no
- * alarms (a desktop), [selfPingMs] makes the client ping on its own.
+ * alarms (a desktop), [selfPingMs] makes the client ping on its own. An event stream cannot be
+ * pinged: it is dead when nothing has come for [EventStream.SILENCE_MS].
  *
  * Plain JVM code (Java-WebSocket, MIT); Android's side is in FeedConnection. [clock] must keep
  * running while the device sleeps (SystemClock.elapsedRealtime on Android).
@@ -47,7 +48,7 @@ class FeedClient(
         private set
 
     private val timer = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "feed").apply { isDaemon = true } }
-    private var ws: WebSocketClient? = null
+    @Volatile private var link: Link? = null
     private var retry: ScheduledFuture<*>? = null
     private var selfPing: ScheduledFuture<*>? = null
     private var failures = 0
@@ -57,7 +58,7 @@ class FeedClient(
 
     /** Sends a message to the server; false if not connected (it is not queued). */
     fun send(text: String): Boolean {
-        val s = ws ?: return false
+        val s = link ?: return false
         if (!connected) return false
         return try { s.send(text); true } catch (e: Exception) { false }
     }
@@ -67,15 +68,16 @@ class FeedClient(
      * connection (a network that silently dropped it) is replaced. [done] gets whether it was alive.
      */
     fun heartbeat(ackTimeoutMs: Long, done: (Boolean) -> Unit = {}) = timer.execute {
-        val s = ws
+        val s = link
         if (s == null || !connected) { done(false); return@execute }
         val sentAt = clock()
-        try { s.sendPing() } catch (e: Exception) { lost(s, "ping failed: ${e.message}"); done(false); return@execute }
+        try { s.ping() } catch (e: Exception) { lost(s, "ping failed: ${e.message}"); done(false); return@execute }
         timer.schedule({
-            if (s !== ws) return@schedule
-            val alive = lastRx >= sentAt
+            if (s !== link) return@schedule
+            val alive = if (s.canPing) lastRx >= sentAt else clock() - lastRx < EventStream.SILENCE_MS
             if (!alive) {
-                log("Feed: no answer to a ping within ${ackTimeoutMs / 1000} s: connection is dead")
+                log(if (s.canPing) "Feed: no answer to a ping within ${ackTimeoutMs / 1000} s: connection is dead"
+                    else "Feed: nothing received for ${EventStream.SILENCE_MS / 1000} s: connection is dead")
                 try { s.close() } catch (_: Exception) {}
                 lost(s, "dead connection")
             }
@@ -88,8 +90,8 @@ class FeedClient(
         if (stopped) return@execute
         retry?.cancel(false)
         selfPing?.cancel(false)
-        ws?.let { try { it.close() } catch (_: Exception) {} }
-        ws = null
+        link?.let { try { it.close() } catch (_: Exception) {} }
+        link = null
         if (connected) { connected = false; listener.onState(this, false) }
         failures = 0
         connect()
@@ -100,71 +102,96 @@ class FeedClient(
         timer.execute {
             retry?.cancel(false)
             selfPing?.cancel(false)
-            ws?.let { try { it.close(1000) } catch (_: Exception) {} }
-            ws = null
+            link?.let { try { it.close() } catch (_: Exception) {} }
+            link = null
             connected = false
             timer.shutdown()
         }
     }
 
-    private fun connect() {
-        if (stopped || ws != null) return
-        log("Feed: connecting to $url")
-        val s = object : WebSocketClient(URI(url), Draft_6455(), null, 15_000) {
-            override fun onOpen(handshake: ServerHandshake) = timer.execute {
-                if (this !== this@FeedClient.ws) return@execute
-                failures = 0
-                connected = true
-                lastRx = clock()
-                log("Feed: connected to ${source.name}")
-                listener.onState(this@FeedClient, true)
-                selfPingMs?.let { ms -> selfPing = timer.scheduleWithFixedDelay({ heartbeat(30_000) }, ms, ms, TimeUnit.MILLISECONDS) }
-            }
+    /** The connection of the moment: a WebSocket, or an event stream (which cannot be pinged). */
+    private abstract inner class Link(val canPing: Boolean) {
+        abstract fun open()
+        abstract fun close()
+        open fun send(text: String) { throw UnsupportedOperationException() }
+        open fun ping() {}
 
-            override fun onMessage(message: String) {
-                if (this !== this@FeedClient.ws) return
-                lastRx = clock()
-                val m = FeedParser.parse(message, source) ?: return
-                if (m is FeedMessage.Hello) {
-                    sendsCancel = "eew" in m.features
-                    log("Feed: ${m.server} ${m.version ?: ""} (${m.features.joinToString()})")
-                }
-                listener.onMessage(this@FeedClient, m)
+        fun opened() = timer.execute {
+            if (this !== link) return@execute
+            failures = 0
+            connected = true
+            lastRx = clock()
+            log("Feed: connected to ${source.name}")
+            listener.onState(this@FeedClient, true)
+            selfPingMs?.let { ms -> selfPing = timer.scheduleWithFixedDelay({ heartbeat(30_000) }, ms, ms, TimeUnit.MILLISECONDS) }
+        }
+
+        fun active() { if (this === link) lastRx = clock() }
+
+        fun received(text: String) {
+            if (this !== link) return
+            lastRx = clock()
+            val m = FeedParser.parse(text, source) ?: return
+            if (m is FeedMessage.Hello) {
+                sendsCancel = "eew" in m.features
+                log("Feed: ${m.server} ${m.version ?: ""} (${m.features.joinToString()})")
             }
+            listener.onMessage(this@FeedClient, m)
+        }
+    }
+
+    private inner class EventLink : Link(canPing = false) {
+        private val stream = EventStream(url, ::opened, ::active, ::received) { lost(this, it) }
+        override fun open() = stream.open()
+        override fun close() = stream.close()
+    }
+
+    private inner class SocketLink : Link(canPing = true) {
+        private val socket = object : WebSocketClient(URI(url), Draft_6455(), null, 15_000) {
+            override fun onOpen(handshake: ServerHandshake) = opened()
+            override fun onMessage(message: String) = received(message)
 
             // The server's pings and the answers to ours prove the connection is alive.
             override fun onWebsocketPing(conn: WebSocket, f: Framedata) {
-                lastRx = clock()
+                active()
                 super.onWebsocketPing(conn, f) // answers with a pong
             }
 
-            override fun onWebsocketPong(conn: WebSocket, f: Framedata) {
-                lastRx = clock()
-            }
+            override fun onWebsocketPong(conn: WebSocket, f: Framedata) = active()
 
             override fun onClose(code: Int, reason: String?, remote: Boolean) =
-                lost(this, if (remote) "closed by the server ($code ${reason.orEmpty()})" else "closed ($code ${reason.orEmpty()})")
+                lost(this@SocketLink, if (remote) "closed by the server ($code ${reason.orEmpty()})" else "closed ($code ${reason.orEmpty()})")
 
             override fun onError(ex: Exception) {
                 log("Feed: ${ex.javaClass.simpleName}: ${ex.message}")
             }
+        }.apply {
+            // No keepalive timer inside the library: see the class comment.
+            connectionLostTimeout = 0
         }
-        // No keepalive timer inside the library: see the class comment.
-        s.connectionLostTimeout = 0
-        ws = s
-        s.connect()
+
+        override fun open() = socket.connect()
+        override fun close() = socket.close()
+        override fun send(text: String) = socket.send(text)
+        override fun ping() = socket.sendPing()
     }
 
-    private fun lost(s: WebSocketClient, why: String) {
+    private fun connect() {
+        if (stopped || link != null) return
+        log("Feed: connecting to $url")
+        link = (if (url.startsWith("http", true)) EventLink() else SocketLink()).also { it.open() }
+    }
+
+    private fun lost(s: Link, why: String) {
         // After stop() the socket's own close still calls back here, once the timer has shut
         // down: there is nothing left to do, and timer.execute would throw.
         if (stopped) return
         timer.execute { lostOnTimer(s, why) }
     }
 
-    private fun lostOnTimer(s: WebSocketClient, why: String) {
-        if (s !== ws || stopped) return
-        ws = null
+    private fun lostOnTimer(s: Link, why: String) {
+        if (s !== link || stopped) return
+        link = null
         selfPing?.cancel(false)
         val wasConnected = connected
         connected = false

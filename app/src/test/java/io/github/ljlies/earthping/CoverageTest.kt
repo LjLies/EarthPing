@@ -24,7 +24,7 @@ class CoverageTest {
         assertEquals(Indication.FRINGE, jma[229])
         assertEquals(Indication.UNKNOWN, jma[663])
         assertEquals(Indication.UNKNOWN, jma[241])
-        assertEquals(setOf(Product.RAPID_REPORT, Product.CONTEXT),
+        assertEquals(setOf(Product.EARLY_WARNING, Product.RAPID_REPORT, Product.CONTEXT),
             bundledCoverage("p2pquake").map { it.id.product }.toSet())
         val google = bundledCoverage(GoogleProvider.id)
         assertEquals(578, google.single { it.id.source == "aea_help_list" }.candidates().size)

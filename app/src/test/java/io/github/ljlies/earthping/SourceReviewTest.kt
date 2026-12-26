@@ -181,4 +181,76 @@ class SourceReviewTest {
         assertNull(SourcePolicy(prefs).activeFeeds[SeismicPortalProvider])
         assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
     }
+
+    @Test fun arrivingWithoutAnyEarlyWarningSounds() {
+        prefs.serviceEnabled = true
+        prefs.manualLocationEnabled = true
+        Notifications.ensureChannels(app)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val tokyo = Place("Tokyo", 35.68, 139.77)
+        val athens = Place("Athens", 37.98, 23.73)
+        fun channel(): String? {
+            SourceReview.refresh(app)
+            return nm.activeNotifications.singleOrNull()?.notification?.channelId
+        }
+        prefs.manualLocation = athens.latLng
+        assertNull(channel())
+        // Only a watched place there: an extra, so quiet
+        prefs.watchedPlaces = listOf(WatchedPlace(tokyo))
+        assertEquals(Notifications.CH_REVIEW, channel())
+        // Travelling there, the same suggestions become the only early warning
+        prefs.manualLocation = tokyo.latLng
+        assertEquals(Notifications.CH_NO_WARNING, channel())
+        val extras = nm.activeNotifications.single().notification.extras.toString()
+        assertTrue("Wolfx" in extras)
+        assertFalse("Tokyo" in extras)
+        // Dismissed: not repeated. Back again within a day: quiet
+        nm.cancelAll()
+        assertNull(channel())
+        prefs.watchedPlaces = emptyList()
+        prefs.manualLocation = athens.latLng
+        assertNull(channel())
+        prefs.manualLocation = tokyo.latLng
+        assertEquals(Notifications.CH_REVIEW, channel())
+        // With one of them approved, the other is an extra
+        SourcePolicy(prefs).save(WolfxProvider, SourceMode.AUTOMATIC, WolfxProvider.URL)
+        assertTrue(SourcePolicy(prefs).missingWarnings.isEmpty())
+        assertTrue(SourcePolicy(prefs).pending.isNotEmpty())
+    }
+
+    @Test fun resetForgetsSourcesAndReviewsButKeepsPlaces() {
+        prefs.serviceEnabled = true
+        prefs.manualLocationEnabled = true
+        prefs.manualLocation = Place("Tokyo", 35.68, 139.77).latLng
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Athens", 37.98, 23.73)))
+        prefs.feedServer = "localhost:38002"
+        val server = SourcePolicy(prefs).pushServer
+        prefs.raw.edit().putBoolean("feed_push", true).apply()
+        prefs.pushRegisteredServer = server
+        SourcePolicy(prefs).save(WolfxProvider, SourceMode.ALWAYS, WolfxProvider.URL)
+        SourcePolicy(prefs).save(P2PQuakeProvider, SourceMode.DISABLED, null)
+        SourcePolicy(prefs).save(GoogleProvider, SourceMode.DISABLED, null)
+        Notifications.ensureChannels(app)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+        val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        repeat(2) {
+            nm.cancelAll()
+            fragment.findPreference<Preference>("reset_sources")!!.performClick()
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val policy = SourcePolicy(prefs)
+            assertTrue(policy.approved.isEmpty())
+            assertTrue(policy.googleEnabled)
+            assertTrue(Providers.byId.values.all { policy.mode(it) == SourceMode.AUTOMATIC })
+            assertEquals(setOf(P2PQuakeProvider, WolfxProvider), policy.pending.toSet())
+            assertFalse(prefs.feedPush)
+            assertNull(prefs.pushRegisteredServer)
+            // It sounds again each time
+            assertTrue(nm.activeNotifications.any { it.notification.channelId == Notifications.CH_NO_WARNING })
+        }
+        assertEquals(server, prefs.raw.getString("draft_shakeping", null))
+        assertEquals("Athens", prefs.watchedPlaces.single().place.name)
+        assertTrue(prefs.disclaimerShown)
+    }
 }

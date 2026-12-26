@@ -45,12 +45,15 @@ object FeedParser {
      * one bad message must never stop the others.
      */
     fun parse(text: String, source: Source): FeedMessage? = try {
-        parse(JSONObject(text), source)
+        val message = JSONObject(text)
+        val provider = source.provider
+        if (provider != null) provider.parse(message, source) else standard(message, source)
     } catch (e: org.json.JSONException) {
         null
     }
 
-    private fun parse(o: JSONObject, source: Source): FeedMessage? {
+    /** seismicportal.eu's format with ShakePing's extensions. */
+    fun standard(o: JSONObject, source: Source): FeedMessage? {
         val action = o.optString("action")
         return when (action) {
             "create", "update", "remove" -> o.optJSONObject("data")?.let { event(it, source) }?.let { FeedMessage.Event(action, it) }
@@ -116,13 +119,45 @@ object FeedParser {
         null
     }
 
-    private fun JSONObject.optDoubleOrNull(k: String): Double? =
-        if (has(k) && !isNull(k)) optDouble(k).takeIf { !it.isNaN() } else null
     private fun JSONObject.optIntOrNull(k: String): Int? = optDoubleOrNull(k)?.toInt()
     private fun JSONObject.optLongOrNull(k: String): Long? =
         if (has(k) && !isNull(k) && get(k) is Number) getLong(k) else null
     private fun org.json.JSONArray.optDoubleOrNull(i: Int): Double? = optDouble(i).takeIf { !it.isNaN() }
+
+    /**
+     * An earthquake from a provider with its own format. Null without a usable position, magnitude
+     * and time: agencies send placeholders (-200, -1) until they have located an earthquake.
+     */
+    fun quake(source: Source, id: String, lat: Double?, lon: Double?, magnitude: Double?, depthKm: Double?,
+              originMs: Long?, updatedMs: Long? = null, revision: Int? = null, confidence: Int? = null,
+              region: String? = null, earthquake: Boolean = true): FeedMessage? =
+        if (id.isEmpty()) null else quakeWithKey(source, key(source, id), lat, lon, magnitude, depthKm,
+            originMs, updatedMs, revision, confidence, region, earthquake)
+
+    /** As [quake], with an ID that is already unique, such as one that several relays share. */
+    fun quakeWithKey(source: Source, key: String, lat: Double?, lon: Double?, magnitude: Double?, depthKm: Double?,
+                     originMs: Long?, updatedMs: Long? = null, revision: Int? = null, confidence: Int? = null,
+                     region: String? = null, earthquake: Boolean = true): FeedMessage? {
+        if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+        if (magnitude == null || magnitude !in -5.0..10.0 || originMs == null) return null
+        return FeedMessage.Event("update", Alert(
+            source = source,
+            id = key,
+            kind = if (earthquake) Alert.Kind.EARTHQUAKE else Alert.Kind.OTHER,
+            quake = Quake(Math.round(magnitude * 10) / 10.0, LatLng(lat, lon), depthKm?.takeIf { it >= 0 },
+                originMs, waveSpeedMps = null, shakingDurationS = null, showMagnitude = true),
+            updatedMs = updatedMs, revision = revision, confidence = confidence, regionName = region?.ifEmpty { null },
+        ))
+    }
+
+    /** "2026/12/18 20:14:26" or "2026-12-18 20:14:26.0", on a clock [offsetHours] ahead of UTC. */
+    fun localTime(s: String, offsetHours: Int): Long? =
+        time(s.trim().replace('/', '-').replace(' ', 'T'))?.minus(offsetHours * 3600_000L)
 }
+
+/** Also reads a number sent as text. */
+internal fun JSONObject.optDoubleOrNull(k: String): Double? =
+    if (has(k) && !isNull(k)) optDouble(k).takeIf { it.isFinite() } else null
 
 /** What the app sends to a ShakePing server (seismicportal.eu takes nothing). */
 object FeedRequest {
