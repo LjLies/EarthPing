@@ -9,6 +9,7 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.EventLog
 import io.github.ljlies.earthping.R
@@ -57,7 +58,8 @@ class LogActivity : AppCompatActivity() {
     private fun refresh() {
         val log = EventLog.snapshot()
         findViewById<TextView>(R.id.details).text = diagnostics.details() + "\n\n" + diagnostics.header() + "\n" + diagnostics.technical()
-        findViewById<TextView>(R.id.log).text = if (log.isEmpty()) getString(R.string.log_empty) else log.reversed().joinToString("\n")
+        findViewById<TextView>(R.id.log).text = log.reversed().joinToString("\n")
+        findViewById<View>(R.id.log_empty).isVisible = log.isEmpty()
         findViewById<View>(R.id.clear).isEnabled = log.isNotEmpty()
     }
 }

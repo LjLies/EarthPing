@@ -105,7 +105,7 @@ class LogShareTest {
         ShadowLooper.idleMainLooper()
         assertTrue(EventLog.snapshot().isEmpty())
         assertFalse(activity.findViewById<View>(R.id.clear).isEnabled)
-        assertEquals("Nothing yet", activity.findViewById<TextView>(R.id.log).text.toString())
+        assertEquals("Nothing yet", activity.findViewById<TextView>(R.id.log_empty).takeIf { it.isShown }?.text.toString())
     }
 
     @Test fun oldLinesGetTheirYear() {
