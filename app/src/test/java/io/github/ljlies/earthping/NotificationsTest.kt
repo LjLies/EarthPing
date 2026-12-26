@@ -27,5 +27,7 @@ class NotificationsTest {
         assertEquals(setOf(Notifications.CH_QUAKE, Notifications.CH_ALERT_SHOWN, Notifications.CH_NOTICE, Notifications.CH_WATCHED, Notifications.CH_UPDATES), byGroup["quakes"]!!.toSet())
         assertEquals(setOf(Notifications.CH_CRISIS, Notifications.CH_WATCHED_PUBLIC), byGroup["public"]!!.toSet())
         assertTrue(Notifications.noticeChannelAudible(app))
+        // Deleting a channel also removes its notifications and brings back its old settings.
+        assertTrue(nm.notificationChannels.none { it.id in Notifications.OBSOLETE_IDS })
     }
 }

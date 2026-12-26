@@ -322,7 +322,7 @@ class ReportedQuakesTest {
             ShadowLooper.idleMainLooper(10, java.util.concurrent.TimeUnit.SECONDS)
             return title() + " " + shown().channelId + " " + silent()
         }
-        assertEquals("TEST Earthquake near Tokyo M5.5 quake_updates false", run(0.5f))
+        assertEquals("TEST Earthquake near Tokyo M5.5 ${Notifications.CH_UPDATES} false", run(0.5f))
         assertEquals("TEST Earthquake near Tokyo M5.1 watched true", run(0.1f))
         assertEquals("TEST Earthquake near Tokyo M4.0 watched true", run(-1f))
     }

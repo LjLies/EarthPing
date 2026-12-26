@@ -40,14 +40,14 @@ object Notifications {
     const val CH_ALERT_SHOWN = "alert_on_screen"
     const val CH_WATCHED = "watched"
     /** A quake already notified that turns out clearly stronger: its notification moves here, for another sound. */
-    const val CH_UPDATES = "quake_updates"
+    const val CH_UPDATES = "quake_stronger"
     /** Public alerts (floods, storms…) for my location and for watched places. */
     const val CH_CRISIS = "crisis"
     const val CH_WATCHED_PUBLIC = "watched_public"
 
-    /** Channels of older versions that are no longer used. */
+    /** Channels of older versions, deleted at every start: a new channel can't reuse one of these IDs. */
     private val OBSOLETE_PREFIXES = listOf("quake_info_", "crisis_local_", "quake_local_")
-    private val OBSOLETE_IDS = listOf("quake_notice", "quake_updates", "quake_notice_chime_always", "quake_updates_headsup")
+    internal val OBSOLETE_IDS = listOf("quake_notice", "quake_updates", "quake_notice_chime_always", "quake_updates_headsup")
 
     const val ID_SERVICE = 1
     const val ID_STATUS = 2
