@@ -25,7 +25,8 @@ import io.github.ljlies.earthping.service.ServiceStatus
 
 internal data class Route(
     val provider: Provider,
-    val scope: Int,
+    /** How much of its circle this source checks. Null without a circle: then it is the place itself. */
+    val scope: Int?,
     val status: Int,
     val server: String? = null,
     val limitedPush: Boolean = false,
@@ -65,7 +66,7 @@ internal class Monitoring(
                     connected && cell.topic in topics -> R.string.monitor_live
                     else -> R.string.feed_not_connected
                 }
-                add(Route(provider, if (circle) R.string.centre_only else R.string.monitor_cell, status,
+                add(Route(provider, if (circle) R.string.centre_only else null, status,
                     warning = policy.warns(provider, point.latLng, watch?.radiusKm ?: 0, SourcePolicy.COUNTRY_KM)))
             }
             for ((provider, url) in policy.activeFeeds) {
@@ -80,7 +81,7 @@ internal class Monitoring(
                     limited -> R.string.live_rules
                     else -> R.string.monitor_push_expired
                 }
-                add(Route(provider, if (circle) R.string.monitor_circle else R.string.monitor_point,
+                add(Route(provider, if (circle) R.string.monitor_circle else null,
                     status, FeedAddress.label(url), limited,
                     policy.warns(provider, point.latLng, watch?.radiusKm ?: 0)))
             }
@@ -163,8 +164,7 @@ internal fun showMonitoring(context: Context, prefs: Prefs, id: String?) {
             else -> R.string.monitor_unlisted
         }
         line(context.getString(product) + " · " + context.getString(route.status))
-        // Without a circle every source checks the place itself, so there is nothing to tell apart
-        if (route.available && (watch?.radiusKm ?: 0) > 0) line(context.getString(route.scope))
+        if (route.available) route.scope?.let { line(context.getString(it)) }
         route.server?.let { line(it).textSize = 12f }
         if (route.limitedPush && route.available) line(context.getString(R.string.live_rules))
     }

@@ -531,8 +531,6 @@
     <string name="monitor_push">Waiting for push</string>
     <string name="monitor_no_slot">All slots in use</string>
     <string name="monitor_circle">Checks your whole circle</string>
-    <string name="monitor_point">Checks shaking at this point</string>
-    <string name="monitor_cell">Your point</string>
     <string name="monitor_unlisted">Not known to cover this place</string>
     <string name="monitor_note">This snapshot uses your saved settings. A connection cannot guarantee advance notice.</string>
     <string name="source_connected">Connected</string>

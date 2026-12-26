@@ -106,7 +106,8 @@ class MonitoringTest {
             }
             val home = texts(null)
             assertTrue(home.contains(activity.getString(R.string.warning_connected)))
-            assertFalse(home.contains(activity.getString(R.string.monitor_cell)))
+            assertNull(Monitoring(prefs).routes(null).first().scope)
+            assertFalse(home.contains(activity.getString(R.string.centre_only)))
             assertTrue(texts(watches.first().id).contains(activity.getString(R.string.centre_only)))
         } finally {
             ServiceStatus.state = ServiceStatus.State.STOPPED
