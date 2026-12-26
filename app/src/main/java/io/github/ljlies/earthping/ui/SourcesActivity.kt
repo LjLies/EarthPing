@@ -9,6 +9,7 @@ import android.text.InputType
 import android.widget.EditText
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.ljlies.earthping.Prefs
@@ -50,7 +51,7 @@ private class SourceRow(context: Context) : Preference(context) {
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
-        holder.findViewById(R.id.source_offline)?.visibility = if (offline) View.VISIBLE else View.GONE
+        holder.findViewById(R.id.source_offline)?.visibility = if (offline) View.VISIBLE else View.INVISIBLE
     }
 }
 
@@ -60,9 +61,14 @@ class SourcesFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
-        // Warnings first, then alphabetically
-        for (provider in Providers.byId.values.sortedBy { Product.EARLY_WARNING !in it.products }) {
-            preferenceScreen.addPreference(SourceRow(requireContext()).apply {
+        fun group(heading: Int?) = PreferenceCategory(requireContext()).apply {
+            heading?.let { setTitle(it) }
+            preferenceScreen.addPreference(this)
+        }
+        val (warnings, reports) = Providers.byId.values.partition { Product.EARLY_WARNING in it.products }
+        for ((heading, providers) in listOf(R.string.source_warning to warnings, R.string.source_catalogue to reports)) {
+            val group = group(heading)
+            for (provider in providers) group.addPreference(SourceRow(requireContext()).apply {
                 key = provider.id
                 title = provider.displayName
                 setIcon(if (Product.EARLY_WARNING in provider.products) R.drawable.ic_early_warning else R.drawable.ic_pref_log)
@@ -70,7 +76,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 setOnPreferenceClickListener { edit(provider); true }
             })
         }
-        preferenceScreen.addPreference(Preference(requireContext()).apply {
+        group(null).addPreference(Preference(requireContext()).apply {
             key = "reset_sources"
             isPersistent = false
             title = getString(R.string.source_reset)
@@ -124,7 +130,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 else -> R.string.source_push_unregistered
             }
             val state = when {
-                mode == SourceMode.DISABLED -> R.string.chip_off
+                mode == SourceMode.DISABLED -> null
                 provider in pending -> when (policy.reasonFor(provider)) {
                     Reason.WORLD -> R.string.source_world
                     Reason.REGION -> R.string.source_region
@@ -135,19 +141,22 @@ class SourcesFragment : PreferenceFragmentCompat() {
                 !managed && provider !in policy.activeFeeds -> R.string.source_standby
                 !prefs.serviceEnabled -> R.string.state_disabled
                 managed && ServiceStatus.state == ServiceStatus.State.CONNECTED -> R.string.source_connected
-                managed && ServiceStatus.state == ServiceStatus.State.CONNECTING -> R.string.fg_connecting
+                managed && ServiceStatus.state == ServiceStatus.State.CONNECTING -> R.string.state_connecting
                 status == FeedConnection.SLEEPING && push == R.string.source_push_registered -> R.string.source_stream_idle
                 status == FeedConnection.SLEEPING -> R.string.feed_not_connected
                 status != null -> R.string.source_stream_live
+                server != null && FeedConnection.connecting(server) -> R.string.state_connecting
                 push == R.string.source_push_registered -> R.string.source_stream_offline
                 else -> R.string.feed_not_connected
             }
-            val product = if (Product.EARLY_WARNING in provider.products) R.string.source_warning else R.string.source_catalogue
             findPreference<SourceRow>(provider.id)?.apply {
                 offline = state == R.string.feed_not_connected
-                summary = getString(product) + " · " + getString(state) + "\n" +
-                    listOfNotNull(choices[mode.ordinal], server?.let(FeedAddress::label)).joinToString(" · ") +
-                    (push?.let { "\n" + getString(it) } ?: "")
+                summary = listOfNotNull(
+                    listOfNotNull(choices[mode.ordinal], state?.let(::getString)).joinToString(" · "),
+                    // Only where the user chose the address
+                    server?.takeIf { provider.endpoint is Endpoint.Editable }?.let(FeedAddress::label),
+                    push?.let(::getString)
+                ).joinToString("\n")
             }
         }
     }
@@ -211,7 +220,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
             }
             MaterialAlertDialogBuilder(requireContext()).setTitle(provider.displayName)
                 .setMessage(message).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.save) { _, _ ->
+                .setPositiveButton(if (mode == SourceMode.DISABLED) R.string.source_turn_off else R.string.source_connect) { _, _ ->
                     if (old.approved[provider] == SourcePolicy(prefs).approved[provider]) applyChoice(provider, mode, address)
                     refresh()
                 }.show()

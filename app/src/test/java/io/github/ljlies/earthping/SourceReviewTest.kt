@@ -56,6 +56,23 @@ class SourceReviewTest {
         checkStatus(R.string.source_push_unregistered)
     }
 
+    @Test fun aNewSourceIsConnectingUntilAnAttemptFails() {
+        prefs.serviceEnabled = true
+        SourcePolicy(prefs).save(SeismicPortalProvider, SourceMode.ALWAYS, SeismicPortalProvider.URL)
+        // The service is running but hasn't opened this connection yet
+        io.github.ljlies.earthping.feed.FeedConnection.instance = io.github.ljlies.earthping.feed.FeedConnections(app)
+        try {
+            val activity = Robolectric.buildActivity(SourcesActivity::class.java).setup().get()
+            val fragment = activity.supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+            fun summary() = fragment.findPreference<Preference>(SeismicPortalProvider.id)!!.summary.toString()
+            assertTrue(summary(), summary().contains(activity.getString(R.string.state_connecting)))
+            io.github.ljlies.earthping.feed.FeedConnection.instance = null
+            io.github.ljlies.earthping.service.ServiceStatus.changed()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            assertTrue(summary(), summary().contains(activity.getString(R.string.feed_not_connected)))
+        } finally { io.github.ljlies.earthping.feed.FeedConnection.instance = null }
+    }
+
     @Test fun modeOnlyEditKeepsConsentAndEndpoint() {
         prefs.feedServer = "ljlbox:38002"
         val recipient = SourcePolicy(prefs).pushServer!!

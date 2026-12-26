@@ -533,6 +533,8 @@
     <string name="monitor_circle">Checks your whole circle</string>
     <string name="monitor_unlisted">Not known to cover this place</string>
     <string name="monitor_note">This snapshot uses your saved settings. A connection cannot guarantee advance notice.</string>
+    <string name="source_connect">Connect</string>
+    <string name="source_turn_off">Disable</string>
     <string name="source_connected">Connected</string>
     <string name="source_warning">Early warning</string>
     <string name="source_catalogue">Reports only</string>

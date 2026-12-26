@@ -28,7 +28,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
     private val prefs = Prefs(ctx)
     private val main = Handler(Looper.getMainLooper())
     private var url: String? = null
-    private var client: FeedClient? = null
+    @Volatile private var client: FeedClient? = null
     /** When something last happened on the feed (connected, an event passed on), elapsed time. */
     @Volatile private var lastActivity = 0L
     /** The last register message sent, to tell when the filters changed. */
@@ -36,6 +36,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
 
     @Volatile var state: String? = null
         private set
+    val connecting get() = client?.connecting == true
     private var pushOffered = false
     private var serverIntensityVersion: Int? = null
 
@@ -224,6 +225,7 @@ class FeedConnection(private val ctx: Context) : FeedClient.Listener {
             internal set
         val status get() = instance?.status
         fun statusFor(url: String) = instance?.statusFor(url)
+        fun connecting(url: String) = instance?.connecting(url) == true
 
         /** Shared by the WebSocket and push. Feed event IDs include the source. */
         private val tracker = FeedTracker()

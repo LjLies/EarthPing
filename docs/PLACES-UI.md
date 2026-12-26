@@ -88,6 +88,12 @@ circle. Check that My location keeps its slot. Turn off alerts and verify that
 the waves are crossed out. With push enabled, disabling the catalogue must leave the
 warning server and registration intact.
 
+### Places list
+
+A row says the place's radius and rules, then in words whether early warning works.
+Coordinates are in the editor. "Add a place" floats over the list; check that the last
+row scrolls clear of it. A TV has the button above the list instead.
+
 ### Source setup
 
 Changing Automatic to Always enabled or back keeps approval for the same recipient.
@@ -100,6 +106,8 @@ consent before making a connection.
 
 The waves by My location and by a watched place open the same kind of saved snapshot.
 The editor has no button for it: the snapshot doesn't cover unsaved changes. Check that the summary explains how to recover from exhausted slots,
-a disconnected warning source and disabled alerts. The Sources list shows the
-product on the left and a crossed-out cloud for a missing connection on the right.
+a disconnected warning source and disabled alerts. The Sources list has a
+heading for early warning sources and one for reports only. A crossed-out cloud on the
+right means that connecting failed. Enable a source and check that it says "Connecting…"
+without the cloud, then "Live feed connected", and that nothing moves in between.
 A disabled source or a source on standby should have no crossed-out cloud.

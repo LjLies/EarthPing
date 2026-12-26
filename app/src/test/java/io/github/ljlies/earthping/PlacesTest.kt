@@ -97,7 +97,7 @@ class PlacesTest {
         main.selectTab(R.id.tab_places)
         val list = main.findViewById<LinearLayout>(R.id.watched_list)
         assertEquals(3, list.childCount)
-        main.findViewById<View>(R.id.add_place).performClick()
+        main.findViewById<View>(R.id.add_place_inline).performClick()
         controller.pause()
         val add = Robolectric.buildActivity(LocationActivity::class.java, shadowOf(main).nextStartedActivity).setup().get()
         val save = add.findViewById<Button>(R.id.save)

@@ -19,8 +19,8 @@ import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.WatchedPlace
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.service.ListenerService
-import java.util.Locale
 import io.github.ljlies.earthping.service.ServiceStatus
+import java.util.Locale
 
 /** My location stays first. Only the watched list is reorderable. */
 class PlacesFragment : Fragment(R.layout.fragment_places) {
@@ -31,7 +31,11 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         view.findViewById<View>(R.id.edit_my_location).setOnClickListener {
             startActivity(Intent(requireContext(), LocationActivity::class.java))
         }
-        view.findViewById<Button>(R.id.add_place).setOnClickListener {
+        // A floating button, or on a TV one within the page, where the remote gets to it in order
+        val tv = Tv.isTv(requireContext())
+        val (add, other) = listOf(R.id.add_place, R.id.add_place_inline).let { if (tv) it.reversed() else it }
+        view.findViewById<View>(other).visibility = View.GONE
+        view.findViewById<View>(add).setOnClickListener {
             startActivity(LocationActivity.watched(requireContext(), null))
         }
     }
@@ -79,26 +83,30 @@ class PlacesFragment : Fragment(R.layout.fragment_places) {
         for (i in 0 until list.childCount) {
             val row = list.getChildAt(i)
             val entry = entries[row.tag as String] ?: continue
-            val point = entry.place
             val routes = snapshot.routes(entry)
             val warning = routes.any { it.earlyWarning }
-            bindWave(row.findViewById(R.id.warning_wave), entry.id, point.name, warning)
+            bindWave(row.findViewById(R.id.warning_wave), entry.id, entry.place.name, warning)
             val hasFeed = snapshot.policy.activeFeeds.isNotEmpty()
             val note = when {
                 routes.none { it.status != R.string.monitor_no_slot } -> R.string.no_place_source
-                entry.requireEarlyWarning && !warning ->
-                    if (routes.any { it.available }) R.string.monitor_reports_only else R.string.monitor_no_warning
                 !hasFeed && entry.radiusKm > 0 -> R.string.centre_only
                 routes.any { it.limitedPush } -> R.string.live_rules
                 else -> null
             }
-            row.findViewById<TextView>(R.id.row_detail).text = listOfNotNull(
-                String.format(Locale.US, "%.3f, %.3f", point.lat, point.lon),
+            val rules = listOfNotNull(
                 if (entry.radiusKm > 0) getString(R.string.watch_km, entry.radiusKm) else null,
                 if (hasFeed) entry.rules.minMmi?.let { "MMI " + Geo.roman(it.toDouble()) + "+" } else null,
                 if (hasFeed) entry.rules.minMagnitude?.let { "M$it+" } else null,
                 note?.let { getString(it) }
             ).joinToString(" · ")
+            val state = when {
+                warning -> R.string.warning_connected
+                routes.any { it.available } -> R.string.source_catalogue
+                routes.any { it.status == R.string.state_connecting } -> R.string.state_connecting
+                else -> R.string.monitor_no_warning
+            }
+            row.findViewById<TextView>(R.id.row_detail).text =
+                listOf(rules, getString(state)).filter { it.isNotEmpty() }.joinToString("\n")
         }
     }
 

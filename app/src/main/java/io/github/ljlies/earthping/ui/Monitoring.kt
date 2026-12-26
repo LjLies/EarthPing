@@ -40,6 +40,7 @@ internal data class Route(
 /** One snapshot for all rows. Planned cells alone do not imply a live connection. */
 internal class Monitoring(
     prefs: Prefs,
+    private val feedConnecting: (String) -> Boolean = FeedConnection.Companion::connecting,
     private val feedState: (String) -> String? = FeedConnection.Companion::statusFor,
 ) {
     val watches = prefs.watchedPlaces
@@ -64,6 +65,7 @@ internal class Monitoring(
                     !enabled -> R.string.state_disabled
                     cell == null -> R.string.monitor_no_slot
                     connected && cell.topic in topics -> R.string.monitor_live
+                    ServiceStatus.state == ServiceStatus.State.CONNECTING -> R.string.state_connecting
                     else -> R.string.feed_not_connected
                 }
                 add(Route(provider, if (circle) R.string.centre_only else null, status,
@@ -75,6 +77,7 @@ internal class Monitoring(
                 val limited = push == url && watch != null && watch.id in incomplete
                 val status = when {
                     !enabled -> R.string.state_disabled
+                    state == null && feedConnecting(url) -> R.string.state_connecting
                     state == null -> R.string.feed_not_connected
                     state != FeedConnection.SLEEPING -> R.string.monitor_live
                     url == push && registered && !limited -> R.string.monitor_push

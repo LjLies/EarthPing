@@ -55,6 +55,7 @@ SPDX-License-Identifier = "MIT"
 # Each file names its symbol; only the tint, size and wrapper are ours.
 [[annotations]]
 path = [
+  "app/src/main/res/drawable/ic_add.xml",
   "app/src/main/res/drawable/ic_alert_off.xml",
   "app/src/main/res/drawable/ic_arrow_back.xml",
   "app/src/main/res/drawable/ic_arrow_down.xml",
