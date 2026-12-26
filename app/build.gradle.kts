@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.ljlies.earthping"
         minSdk = 26
         targetSdk = 35
-        versionCode = 70003
-        versionName = "0.7.0-beta3"
+        versionCode = 70004
+        versionName = "0.7.0-beta4"
         // Only the app's own languages, so library texts match the rest of the app
         resourceConfigurations += listOf("en", "it", "es", "tr", "el", "in", "b+zh+Hant")
     }
