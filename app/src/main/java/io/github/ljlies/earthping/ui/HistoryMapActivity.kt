@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import io.github.ljlies.earthping.Prefs
 import io.github.ljlies.earthping.R
 import io.github.ljlies.earthping.alert.AlertHistory
+import io.github.ljlies.earthping.provider.Providers
 import io.github.ljlies.earthping.alert.HistoryEntry
 import io.github.ljlies.earthping.geo.Geo
 import io.github.ljlies.earthping.geo.LatLng
@@ -163,6 +164,11 @@ class HistoryMapActivity : AppCompatActivity() {
         }
         if (e.revisions > 0 && e.updatedMs != null) {
             lines += resources.getQuantityString(R.plurals.history_updated, e.revisions, e.revisions, tf.format(Date(e.updatedMs)))
+        }
+        e.shownAgency?.let { Providers.name(it) }?.let { source ->
+            val first = e.firstAgency?.let { Providers.name(it) }?.takeIf { it != source }
+            lines += unsplit(listOfNotNull(getString(R.string.history_source, source),
+                first?.let { getString(R.string.history_first_source, it) }).joinToString(" · "))
         }
         e.note?.let { lines += StatusFragment.noteLabel(this, it) }
         return lines.joinToString("\n")

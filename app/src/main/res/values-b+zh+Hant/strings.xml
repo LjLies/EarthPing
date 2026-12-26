@@ -10,6 +10,8 @@
     <string name="ch_status_desc">無法接收警報時通知你。</string>
     <string name="ch_watched">關注地點的地震</string>
     <string name="ch_watched_desc">你關注的地點附近發生的地震。</string>
+    <string name="ch_updates">地震更新</string>
+    <string name="ch_updates_desc">先前通知過的地震，規模或震度明顯更大。</string>
     <string name="ch_quake">地震警報（我的位置）</string>
     <string name="ch_quake_desc">預計你所在位置將有搖晃時，發出響亮的全螢幕警報。</string>
     <string name="ch_info">附近地震（我的位置）</string>
@@ -102,6 +104,9 @@
     <string name="test_magnitude">規模</string>
     <string name="test_quiet">安靜測試（無警報音）</string>
     <string name="test_start">排定測試警報</string>
+    <string name="test_update">更新</string>
+    <string name="test_notification">傳送測試通知</string>
+    <string name="test_notification_desc">關注地點發生地震時的通知，10 秒後更新。</string>
     <string name="test_scheduled">%d 秒後發出測試警報</string>
     <string name="seconds_short">%d 秒</string>
     <string name="recent_alerts">最近的警報</string>
@@ -379,6 +384,8 @@
     <string name="feed_world">全球地震</string>
     <string name="notif_world_quake">%1$s 地震：%2$s</string>
     <string name="notif_old_report">舊報告：%s前</string>
+    <string name="history_source">來源：%s</string>
+    <string name="history_first_source">最先報告：%s</string>
     <string name="warning_withdrawn">地震警報已撤回</string>
     <string name="tts_withdrawn">地震警報已撤回。</string>
     <string name="note_withdrawn">已撤回</string>

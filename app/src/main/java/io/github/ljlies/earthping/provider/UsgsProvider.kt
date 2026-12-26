@@ -47,5 +47,7 @@ object UsgsProvider : Provider {
             earthquake = p.optString("event-type", "earthquake") == "earthquake")
     }
 
-    override fun agency(alert: Alert) = "$id/" + alert.id.substringAfter('#').substringBefore(':')
+    private fun network(alert: Alert) = alert.id.substringAfter('#').substringBefore(':')
+    override fun agency(alert: Alert) = "$id/${network(alert)}"
+    override fun automatic(alert: Alert) = network(alert) == "ew"
 }

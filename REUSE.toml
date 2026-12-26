@@ -104,9 +104,9 @@ precedence = "override"
 SPDX-FileCopyrightText = "Google LLC"
 SPDX-License-Identifier = "Apache-2.0"
 
-# The notification chime: also used by ShakePing, so released under CC0
+# The notification chimes: also used by ShakePing, so released under CC0
 [[annotations]]
-path = "app/src/main/res/raw/notice_chime.wav"
+path = ["app/src/main/res/raw/notice_chime.wav", "app/src/main/res/raw/update_chime.wav"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 LjL"
 SPDX-License-Identifier = "CC0-1.0"

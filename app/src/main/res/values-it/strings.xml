@@ -12,6 +12,8 @@
     <string name="ch_status_desc">Avvisa quando le allerte non possono essere ricevute.</string>
     <string name="ch_watched">Terremoti nei luoghi seguiti</string>
     <string name="ch_watched_desc">Terremoti vicino ai luoghi che segui.</string>
+    <string name="ch_updates">Aggiornamenti sui terremoti</string>
+    <string name="ch_updates_desc">Un terremoto già notificato risulta nettamente più forte.</string>
     <string name="ch_quake">Allerta terremoto (mia posizione)</string>
     <string name="ch_quake_desc">Allarme sonoro a schermo intero per lo scuotimento atteso dove ti trovi.</string>
     <string name="ch_info">Terremoto nella zona (mia posizione)</string>
@@ -112,6 +114,9 @@
     <string name="test_magnitude">Magnitudo</string>
     <string name="test_quiet">Prova silenziosa (senza suono d\'allarme)</string>
     <string name="test_start">Programma l\'allerta di prova</string>
+    <string name="test_update">Aggiornamento</string>
+    <string name="test_notification">Invia notifica di prova</string>
+    <string name="test_notification_desc">La notifica di un terremoto in un luogo seguito, aggiornata dopo 10 secondi.</string>
     <string name="test_scheduled">Allerta di prova tra %d s</string>
     <string name="seconds_short">%d s</string>
     <string name="recent_alerts">Allerte recenti</string>
@@ -399,6 +404,8 @@
     <string name="feed_world">Terremoti ovunque</string>
     <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
     <string name="notif_old_report">Segnalazione vecchia: %s fa</string>
+    <string name="history_source">Fonte: %s</string>
+    <string name="history_first_source">Prima segnalazione: %s</string>
     <string name="warning_withdrawn">Allerta terremoto ritirata</string>
     <string name="tts_withdrawn">L\'allerta terremoto è stata ritirata.</string>
     <string name="note_withdrawn">ritirata</string>

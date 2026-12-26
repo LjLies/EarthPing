@@ -233,14 +233,14 @@ class FeedAlertTest {
         assertTrue(text(), text().startsWith("Old report: 3 hr, 20 min ago · "))
         nm.cancelAll()
         AlertHistory.clear(app)
-        report("slow", 5)
+        report("timely", 5)
         // Revised when old: the same entry, and the notification still showing is updated silently
-        report("slow", 43 * 60, 4.8)
+        report("timely", 43 * 60, 4.8)
         assertEquals(4.8, AlertHistory.list().single().magnitude!!, 0.0)
         assertEquals(android.app.Notification.GROUP_ALERT_SUMMARY, nm.activeNotifications.single().notification.groupAlertBehavior)
         // but once dismissed it doesn't come back
         nm.cancelAll()
-        report("slow", 44 * 60, 4.9)
+        report("timely", 44 * 60, 4.9)
         assertEquals(4.9, AlertHistory.list().single().magnitude!!, 0.0)
         assertEquals(0, nm.activeNotifications.size)
     }

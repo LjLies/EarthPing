@@ -419,18 +419,19 @@ class RegionalSourcesTest {
         report(UsgsProvider.URL, "at:1", 6.2)
         assertEquals(1, nm.activeNotifications.size)
         assertEquals(first, AlertHistory.list().single().event)
-        // Clearly stronger, elsewhere, later, or another event of the same agency: notified
-        report(SeismicPortalProvider.URL, "a", 6.6)
-        assertEquals(2, nm.activeNotifications.size)
+        assertEquals(6.2, AlertHistory.list().single().magnitude!!, 0.0)
+        // Elsewhere, later, or another event of the same agency: other earthquakes
         report(UsgsProvider.URL, "at:2", 5.5, LatLng(-36.0, -72.0))
         report(UsgsProvider.URL, "at:3", 5.5, origin = now - 300_000)
         report(UsgsProvider.URL, "at:4", 5.6, origin = now - 301_000)
-        assertEquals(5, nm.activeNotifications.size)
-        // Once the first is withdrawn, another agency's report stands on its own.
+        assertEquals(4, nm.activeNotifications.size)
+        // It stays until every agency has withdrawn it.
+        AlertCenter.onFeedCancel("earthquake.usgs.gov#at:1", "retracted", null, source(UsgsProvider.URL))
+        assertEquals(6.1, AlertHistory.list().single { it.event == first }.magnitude!!, 0.0)
         AlertCenter.onFeedCancel(first, "retracted", null, source(UsgsProvider.URL))
+        assertEquals(4, nm.activeNotifications.size)
         AlertCenter.onFeedCancel("www.seismicportal.eu#a", "retracted", null, source(SeismicPortalProvider.URL))
         assertEquals(3, nm.activeNotifications.size)
-        report(UsgsProvider.URL, "at:1", 6.2)
-        assertEquals(4, nm.activeNotifications.size)
+        assertEquals("Withdrawn", AlertHistory.list().single { it.event == first }.note)
     }
 }

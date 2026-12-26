@@ -90,6 +90,7 @@ android {
             isReturnDefaultValues = true
             isIncludeAndroidResources = true
             all { test ->
+                test.maxHeapSize = "1g" // The rendered screens fill the default 512 MB
                 // -Pscreenshots=DIR renders the screens to PNGs (ScreenshotTest)
                 providers.gradleProperty("screenshots").orNull?.let { test.systemProperty("screenshots", it) }
                 providers.gradleProperty("robolectricRepoUrl").orNull?.let {
