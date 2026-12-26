@@ -326,4 +326,8 @@ class Prefs(context: Context) {
     var testMagnitude: Float
         get() = p.getFloat("test_mag", 5.8f)
         set(v) = p.edit().putFloat("test_mag", v).apply()
+    /** How much the update that follows a test changes the magnitude. */
+    var testUpdate: Float
+        get() = p.getFloat("test_update", 0.5f)
+        set(v) = p.edit().putFloat("test_update", v).apply()
 }

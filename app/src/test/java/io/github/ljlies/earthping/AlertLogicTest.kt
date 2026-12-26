@@ -35,6 +35,7 @@ class AlertLogicTest {
         p.testQuiet = true
         p.testLeadS = 25          // M5.8 about 115 km away: estimated intensity ~3.8
         p.testMagnitude = 5.8f
+        p.testUpdate = 0.4f       // at +0.5 the epicentre's random shift could already reach V
         AlertCenter.init(app)
 
         // "Any alert for my area": loud
