@@ -300,9 +300,10 @@
     <string name="tts_shaking">Si attendono %s.</string>
     <string name="tts_expecting">Ora si attendono %s.</string>
     <!-- Spoken only: accents mark the stress where text-to-speech may misplace it -->
+    <!-- "lievi", not "leggere" as on screen: that is also the verb, and engines read it as such -->
     <string-array name="shaking_terms">
         <item>scosse deboli</item>
-        <item>scosse leggère</item>
+        <item>scosse lievi</item>
         <item>scosse moderate</item>
         <item>scosse forti</item>
         <item>scosse molto forti</item>
