@@ -299,15 +299,14 @@
     <string name="clear_history_message">L\'elenco delle allerte recenti, prove comprese, verrà svuotato.</string>
     <string name="tts_shaking">Si attendono %s.</string>
     <string name="tts_expecting">Ora si attendono %s.</string>
-    <!-- Spoken only: accents mark the stress where text-to-speech may misplace it -->
-    <!-- "lievi", not "leggere" as on screen: that is also the verb, and engines read it as such -->
+    <!-- Spoken only: "lievi", not "leggere" as on screen, which engines read as the verb -->
     <string-array name="shaking_terms">
         <item>scosse deboli</item>
         <item>scosse lievi</item>
         <item>scosse moderate</item>
         <item>scosse forti</item>
         <item>scosse molto forti</item>
-        <item>scosse sevère</item>
+        <item>scosse severe</item>
         <item>scosse violente</item>
         <item>scosse estreme</item>
     </string-array>
