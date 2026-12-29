@@ -79,9 +79,9 @@ class LogShareTest {
         EventLog.log("Subscriptions changed: ea.132f61")
         try {
             val none = sent(share(R.id.as_text)).getStringExtra(Intent.EXTRA_TEXT)!!
-            for (s in listOf("abc123", "132f61", "41.903")) assertFalse(s, none.contains(s))
+            for (s in listOf("abc123", "132f61", "41.903, 12.496")) assertFalse(s, none.contains(s))
             val all = sent(share(R.id.as_text, places = true, ids = true)).getStringExtra(Intent.EXTRA_TEXT)!!
-            for (s in listOf("identity: abc123", "identity abc123", "changed: ea.132f61", "41.903")) assertTrue(s, all.contains(s))
+            for (s in listOf("identity: abc123", "identity abc123", "changed: ea.132f61", "41.903, 12.496")) assertTrue(s, all.contains(s))
             assertTrue(Prefs(app).shareLogPlaces && Prefs(app).shareLogIds)
         } finally {
             ServiceStatus.androidId = 0

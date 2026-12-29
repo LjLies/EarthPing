@@ -856,7 +856,13 @@ object AlertCenter {
         val quake = known ?: reported.create(a)
         val age = oldAge(a)
         val sounds = age == null && (known == null || known.isStronger(a) || known.shakesHarder(mmi, place))
-        if (known == null || sounds || nm.activeNotifications.any { it.id == otherNotificationId(quake.key) }) {
+        val shown = known == null || sounds || nm.activeNotifications.any { it.id == otherNotificationId(quake.key) }
+        logRevision(a, quake, isNew = known == null, outcome = when {
+            !shown -> "dismissed, so not updated"
+            sounds -> "updated with a sound"
+            else -> "updated silently"
+        })
+        if (shown) {
             // After a warning, its notification may still be there.
             active?.takeIf { it.eventId == quake.key }?.let {
                 nm.cancel(Notifications.ID_LOCAL_QUAKE)
@@ -872,6 +878,16 @@ object AlertCenter {
                 withAge(age.takeIf { cameLate }, text), silent = !sounds || blocked)
         }
         AlertHistory.remember(app, quake)
+    }
+
+    /** For the log. Not every source gives one. */
+    private fun confidenceNote(a: Alert) = a.confidence?.let { ", confidence $it" } ?: ""
+
+    /** The first report is logged where it's decided to notify it. A repeated one says nothing new. */
+    private fun logRevision(a: Alert, quake: ReportedQuake, isNew: Boolean, outcome: String) {
+        val now = "M${a.quake?.magnitude} ${a.regionName ?: ""}".trim() + confidenceNote(a)
+        if (!isNew && now != quake.logged) EventLog.log("Notification ${quake.key}: ${a.id} now $now: $outcome")
+        quake.logged = now
     }
 
     private fun withAge(age: Long?, text: String) =
@@ -1012,7 +1028,7 @@ object AlertCenter {
             others.remove(other)
         }
         if (user != null && localMmi != null) {
-            EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(localMmi)} here")
+            EventLog.log("Feed: ${a.id} M$mag${confidenceNote(a)}, expected shaking ${Geo.roman(localMmi)} here")
             val candidate = LocalQuake(a, user, a.isTestEvent, System.currentTimeMillis(), prefs.clockOffsetMs, reported.find(a)?.key ?: a.id)
             if (other == null && !takesOver(candidate, current)) {
                 // Another quake's warning expects stronger shaking: don't interrupt it.
@@ -1051,7 +1067,7 @@ object AlertCenter {
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (known == null) {
             if ((match == null && !world && !nearby) || hideOld(a)) return
-            EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${match?.first?.place?.name ?: "anywhere"}")
+            EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""}${confidenceNote(a)} -> ${match?.first?.place?.name ?: "anywhere"}")
         } else if (match == null) {
             val where = AlertHistory.list().firstOrNull { it.event == known.key }?.where
             match = watched.firstOrNull { it.first.place.name == where }
