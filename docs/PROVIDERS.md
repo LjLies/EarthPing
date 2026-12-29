@@ -84,6 +84,8 @@ Whole-stream delivery with no location input needs no decoys.
   cross the alarm threshold. Keep loudness, siren and interruption controls in Settings.
   A future personal information threshold must be independent of the alarm threshold
   so a quiet-notice preference cannot prevent a personal warning.
+- **Other notifications** (watched places, earthquakes anywhere) wait for confidence 2,
+  whatever that preference says. The log says what was held back.
 - **Prefer push delivery** expresses a preference where supported. Check the actual
   distributor, server capability, registration acknowledgement and expiry. Enabling
   push never grants permission to share a location with a new recipient.

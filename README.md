@@ -86,6 +86,8 @@ later is needed.
     source sends too late for that is a report: with reports, you get notifications for watched places and
     "earthquakes anywhere". An earthquake reported by several of them is notified once, unless
     a later report is clearly stronger.
+    Early warning services may start with a rough first guess: except for a warning at your
+    location, you are notified only once the estimate is surer.
 
     | Source | Covers | Gives |
     | --- | --- | --- |

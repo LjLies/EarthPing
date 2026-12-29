@@ -265,6 +265,44 @@ class FeedAlertTest {
         assertEquals("Withdrawn", AlertHistory.list().first().note)
     }
 
+    /** Only a warning may be based on a first guess: it was once M6.0 for an M3.2. */
+    @Test fun firstGuessesAreHeldBackUnlessTheyWarn() {
+        val prefs = setUp()
+        val nm = RuntimeEnvironment.getApplication().getSystemService(android.app.NotificationManager::class.java)
+        nm.cancelAll()
+        val watch = LatLng(-20.0, -50.0)
+        prefs.watchedPlaces = listOf(WatchedPlace(Place("Watch", watch.lat, watch.lon), radiusKm = 50, rules = QuakeRules(minMagnitude = 4.5)))
+        prefs.raw.edit().putString("feed_world", "6").commit()
+        val alaska = LatLng(63.0, -150.0)
+        fun send(rev: Int, mag: Double, confidence: Int, at: LatLng, id: String) = AlertCenter.onFeedEvent(event(rev, mag, confidence, at, id))
+        fun logged(text: String) = io.github.ljlies.earthping.EventLog.snapshot().any { it.contains(text) }
+
+        // A wrong first guess is never notified, but logged
+        send(1, 6.0, 1, alaska, "wrong")
+        send(2, 3.3, 1, LatLng(61.0, -149.7), "wrong")
+        assertEquals(0, nm.activeNotifications.size)
+        assertTrue(AlertHistory.list().isEmpty())
+        assertTrue(logged("confidence 1, held -> anywhere"))
+        assertTrue(logged("never notified"))
+
+        // Anywhere and at a watched place, it's notified once it is surer
+        send(1, 6.1, 1, LatLng(-33.4, -70.6), "world")
+        send(1, 5.0, 1, watch, "watched")
+        assertTrue(AlertHistory.list().isEmpty())
+        send(2, 6.1, 2, LatLng(-33.4, -70.6), "world")
+        send(2, 5.0, 2, watch, "watched")
+        assertEquals(2, nm.activeNotifications.size)
+        assertEquals(listOf("Watch"), AlertHistory.list().map { it.where }.filter { it == "Watch" })
+
+        // A guess about a quake already notified doesn't change it
+        send(1, 7.5, 1, watch, "again")
+        assertEquals(5.0, AlertHistory.list().first { it.where == "Watch" }.magnitude!!, 0.0)
+
+        // A source that doesn't rate its reports isn't held
+        AlertCenter.onFeedEvent(event(1, 6.5, 1, LatLng(35.0, 140.0), "unrated").copy(confidence = null))
+        assertEquals(3, AlertHistory.list().size)
+    }
+
     @Test fun distantOrOldQuakesAreNotWarnings() {
         val p = setUp()
         AlertCenter.silence()
@@ -283,7 +321,7 @@ class FeedAlertTest {
         assertEquals("Central Italy", e.where)
         // "Every magnitude" (for testing): even a small distant quake is listed
         p.raw.edit().putString("feed_world", "all").commit()
-        AlertCenter.onFeedEvent(event(1, 2.1, 1, LatLng(35.7, 139.7), id = "tiny"))
+        AlertCenter.onFeedEvent(event(1, 2.1, 2, LatLng(35.7, 139.7), id = "tiny"))
         assertTrue(AlertHistory.list().any { it.id.endsWith("#tiny") })
     }
 

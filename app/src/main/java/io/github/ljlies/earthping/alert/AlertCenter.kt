@@ -116,6 +116,8 @@ class LocalQuake(
 object AlertCenter {
     /** Feeds: the least expected shaking that counts as "near" (Google's alert areas start here too). */
     const val FEED_MIN_MMI = 3
+    /** The confidence (1 to 3) an earthquake that isn't a warning needs before it is notified. */
+    private const val NOTIFY_MIN_CONFIDENCE = 2
     /** An alert is still a warning until this long after the S-wave. */
     const val PASSED_MS = 60_000L
     /** The same since the quake (or the alert) when the S-wave's arrival can't be worked out. */
@@ -1045,9 +1047,35 @@ object AlertCenter {
         notifyFeedReport(a, user)
     }
 
+    /**
+     * An automatic system's first guess may be far off (an M6.0 that was an M3.2 hundreds of km
+     * away), so only a warning, where seconds count, is based on one. Not every source rates its
+     * reports: one without a confidence isn't held.
+     */
+    private fun isGuess(a: Alert) = a.confidence?.let { it < NOTIFY_MIN_CONFIDENCE } == true
+
+    /** A quake that would have been notified if it were surer. Kept for the log only. */
+    private class Held(var logged: String? = null) {
+        private val sinceMs = System.currentTimeMillis()
+        fun age() = "${(System.currentTimeMillis() - sinceMs) / 1000} s"
+    }
+    private val held = LinkedHashMap<String, Held>()
+
+    private fun hold(a: Alert, why: String) {
+        val h = held.getOrPut(a.id) { Held() }
+        while (held.size > 50) held.remove(held.keys.first())
+        val line = "Feed: ${describe(a)}, $why"
+        if (line != h.logged) EventLog.log(line)
+        h.logged = line
+    }
+
+    private fun describe(a: Alert) = "${a.id} M${a.quake?.magnitude} ${a.regionName ?: ""}".trim() + confidenceNote(a)
+
     private fun notifyFeedReport(a: Alert, user: LatLng?, nearby: Boolean = false) {
         val known = reported.find(a)
         if (known != null) {
+            // Nor may a first guess change what a better report already said.
+            if (a.id !in known.ids && isGuess(a)) return hold(a, "already notified as ${known.key}")
             if (shows(known, a)) showFeedReport(a, known, user, nearby)
         } else {
             showFeedReport(a, null, user, nearby)
@@ -1066,7 +1094,13 @@ object AlertCenter {
         var match = watched.filter { it.second.matches }.maxByOrNull { it.second.mmi }
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (known == null) {
-            if ((match == null && !world && !nearby) || hideOld(a)) return
+            if (match == null && !world && !nearby) {
+                held.remove(a.id)?.let { EventLog.log("Feed: ${describe(a)}: no longer matches after ${it.age()}, never notified") }
+                return
+            }
+            if (hideOld(a)) return
+            if (isGuess(a)) return hold(a, "held -> ${match?.first?.place?.name ?: "anywhere"}")
+            held.remove(a.id)?.let { EventLog.log("Feed: ${a.id} was held for ${it.age()}") }
             EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""}${confidenceNote(a)} -> ${match?.first?.place?.name ?: "anywhere"}")
         } else if (match == null) {
             val where = AlertHistory.list().firstOrNull { it.event == known.key }?.where
@@ -1093,6 +1127,7 @@ object AlertCenter {
     @Synchronized
     fun onFeedCancel(id: String, reason: String, into: String?, source: Source) {
         if (alreadyRelayed(id, source, null, cancelled = true)) return
+        held.remove(id)
         EventLog.log("Feed: $id cancelled ($reason${into?.let { " into $it" } ?: ""})")
         val q = active
         if (q != null && (q.alert.id == id || id in q.otherIds)) {
