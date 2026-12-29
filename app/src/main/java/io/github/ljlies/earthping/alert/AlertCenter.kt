@@ -766,14 +766,15 @@ object AlertCenter {
 
     /** Google's alert for a watched place. */
     @Synchronized
-    private fun watchedReport(a: Alert, sub: Subscription?, correction: Boolean = false) {
+    private fun watchedReport(a: Alert, sub: Subscription?, correction: Boolean? = null) {
         val known = reported.find(a)
         if (sub == null || sub.automaticDecoy) {
             // Only listed.
             if (known == null) AlertHistory.add(app, a, sub, distanceKm = distanceTo(a, sub), note = if (a.isTestEvent) "Test" else null)
             return
         }
-        if (known == null || shows(known, a)) watchedQuake(a, known, sub, correction = correction)
+        if (known == null || shows(known, a)) watchedQuake(a, known, sub,
+            correction = correction ?: (known != null && corrects(known, a)))
     }
 
     private fun distanceTo(a: Alert, sub: Subscription?) =
@@ -1117,18 +1118,37 @@ object AlertCenter {
         }
     }
 
+    private fun evaluateWatched(magnitude: Double, epicenter: LatLng, depthKm: Double?) = prefs.watchedPlaces.map { watch ->
+        watch to watch.rules.evaluate(Geo.distanceKm(watch.place.latLng, epicenter), watch.radiusKm.toDouble(), magnitude, depthKm)
+    }
+
+    /**
+     * Whether [a] takes the [known] quake below the user's rules by enough to say so, the first time
+     * it does. For every source: Google decides itself what to send first, but not what this means.
+     */
+    private fun corrects(known: ReportedQuake, a: Alert): Boolean {
+        val q = a.quake ?: return false
+        val mag = q.magnitude ?: return false
+        val watched = evaluateWatched(mag, q.epicenter ?: return false, q.depthKm)
+        if (watched.any { it.second.matches } || prefs.feedWorldMinMag?.let { mag >= it } == true) {
+            known.correctedFrom = null
+            return false
+        }
+        val told = watched.firstOrNull { it.first.place.name == known.toldPlace }?.second?.mmi
+        if (known.correctedFrom != null || !known.isWeaker(a, told)) return false
+        known.corrected(a, told)
+        return true
+    }
+
     /** Notifies [a] if it matches the user's rules. A [known] quake is updated even if it no longer does. */
     private fun showFeedReport(a: Alert, known: ReportedQuake?, user: LatLng?, nearby: Boolean = false) {
         val q = a.quake ?: return
         val epi = q.epicenter ?: return
         val mag = q.magnitude ?: return
-        val watched = prefs.watchedPlaces.map { watch ->
-            watch to watch.rules.evaluate(Geo.distanceKm(watch.place.latLng, epi),
-                watch.radiusKm.toDouble(), mag, q.depthKm)
-        }
+        val watched = evaluateWatched(mag, epi, q.depthKm)
         var match = watched.filter { it.second.matches }.maxByOrNull { it.second.mmi }
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
-        var correction = false
+        val correction = known != null && corrects(known, a)
         if (known == null) {
             if (match == null && !world && !nearby) {
                 held.remove(a.id)?.let { EventLog.log("Feed: ${describe(a)}: no longer matches after ${it.age()}, never notified") }
@@ -1138,14 +1158,7 @@ object AlertCenter {
             if (isGuess(a)) return hold(a, "held -> ${match?.first?.place?.name ?: "anywhere"}")
             held.remove(a.id)?.let { EventLog.log("Feed: ${a.id} was held for ${it.age()}") }
             EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""}${confidenceNote(a)} -> ${match?.first?.place?.name ?: "anywhere"}")
-        } else if (match != null || world) {
-            known.correctedFrom = null
-        } else {
-            val told = watched.firstOrNull { it.first.place.name == known.toldPlace }?.second?.mmi
-            if (known.correctedFrom == null && known.isWeaker(a, told)) {
-                known.corrected(a, told)
-                correction = true
-            }
+        } else if (match == null) {
             val where = AlertHistory.list().firstOrNull { it.event == known.key }?.where
             match = watched.firstOrNull { it.first.place.name == where }
         }

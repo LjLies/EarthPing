@@ -268,6 +268,17 @@ class ReportedQuakesTest {
         assertFalse(silent())
     }
 
+    @Test fun googlesRevisionsAreCorrectionsToo() {
+        fun google(mag: Double) = AlertCenter.deliverForWatchedTest(alert(Source.GOOGLE, "g", mag, located))
+        google(5.0)
+        google(4.4)
+        assertEquals("Earthquake near Tokyo M4.4", title())
+        assertTrue(silent())
+        google(3.4)
+        assertEquals("Corrected: M3.4, first reported as M5.0", title())
+        assertFalse(silent())
+    }
+
     @Test fun smallDecreasesAreSilent() {
         report(shakePing, "a", 4.2, estimated)
         // Below the threshold, but not by much; then much weaker, but still within the rules
