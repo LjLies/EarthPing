@@ -206,7 +206,7 @@ registrations on revocation. Never interrupt an active warning merely because a 
 
 Google should be a module like the others, and nothing outside the modules should treat it specially. Where the
 order of sources matters, the shared code may know about priority: a source that is pinned first, or ranked higher
-(see [Allocating scarce slots](#allocating-scarce-slots)). Google may well be that source, but because of its rank,
+(see [Allocating scarce slots](#allocating-scarce-slots); source ranking isn't implemented yet). Google may well be that source, but because of its rank,
 not its name. So shared code has priority-specific code at most, never Google-specific code.
 
 Don't add a workaround that only makes the result look alike. If a rule should hold for every source, put it where
@@ -220,7 +220,7 @@ What is still special, as of December 2026:
   has already chosen whom to tell. A module could declare that its alerts are already selected.
 - **Leading a warning:** once Google has the earthquake, `onFeedEvent` ignores the revisions of others
   (`Source.GOOGLE`). This should become a comparison of priorities.
-- **Automatic sources:** `SourcePolicy` suggests nothing more for a place when Google covers its country.
+- **Missing warnings:** `SourcePolicy.missingWarnings` checks Google apart from the other sources, with a wider reach.
 - **Slots:** `Places` plans Google's cells by itself, with `GoogleProvider.MAX_CELLS`.
 - **Data:** `Alert.google` holds fields that shared code reads, such as cells and the issuer.
 - **Texts:** the map card says "Updated … by Google" for every source.
