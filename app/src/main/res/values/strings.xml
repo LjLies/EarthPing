@@ -16,7 +16,7 @@
     <string name="ch_watched">Earthquakes at watched places</string>
     <string name="ch_watched_desc">Earthquakes near the places you watch.</string>
     <string name="ch_updates">Earthquake updates</string>
-    <string name="ch_updates_desc">An earthquake you were already notified of turns out to be clearly stronger.</string>
+    <string name="ch_updates_desc">An earthquake you were already notified of turns out to be clearly stronger or weaker, or is withdrawn.</string>
     <string name="ch_quake">Earthquake warning (my location)</string>
     <string name="ch_quake_desc">Loud, full-screen warning for shaking expected where you are.</string>
     <string name="ch_info">Earthquake nearby (my location)</string>
@@ -453,6 +453,8 @@
     <string name="feed_confidence_note">Until then, notifications are quiet. Confidence ratings are unavailable from some services.</string>
     <string name="feed_world">Earthquakes anywhere</string>
     <string name="notif_world_quake">%1$s earthquake: %2$s</string>
+    <string name="notif_corrected">Corrected: %1$s, first reported as %2$s</string>
+    <string name="notif_withdrawn">Earthquake report withdrawn</string>
     <string name="notif_old_report">Old report: %s ago</string>
     <string name="history_source">Source: %s</string>
     <string name="history_first_source">First reported by %s</string>

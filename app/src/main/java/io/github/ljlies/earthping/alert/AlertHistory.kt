@@ -50,6 +50,8 @@ data class HistoryEntry(
     val toldPlace: String? = null,
     /** Who reported the earthquake first, as in [reports]. */
     val firstAgency: String? = null,
+    /** The magnitude the user was told before a correction below their rules. */
+    val correctedFrom: Double? = null,
 ) {
     /** From the earthquake to the first alert; null if unknown, or negative because of a wrong clock. */
     val delayMs: Long? get() = originMs?.let { timeMs + clockOffsetMs - it }?.takeIf { it >= 0 }
@@ -94,7 +96,8 @@ object AlertHistory {
                         at = d("wlat")?.let { lat -> d("wlon")?.let { LatLng(lat, it) } }, clockOffsetMs = o.optLong("c", 0),
                         reports = o.optJSONObject("ids")?.let { r -> r.keys().asSequence().associateWith { r.getString(it) } }.orEmpty(),
                         toldMagnitude = d("told"),
-                        toldMmi = d("toldi"), toldPlace = o.optString("toldw").ifEmpty { null }, firstAgency = o.optString("first").ifEmpty { null })
+                        toldMmi = d("toldi"), toldPlace = o.optString("toldw").ifEmpty { null }, firstAgency = o.optString("first").ifEmpty { null },
+                        correctedFrom = d("was"))
                 }
             }
         } catch (_: Exception) {}
@@ -146,7 +149,9 @@ object AlertHistory {
             val keep = old.where != "?" && (mmi == null || (old.where == "my location" && where != "my location"))
             val again = old.at?.takeIf { keep }?.let { p -> q?.epicenter?.let { Geo.distanceKm(p, it) } }
             val mmiAgain = if (again != null && q?.magnitude != null) Geo.shakingMmi(q.magnitude, again, q.depthKm) else null
-            entries[i] = fresh.copy(timeMs = old.timeMs, clockOffsetMs = old.clockOffsetMs, note = old.note,
+            entries[i] = fresh.copy(timeMs = old.timeMs, clockOffsetMs = old.clockOffsetMs,
+                // Reported again: no longer withdrawn.
+                note = if (old.note == "Withdrawn") note else old.note,
                 where = if (keep) old.where else where,
                 at = if (keep) old.at else fresh.at,
                 distanceKm = when {
@@ -163,7 +168,7 @@ object AlertHistory {
                 area = fresh.area ?: old.area, source = fresh.source ?: old.source,
                 revisions = old.revisions + 1, updatedMs = now,
                 reports = old.reports, toldMagnitude = old.toldMagnitude, toldMmi = old.toldMmi,
-                toldPlace = old.toldPlace, firstAgency = old.firstAgency)
+                toldPlace = old.toldPlace, firstAgency = old.firstAgency, correctedFrom = old.correctedFrom)
         } else {
             entries.add(0, fresh)
         }
@@ -188,7 +193,7 @@ object AlertHistory {
         val i = entries.indexOfFirst { it.event == q.key }
         if (i < 0) return
         val e = entries[i].copy(reports = q.agencies, toldMagnitude = q.toldMagnitude, toldMmi = q.toldMmi,
-            toldPlace = q.toldPlace, firstAgency = q.firstAgency)
+            toldPlace = q.toldPlace, firstAgency = q.firstAgency, correctedFrom = q.correctedFrom)
         if (e == entries[i]) return
         entries[i] = e
         save()
@@ -248,6 +253,7 @@ object AlertHistory {
                     e.toldMagnitude?.let { put("told", it) }
                     e.toldMmi?.let { put("toldi", it) }; e.toldPlace?.let { put("toldw", it) }
                     e.firstAgency?.let { put("first", it) }
+                    e.correctedFrom?.let { put("was", it) }
                 })
             }
             file.writeText(arr.toString())

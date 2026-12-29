@@ -170,6 +170,11 @@ class HistoryMapActivity : AppCompatActivity() {
             lines += unsplit(listOfNotNull(getString(R.string.history_source, source),
                 first?.let { getString(R.string.history_first_source, it) }).joinToString(" · "))
         }
+        val was = e.correctedFrom
+        if (was != null && e.magnitude != null && e.note != "Withdrawn") {
+            fun m(x: Double) = "M" + String.format(resources.configuration.locales[0], "%.1f", x)
+            lines += getString(R.string.notif_corrected, m(e.magnitude), m(was))
+        }
         e.note?.let { lines += StatusFragment.noteLabel(this, it) }
         return lines.joinToString("\n")
     }

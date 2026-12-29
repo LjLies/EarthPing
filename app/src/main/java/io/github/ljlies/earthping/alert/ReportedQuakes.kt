@@ -27,6 +27,14 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
     var toldPlace: String? = null
         private set
 
+    /**
+     * The magnitude the user was told before a correction took the quake below their rules, or its
+     * source withdrew it. Null while there is nothing to correct, or it matches again.
+     */
+    var correctedFrom: Double? = null
+    /** Nobody reports the quake any more. */
+    var withdrawn = false
+
     /** What the log last said of it, so that a repeated report isn't logged again. */
     var logged: String? = null
 
@@ -68,6 +76,25 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
         val told = toldMagnitude ?: return false
         // Magnitudes have one decimal: the margin is for how those are stored.
         return (a.quake?.magnitude ?: return false) - told >= STRONGER - 1e-6
+    }
+
+    /**
+     * Whether [a], which no longer matches the user's rules, is far enough from what they were told
+     * to say so: as much weaker as [isStronger] and [shakesHarder] want it stronger. Shaking at the
+     * user's own location is left out: a warning for it reports its own revisions.
+     */
+    fun isWeaker(a: Alert, mmi: Double?): Boolean {
+        if (toldPlace == "my location") return false
+        val drop = toldMagnitude?.let { told -> a.quake?.magnitude?.let { told - it } }
+        val less = toldMmi?.let { told -> mmi?.let { told - it } }
+        return (drop != null && drop >= STRONGER - 1e-6) || (less != null && less >= 1.0)
+    }
+
+    /** The user was told of a correction: what comes next is compared with [a], not with the old report. */
+    fun corrected(a: Alert, mmi: Double?) {
+        correctedFrom = toldMagnitude
+        toldMagnitude = a.quake?.magnitude
+        if (toldPlace != null) toldMmi = mmi
     }
 
     fun told(magnitude: Double?, mmi: Double?, place: String?) {
@@ -121,6 +148,7 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
             toldMmi = e.toldMmi
             toldPlace = e.toldPlace
             firstAgency = e.firstAgency
+            correctedFrom = e.correctedFrom
         }
     }
 }

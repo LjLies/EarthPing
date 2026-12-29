@@ -13,7 +13,7 @@
     <string name="ch_watched">Terremoti nei luoghi seguiti</string>
     <string name="ch_watched_desc">Terremoti vicino ai luoghi che segui.</string>
     <string name="ch_updates">Aggiornamenti sui terremoti</string>
-    <string name="ch_updates_desc">Un terremoto già notificato risulta nettamente più forte.</string>
+    <string name="ch_updates_desc">Un terremoto già notificato risulta nettamente più forte o più debole, o la segnalazione viene ritirata.</string>
     <string name="ch_quake">Allerta terremoto (mia posizione)</string>
     <string name="ch_quake_desc">Allarme sonoro a schermo intero per lo scuotimento atteso dove ti trovi.</string>
     <string name="ch_info">Terremoto nella zona (mia posizione)</string>
@@ -413,6 +413,8 @@
     <string name="feed_confidence_note">Prima di allora, notifiche silenziose. Alcuni servizi non indicano il grado di affidabilità.</string>
     <string name="feed_world">Terremoti ovunque</string>
     <string name="notif_world_quake">Terremoto %1$s: %2$s</string>
+    <string name="notif_corrected">Corretto: %1$s, segnalato prima come %2$s</string>
+    <string name="notif_withdrawn">Segnalazione di terremoto ritirata</string>
     <string name="notif_old_report">Segnalazione vecchia: %s fa</string>
     <string name="history_source">Fonte: %s</string>
     <string name="history_first_source">Prima segnalazione: %s</string>
