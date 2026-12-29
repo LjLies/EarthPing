@@ -856,7 +856,13 @@ object AlertCenter {
         val quake = known ?: reported.create(a)
         val age = oldAge(a)
         val sounds = age == null && (known == null || known.isStronger(a) || known.shakesHarder(mmi, place))
-        if (known == null || sounds || nm.activeNotifications.any { it.id == otherNotificationId(quake.key) }) {
+        val shown = known == null || sounds || nm.activeNotifications.any { it.id == otherNotificationId(quake.key) }
+        logRevision(a, quake, isNew = known == null, outcome = when {
+            !shown -> "dismissed, so not updated"
+            sounds -> "updated with a sound"
+            else -> "updated silently"
+        })
+        if (shown) {
             // After a warning, its notification may still be there.
             active?.takeIf { it.eventId == quake.key }?.let {
                 nm.cancel(Notifications.ID_LOCAL_QUAKE)
@@ -872,6 +878,13 @@ object AlertCenter {
                 withAge(age.takeIf { cameLate }, text), silent = !sounds || blocked)
         }
         AlertHistory.remember(app, quake)
+    }
+
+    /** The first report is logged where it's decided to notify it. A repeated one says nothing new. */
+    private fun logRevision(a: Alert, quake: ReportedQuake, isNew: Boolean, outcome: String) {
+        val now = "M${a.quake?.magnitude} ${a.regionName ?: ""}".trim() + (a.confidence?.let { ", confidence $it" } ?: "")
+        if (!isNew && now != quake.logged) EventLog.log("Notification ${quake.key}: ${a.id} now $now: $outcome")
+        quake.logged = now
     }
 
     private fun withAge(age: Long?, text: String) =

@@ -27,6 +27,9 @@ class ReportedQuake(val key: String, private val test: Boolean = false) {
     var toldPlace: String? = null
         private set
 
+    /** What the log last said of it, so that a repeated report isn't logged again. */
+    var logged: String? = null
+
     /** Who reported it first. */
     var firstAgency: String? = null
         private set
