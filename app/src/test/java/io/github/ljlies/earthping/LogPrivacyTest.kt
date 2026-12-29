@@ -22,6 +22,7 @@ class LogPrivacyTest {
         places("Alert abc [EEW/REAL] M5.1 at 41.2,12.3 -> (place)", "Alert abc [EEW/REAL] M5.1 at 41.2,12.3 -> A place since deleted")
         places("Alert abc [EEW/REAL] M5.1 at 41.2,12.3 -> my location", "Alert abc [EEW/REAL] M5.1 at 41.2,12.3 -> my location")
         places("Feed: us1 M5.1 Central Italy -> (place)", "Feed: us1 M5.1 Central Italy -> Rome")
+        places("Feed: us1 M5.1 Central Italy, confidence 2 -> (place)", "Feed: us1 M5.1 Central Italy, confidence 2 -> Rome")
         places("Feed: us1 M7.1 Chile -> anywhere", "Feed: us1 M7.1 Chile -> anywhere")
         places("Speaking (en-GB, 1.00×, latency ~300 ms): (text left out)", "Speaking (en-GB, 1.00×, latency ~300 ms): Earthquake! 115 kilometers away.")
         places("Speaking: (text left out)", "Speaking: Now expecting light shaking.")
