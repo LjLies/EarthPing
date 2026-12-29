@@ -766,14 +766,14 @@ object AlertCenter {
 
     /** Google's alert for a watched place. */
     @Synchronized
-    private fun watchedReport(a: Alert, sub: Subscription?) {
+    private fun watchedReport(a: Alert, sub: Subscription?, correction: Boolean = false) {
         val known = reported.find(a)
         if (sub == null || sub.automaticDecoy) {
             // Only listed.
             if (known == null) AlertHistory.add(app, a, sub, distanceKm = distanceTo(a, sub), note = if (a.isTestEvent) "Test" else null)
             return
         }
-        if (known == null || shows(known, a)) watchedQuake(a, known, sub)
+        if (known == null || shows(known, a)) watchedQuake(a, known, sub, correction = correction)
     }
 
     private fun distanceTo(a: Alert, sub: Subscription?) =
@@ -1330,7 +1330,16 @@ object AlertCenter {
             val updated = alert.copy(quake = alert.quake!!.copy(magnitude = testUpdated(mag)))
             EventLog.log("Test notification: M$mag, then M${updated.quake!!.magnitude}")
             watchedReport(alert, sub)
-            main.postDelayed({ watchedReport(updated, sub) }, TEST_UPDATE_MS)
+            main.postDelayed({
+                // The test is notified whatever the place's rules, so any clear drop counts as below them.
+                synchronized(this) {
+                    val known = reported.byId(alert.id)
+                    val told = Geo.shakingMmi(updated.quake!!.magnitude!!, Geo.distanceKm(place.latLng, epicenter), 10.0)
+                    val correction = known?.isWeaker(updated, told) == true
+                    if (correction) known?.corrected(updated, told)
+                    watchedReport(updated, sub, correction)
+                }
+            }, TEST_UPDATE_MS)
         }
     }
 }

@@ -389,7 +389,8 @@ class ReportedQuakesTest {
         }
         assertEquals("TEST Earthquake near Tokyo M5.5 ${Notifications.CH_UPDATES} false", run(0.5f))
         assertEquals("TEST Earthquake near Tokyo M5.1 ${Notifications.CH_WATCHED} true", run(0.1f))
-        assertEquals("TEST Earthquake near Tokyo M4.0 ${Notifications.CH_WATCHED} true", run(-1f))
+        assertEquals("TEST Earthquake near Tokyo M4.9 ${Notifications.CH_WATCHED} true", run(-0.1f))
+        assertEquals("TEST Corrected: M4.0, first reported as M5.0 ${Notifications.CH_UPDATES} false", run(-1f))
     }
 
     private fun endWarning() {
