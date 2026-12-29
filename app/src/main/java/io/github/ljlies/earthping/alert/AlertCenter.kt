@@ -880,9 +880,12 @@ object AlertCenter {
         AlertHistory.remember(app, quake)
     }
 
+    /** For the log. Not every source gives one. */
+    private fun confidenceNote(a: Alert) = a.confidence?.let { ", confidence $it" } ?: ""
+
     /** The first report is logged where it's decided to notify it. A repeated one says nothing new. */
     private fun logRevision(a: Alert, quake: ReportedQuake, isNew: Boolean, outcome: String) {
-        val now = "M${a.quake?.magnitude} ${a.regionName ?: ""}".trim() + (a.confidence?.let { ", confidence $it" } ?: "")
+        val now = "M${a.quake?.magnitude} ${a.regionName ?: ""}".trim() + confidenceNote(a)
         if (!isNew && now != quake.logged) EventLog.log("Notification ${quake.key}: ${a.id} now $now: $outcome")
         quake.logged = now
     }
@@ -1025,7 +1028,7 @@ object AlertCenter {
             others.remove(other)
         }
         if (user != null && localMmi != null) {
-            EventLog.log("Feed: ${a.id} M$mag, expected shaking ${Geo.roman(localMmi)} here")
+            EventLog.log("Feed: ${a.id} M$mag${confidenceNote(a)}, expected shaking ${Geo.roman(localMmi)} here")
             val candidate = LocalQuake(a, user, a.isTestEvent, System.currentTimeMillis(), prefs.clockOffsetMs, reported.find(a)?.key ?: a.id)
             if (other == null && !takesOver(candidate, current)) {
                 // Another quake's warning expects stronger shaking: don't interrupt it.
@@ -1064,7 +1067,7 @@ object AlertCenter {
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
         if (known == null) {
             if ((match == null && !world && !nearby) || hideOld(a)) return
-            EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""} -> ${match?.first?.place?.name ?: "anywhere"}")
+            EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""}${confidenceNote(a)} -> ${match?.first?.place?.name ?: "anywhere"}")
         } else if (match == null) {
             val where = AlertHistory.list().firstOrNull { it.event == known.key }?.where
             match = watched.firstOrNull { it.first.place.name == where }
