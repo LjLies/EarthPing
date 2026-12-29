@@ -11,7 +11,7 @@
     <string name="ch_watched">Σεισμοί σε παρακολουθούμενες τοποθεσίες</string>
     <string name="ch_watched_desc">Σεισμοί κοντά στις τοποθεσίες που παρακολουθείτε.</string>
     <string name="ch_updates">Ενημερώσεις σεισμών</string>
-    <string name="ch_updates_desc">Ένας σεισμός για τον οποίο έχετε ήδη ειδοποιηθεί αποδεικνύεται σαφώς ισχυρότερος.</string>
+    <string name="ch_updates_desc">Ένας σεισμός για τον οποίο έχετε ήδη ειδοποιηθεί αποδεικνύεται σαφώς ισχυρότερος ή ασθενέστερος, ή η αναφορά του ανακαλείται.</string>
     <string name="ch_quake">Προειδοποίηση σεισμού (η θέση μου)</string>
     <string name="ch_quake_desc">Ηχητική προειδοποίηση σε πλήρη οθόνη όταν αναμένεται δόνηση εκεί που βρίσκεστε.</string>
     <string name="ch_info">Σεισμός κοντά (η θέση μου)</string>
@@ -397,6 +397,8 @@
     <string name="feed_confidence_note">Μέχρι τότε, αθόρυβες ειδοποιήσεις. Ορισμένες υπηρεσίες δεν παρέχουν βαθμό εμπιστοσύνης.</string>
     <string name="feed_world">Σεισμοί οπουδήποτε</string>
     <string name="notif_world_quake">Σεισμός %1$s: %2$s</string>
+    <string name="notif_corrected">Διόρθωση: %1$s, αρχικά αναφέρθηκε ως %2$s</string>
+    <string name="notif_withdrawn">Η αναφορά σεισμού ανακλήθηκε</string>
     <string name="notif_old_report">Παλιά αναφορά: πριν από %s</string>
     <string name="history_source">Πηγή: %s</string>
     <string name="history_first_source">Πρώτη αναφορά: %s</string>

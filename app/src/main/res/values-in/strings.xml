@@ -11,7 +11,7 @@
     <string name="ch_watched">Gempa di tempat yang dipantau</string>
     <string name="ch_watched_desc">Gempa di dekat tempat yang Anda pantau.</string>
     <string name="ch_updates">Pembaruan gempa</string>
-    <string name="ch_updates_desc">Gempa yang sudah diberitahukan ternyata jauh lebih kuat.</string>
+    <string name="ch_updates_desc">Gempa yang sudah diberitahukan ternyata jauh lebih kuat atau lebih lemah, atau laporannya dibatalkan.</string>
     <string name="ch_quake">Peringatan gempa (lokasi saya)</string>
     <string name="ch_quake_desc">Peringatan layar penuh yang berbunyi keras saat guncangan diperkirakan terjadi di tempat Anda.</string>
     <string name="ch_info">Gempa di dekat Anda (lokasi saya)</string>
@@ -393,6 +393,8 @@
     <string name="feed_confidence_note">Sebelumnya, notifikasi senyap. Beberapa layanan tidak memberikan tingkat keyakinan.</string>
     <string name="feed_world">Gempa di mana saja</string>
     <string name="notif_world_quake">Gempa %1$s: %2$s</string>
+    <string name="notif_corrected">Dikoreksi: %1$s, awalnya dilaporkan %2$s</string>
+    <string name="notif_withdrawn">Laporan gempa dibatalkan</string>
     <string name="notif_old_report">Laporan lama: %s yang lalu</string>
     <string name="history_source">Sumber: %s</string>
     <string name="history_first_source">Pertama dilaporkan oleh %s</string>

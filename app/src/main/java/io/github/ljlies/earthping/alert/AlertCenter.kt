@@ -116,6 +116,8 @@ class LocalQuake(
 object AlertCenter {
     /** Feeds: the least expected shaking that counts as "near" (Google's alert areas start here too). */
     const val FEED_MIN_MMI = 3
+    /** The confidence (1 to 3) an earthquake that isn't a warning needs before it is notified. */
+    private const val NOTIFY_MIN_CONFIDENCE = 2
     /** An alert is still a warning until this long after the S-wave. */
     const val PASSED_MS = 60_000L
     /** The same since the quake (or the alert) when the S-wave's arrival can't be worked out. */
@@ -764,20 +766,22 @@ object AlertCenter {
 
     /** Google's alert for a watched place. */
     @Synchronized
-    private fun watchedReport(a: Alert, sub: Subscription?) {
+    private fun watchedReport(a: Alert, sub: Subscription?, correction: Boolean? = null) {
         val known = reported.find(a)
         if (sub == null || sub.automaticDecoy) {
             // Only listed.
             if (known == null) AlertHistory.add(app, a, sub, distanceKm = distanceTo(a, sub), note = if (a.isTestEvent) "Test" else null)
             return
         }
-        if (known == null || shows(known, a)) watchedQuake(a, known, sub)
+        if (known == null || shows(known, a)) watchedQuake(a, known, sub,
+            correction = correction ?: (known != null && corrects(known, a)))
     }
 
     private fun distanceTo(a: Alert, sub: Subscription?) =
         sub?.place?.let { p -> a.quake?.epicenter?.let { Geo.distanceKm(p.latLng, it) } }
 
-    private fun watchedQuake(a: Alert, known: ReportedQuake?, sub: Subscription, areaMmi: Double? = null) {
+    private fun watchedQuake(a: Alert, known: ReportedQuake?, sub: Subscription, areaMmi: Double? = null,
+                             correction: Boolean = false) {
         val q = a.quake
         val place = sub.place
         val dist = distanceTo(a, sub)
@@ -792,7 +796,7 @@ object AlertCenter {
             }
         }
         val mmi = areaMmi ?: if (q?.magnitude != null && dist != null) Geo.shakingMmi(q.magnitude, dist, q.depthKm) else null
-        notifyReport(a, known, Notifications.CH_WATCHED, title, text, mmi, place.name)
+        notifyReport(a, known, Notifications.CH_WATCHED, title, text, mmi, place.name, correction)
     }
 
     /** Public and SOS alerts: only Google sends them. */
@@ -847,18 +851,24 @@ object AlertCenter {
      * Notifies a quake, or updates its notification if it is [known]. It makes a sound the first
      * time, and another one when it turns out clearly stronger or is expected to shake [place]
      * harder ([mmi]), but never when the quake is old. Other updates are silent and don't bring
-     * back a notification that was dismissed. The age is given if the
+     * back a notification that was dismissed. [correction]: the quake turned out so much weaker that
+     * it no longer matches the user's rules, which is worth one sound too. The age is given if the
      * first report came late, not for a late revision of a timely one.
      */
     private fun notifyReport(a: Alert, known: ReportedQuake?, channel: String, title: String, text: String,
-                             mmi: Double? = null, place: String? = null) {
+                             mmi: Double? = null, place: String? = null, correction: Boolean = false) {
         val nm = app.getSystemService(NotificationManager::class.java)
         val quake = known ?: reported.create(a)
         val age = oldAge(a)
-        val sounds = age == null && (known == null || known.isStronger(a) || known.shakesHarder(mmi, place))
+        // Withdrawn, and now reported again as something the user wants to know about.
+        val back = known?.withdrawn == true && known.correctedFrom == null
+        known?.withdrawn = false
+        val sounds = age == null && (known == null || correction || back ||
+            (known.correctedFrom == null && (known.isStronger(a) || known.shakesHarder(mmi, place))))
         val shown = known == null || sounds || nm.activeNotifications.any { it.id == otherNotificationId(quake.key) }
         logRevision(a, quake, isNew = known == null, outcome = when {
             !shown -> "dismissed, so not updated"
+            correction && sounds -> "corrected with a sound"
             sounds -> "updated with a sound"
             else -> "updated silently"
         })
@@ -868,16 +878,44 @@ object AlertCenter {
                 nm.cancel(Notifications.ID_LOCAL_QUAKE)
                 nm.cancel(Notifications.ID_LOCAL_QUAKE + 1)
             }
-            if (known == null || sounds) quake.told(a.quake?.magnitude, mmi, place)
+            if (known == null || (sounds && !correction)) quake.told(a.quake?.magnitude, mmi, place)
             val receivedMs = AlertHistory.list().firstOrNull { it.event == quake.key }?.timeMs ?: System.currentTimeMillis()
             val cameLate = age != null && System.currentTimeMillis() - receivedMs <= age - OLD_MS
             // A blocked channel would drop the update, so then it only goes without the sound.
             val updates = known != null && sounds
             val blocked = updates && Notifications.updatesBlocked(app)
-            notifyOther(quake.key, if (updates && !blocked) Notifications.CH_UPDATES else channel, title,
-                withAge(age.takeIf { cameLate }, text), silent = !sounds || blocked)
+            val was = known?.correctedFrom
+            notifyOther(quake.key, if (updates && !blocked) Notifications.CH_UPDATES else channel,
+                if (was == null) title else testPrefix(a) + str(R.string.notif_corrected, "M${fmt1(a.quake?.magnitude ?: was)}", "M${fmt1(was)}"),
+                withAge(age.takeIf { cameLate }, if (was == null) text else "$title · $text".removeSuffix(" · ")), silent = !sounds || blocked)
         }
         AlertHistory.remember(app, quake)
+    }
+
+    /**
+     * Nobody reports [quake] any more. Its notification says so instead of vanishing, as the user may
+     * have read it, and sounds once unless they already know that it was wrong or it is old.
+     */
+    private fun showWithdrawn(quake: ReportedQuake) {
+        AlertHistory.annotate(app, quake.key, "Withdrawn")
+        val e = AlertHistory.list().firstOrNull { it.event == quake.key }
+        val old = e == null || System.currentTimeMillis() + prefs.clockOffsetMs - (e.originMs ?: e.timeMs) >= OLD_MS
+        val sounds = !old && !quake.withdrawn && quake.correctedFrom == null
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val shown = sounds || nm.activeNotifications.any { it.id == otherNotificationId(quake.key) }
+        EventLog.log("Notification ${quake.key} withdrawn: " + if (sounds) "said with a sound" else if (shown) "said silently" else "dismissed, so not said")
+        quake.withdrawn = true
+        quake.correctedFrom = quake.correctedFrom ?: quake.toldMagnitude
+        if (e == null || !shown) return
+        val magnitude = e.magnitude?.let { "M${fmt1(it)}" } ?: ""
+        val text = when {
+            e.where == "?" || e.where == "my location" -> magnitude
+            prefs.watchedPlaces.any { it.place.name == e.where } -> str(R.string.notif_watched_quake, e.where, magnitude)
+            else -> str(R.string.notif_world_quake, magnitude, e.where)
+        }
+        val blocked = sounds && Notifications.updatesBlocked(app)
+        notifyOther(quake.key, if (sounds && !blocked) Notifications.CH_UPDATES else Notifications.CH_WATCHED,
+            str(R.string.notif_withdrawn), text, silent = !sounds || blocked)
     }
 
     /** For the log. Not every source gives one. */
@@ -1045,13 +1083,61 @@ object AlertCenter {
         notifyFeedReport(a, user)
     }
 
+    /**
+     * An automatic system's first guess may be far off (an M6.0 that was an M3.2 hundreds of km
+     * away), so only a warning, where seconds count, is based on one. Not every source rates its
+     * reports: one without a confidence isn't held.
+     */
+    private fun isGuess(a: Alert) = a.confidence?.let { it < NOTIFY_MIN_CONFIDENCE } == true
+
+    /** A quake that would have been notified if it were surer. Kept for the log only. */
+    private class Held(var logged: String? = null) {
+        private val sinceMs = System.currentTimeMillis()
+        fun age() = "${(System.currentTimeMillis() - sinceMs) / 1000} s"
+    }
+    private val held = LinkedHashMap<String, Held>()
+
+    private fun hold(a: Alert, why: String) {
+        val h = held.getOrPut(a.id) { Held() }
+        while (held.size > 50) held.remove(held.keys.first())
+        val line = "Feed: ${describe(a)}, $why"
+        if (line != h.logged) EventLog.log(line)
+        h.logged = line
+    }
+
+    private fun describe(a: Alert) = "${a.id} M${a.quake?.magnitude} ${a.regionName ?: ""}".trim() + confidenceNote(a)
+
     private fun notifyFeedReport(a: Alert, user: LatLng?, nearby: Boolean = false) {
         val known = reported.find(a)
         if (known != null) {
+            // Nor may a first guess change what a better report already said.
+            if (a.id !in known.ids && isGuess(a)) return hold(a, "already notified as ${known.key}")
             if (shows(known, a)) showFeedReport(a, known, user, nearby)
         } else {
             showFeedReport(a, null, user, nearby)
         }
+    }
+
+    private fun evaluateWatched(magnitude: Double, epicenter: LatLng, depthKm: Double?) = prefs.watchedPlaces.map { watch ->
+        watch to watch.rules.evaluate(Geo.distanceKm(watch.place.latLng, epicenter), watch.radiusKm.toDouble(), magnitude, depthKm)
+    }
+
+    /**
+     * Whether [a] takes the [known] quake below the user's rules by enough to say so, the first time
+     * it does. For every source: Google decides itself what to send first, but not what this means.
+     */
+    private fun corrects(known: ReportedQuake, a: Alert): Boolean {
+        val q = a.quake ?: return false
+        val mag = q.magnitude ?: return false
+        val watched = evaluateWatched(mag, q.epicenter ?: return false, q.depthKm)
+        if (watched.any { it.second.matches } || prefs.feedWorldMinMag?.let { mag >= it } == true) {
+            known.correctedFrom = null
+            return false
+        }
+        val told = watched.firstOrNull { it.first.place.name == known.toldPlace }?.second?.mmi
+        if (known.correctedFrom != null || !known.isWeaker(a, told)) return false
+        known.corrected(a, told)
+        return true
     }
 
     /** Notifies [a] if it matches the user's rules. A [known] quake is updated even if it no longer does. */
@@ -1059,14 +1145,18 @@ object AlertCenter {
         val q = a.quake ?: return
         val epi = q.epicenter ?: return
         val mag = q.magnitude ?: return
-        val watched = prefs.watchedPlaces.map { watch ->
-            watch to watch.rules.evaluate(Geo.distanceKm(watch.place.latLng, epi),
-                watch.radiusKm.toDouble(), mag, q.depthKm)
-        }
+        val watched = evaluateWatched(mag, epi, q.depthKm)
         var match = watched.filter { it.second.matches }.maxByOrNull { it.second.mmi }
         val world = prefs.feedWorldMinMag?.let { mag >= it } == true
+        val correction = known != null && corrects(known, a)
         if (known == null) {
-            if ((match == null && !world && !nearby) || hideOld(a)) return
+            if (match == null && !world && !nearby) {
+                held.remove(a.id)?.let { EventLog.log("Feed: ${describe(a)}: no longer matches after ${it.age()}, never notified") }
+                return
+            }
+            if (hideOld(a)) return
+            if (isGuess(a)) return hold(a, "held -> ${match?.first?.place?.name ?: "anywhere"}")
+            held.remove(a.id)?.let { EventLog.log("Feed: ${a.id} was held for ${it.age()}") }
             EventLog.log("Feed: ${a.id} M$mag ${a.regionName ?: ""}${confidenceNote(a)} -> ${match?.first?.place?.name ?: "anywhere"}")
         } else if (match == null) {
             val where = AlertHistory.list().firstOrNull { it.event == known.key }?.where
@@ -1074,7 +1164,7 @@ object AlertCenter {
         }
         if (match != null) {
             watchedQuake(a, known, Subscription(match.first.place, primary = false),
-                match.second.mmi.takeIf { match.first.radiusKm > 0 })
+                match.second.mmi.takeIf { match.first.radiusKm > 0 }, correction)
             return
         }
         val region = a.regionName?.let { regionLabel(it) }
@@ -1082,7 +1172,7 @@ object AlertCenter {
             note = if (a.isTestEvent) "Test" else null, event = known?.key)
         notifyReport(a, known, Notifications.CH_WATCHED, testPrefix(a) + str(R.string.notif_world_quake, "M${fmt1(mag)}", region ?: a.sourceName),
             listOfNotNull(q.depthKm?.let { str(R.string.depth_km, Math.round(it).toString()) },
-                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "))
+                user?.let { str(R.string.km_away, km(Geo.distanceKm(it, epi))) }).joinToString(" · "), correction = correction)
     }
 
     /**
@@ -1093,6 +1183,7 @@ object AlertCenter {
     @Synchronized
     fun onFeedCancel(id: String, reason: String, into: String?, source: Source) {
         if (alreadyRelayed(id, source, null, cancelled = true)) return
+        held.remove(id)
         EventLog.log("Feed: $id cancelled ($reason${into?.let { " into $it" } ?: ""})")
         val q = active
         if (q != null && (q.alert.id == id || id in q.otherIds)) {
@@ -1144,10 +1235,14 @@ object AlertCenter {
             }
             quake.ids.isNotEmpty() -> if (wasShown) EventLog.log("Notification ${quake.key} waits for the next report")
             else -> {
-                reported.remove(quake)
-                nm.cancel(otherNotificationId(quake.key))
-                if (target != null) AlertHistory.remove(app, quake.key) else AlertHistory.annotate(app, quake.key, "Withdrawn")
-                return
+                if (target != null) {
+                    reported.remove(quake)
+                    nm.cancel(otherNotificationId(quake.key))
+                    AlertHistory.remove(app, quake.key)
+                    return
+                }
+                // Still remembered, so that another source's report of it corrects this notification.
+                showWithdrawn(quake)
             }
         }
         AlertHistory.remember(app, quake)
@@ -1248,7 +1343,16 @@ object AlertCenter {
             val updated = alert.copy(quake = alert.quake!!.copy(magnitude = testUpdated(mag)))
             EventLog.log("Test notification: M$mag, then M${updated.quake!!.magnitude}")
             watchedReport(alert, sub)
-            main.postDelayed({ watchedReport(updated, sub) }, TEST_UPDATE_MS)
+            main.postDelayed({
+                // The test is notified whatever the place's rules, so any clear drop counts as below them.
+                synchronized(this) {
+                    val known = reported.byId(alert.id)
+                    val told = Geo.shakingMmi(updated.quake!!.magnitude!!, Geo.distanceKm(place.latLng, epicenter), 10.0)
+                    val correction = known?.isWeaker(updated, told) == true
+                    if (correction) known?.corrected(updated, told)
+                    watchedReport(updated, sub, correction)
+                }
+            }, TEST_UPDATE_MS)
         }
     }
 }

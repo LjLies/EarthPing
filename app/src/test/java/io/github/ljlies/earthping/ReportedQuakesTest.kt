@@ -105,12 +105,14 @@ class ReportedQuakesTest {
         cancel("a")
         assertEquals("Earthquake near Tokyo M4.3", title())
         cancel("a", source = emsc)
-        assertEquals(0, nm.activeNotifications.size)
-        assertEquals("Withdrawn", entry().note)
-        // Another source's report after that is news.
-        report(emsc, "b", 4.4, located)
+        assertEquals("Earthquake report withdrawn", title())
         assertFalse(silent())
-        assertEquals(2, AlertHistory.list().size)
+        assertEquals("Withdrawn", entry().note)
+        // Reported again after that, it is news, in the same place.
+        report(emsc, "b", 4.4, located)
+        assertEquals("Earthquake near Tokyo M4.4", title())
+        assertFalse(silent())
+        assertEquals(null, entry().note)
     }
 
     @Test fun retractionFallsBackToTheEstimate() {
@@ -143,7 +145,7 @@ class ReportedQuakesTest {
         assertEquals("Earthquake near Tokyo M4.7", title())
         assertTrue(silent())
         cancel("b")
-        assertEquals(0, nm.activeNotifications.size)
+        assertEquals("Earthquake report withdrawn", title())
         assertEquals("Withdrawn", entry().note)
     }
 
@@ -159,7 +161,7 @@ class ReportedQuakesTest {
         assertEquals("Earthquake near Tokyo M4.7", title())
         assertTrue(silent())
         cancel("c")
-        assertEquals(0, nm.activeNotifications.size)
+        assertEquals("Earthquake report withdrawn", title())
         assertEquals("Withdrawn", entry().note)
     }
 
@@ -249,9 +251,83 @@ class ReportedQuakesTest {
         assertEquals(0, nm.activeNotifications.size)
         report(shakePing, "a", 4.2, estimated)
         report(emsc, "a", 3.4, located)
-        assertEquals("Earthquake near Tokyo M3.4", title())
-        assertTrue(silent())
+        assertEquals("Corrected: M3.4, first reported as M4.2", title())
+        assertFalse(silent())
         assertEquals("Tokyo", entry().where)
+        // Said once.
+        report(emsc, "a", 2.7, located)
+        assertEquals("Corrected: M2.7, first reported as M4.2", title())
+        assertTrue(silent())
+        restart()
+        report(emsc, "a", 3.5, located)
+        assertEquals("Corrected: M3.5, first reported as M4.2", title())
+        assertTrue(silent())
+        // Within the rules again, and clearly stronger than what was said last
+        report(emsc, "a", 4.3, located)
+        assertEquals("Earthquake near Tokyo M4.3", title())
+        assertFalse(silent())
+    }
+
+    @Test fun googlesRevisionsAreCorrectionsToo() {
+        fun google(mag: Double) = AlertCenter.deliverForWatchedTest(alert(Source.GOOGLE, "g", mag, located))
+        google(5.0)
+        google(4.4)
+        assertEquals("Earthquake near Tokyo M4.4", title())
+        assertTrue(silent())
+        google(3.4)
+        assertEquals("Corrected: M3.4, first reported as M5.0", title())
+        assertFalse(silent())
+    }
+
+    @Test fun smallDecreasesAreSilent() {
+        report(shakePing, "a", 4.2, estimated)
+        // Below the threshold, but not by much; then much weaker, but still within the rules
+        report(emsc, "a", 3.9, located)
+        assertEquals("Earthquake near Tokyo M3.9", title())
+        assertTrue(silent())
+        report(shakePing, "b", 6.0, estimated, ageS = 300)
+        report(emsc, "b", 5.0, located, ageS = 300)
+        assertTrue(nm.activeNotifications.all { it.notification.groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY })
+    }
+
+    @Test fun correctionsAndWithdrawalsReachThoseWhoDismissedTheReport() {
+        report(shakePing, "a", 5.0, estimated)
+        nm.cancelAll()
+        report(emsc, "a", 3.4, located)
+        assertEquals("Corrected: M3.4, first reported as M5.0", title())
+        assertFalse(silent())
+        nm.cancelAll()
+        // They know already.
+        cancel("a")
+        cancel("a", source = emsc)
+        assertEquals(0, nm.activeNotifications.size)
+        report(shakePing, "b", 5.0, estimated, ageS = 300)
+        nm.cancelAll()
+        cancel("b")
+        assertEquals("Earthquake report withdrawn", title())
+        assertFalse(silent())
+    }
+
+    @Test fun reportAfterAWithdrawalCorrectsIt() {
+        report(shakePing, "a", 5.0, estimated)
+        cancel("a")
+        report(emsc, "a", 3.4, located)
+        assertEquals("Corrected: M3.4, first reported as M5.0", title())
+        assertTrue(silent())
+        assertEquals(null, entry().note)
+    }
+
+    @Test fun neverNotifiedIsNeverCorrected() {
+        val guess = alert(shakePing, "a", 6.0, estimated)
+        AlertCenter.onFeedEvent(guess.copy(confidence = 1))
+        AlertCenter.onFeedEvent(guess.copy(confidence = 2, quake = guess.quake!!.copy(magnitude = 3.3)))
+        cancel("a")
+        assertEquals(0, nm.activeNotifications.size)
+        // Corrected, but still within the rules: an ordinary notification
+        val other = alert(shakePing, "b", 6.0, estimated, ageS = 300)
+        AlertCenter.onFeedEvent(other.copy(confidence = 1))
+        AlertCenter.onFeedEvent(other.copy(confidence = 2, quake = other.quake!!.copy(magnitude = 4.5)))
+        assertEquals("Earthquake near Tokyo M4.5", title())
     }
 
     @Test fun dismissedStaysAwayUnlessClearlyStronger() {
@@ -324,7 +400,8 @@ class ReportedQuakesTest {
         }
         assertEquals("TEST Earthquake near Tokyo M5.5 ${Notifications.CH_UPDATES} false", run(0.5f))
         assertEquals("TEST Earthquake near Tokyo M5.1 ${Notifications.CH_WATCHED} true", run(0.1f))
-        assertEquals("TEST Earthquake near Tokyo M4.0 ${Notifications.CH_WATCHED} true", run(-1f))
+        assertEquals("TEST Earthquake near Tokyo M4.9 ${Notifications.CH_WATCHED} true", run(-0.1f))
+        assertEquals("TEST Corrected: M4.0, first reported as M5.0 ${Notifications.CH_UPDATES} false", run(-1f))
     }
 
     private fun endWarning() {

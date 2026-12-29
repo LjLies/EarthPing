@@ -84,6 +84,8 @@ Whole-stream delivery with no location input needs no decoys.
   cross the alarm threshold. Keep loudness, siren and interruption controls in Settings.
   A future personal information threshold must be independent of the alarm threshold
   so a quiet-notice preference cannot prevent a personal warning.
+- **Other notifications** (watched places, earthquakes anywhere) wait for confidence 2,
+  whatever that preference says. The log says what was held back.
 - **Prefer push delivery** expresses a preference where supported. Check the actual
   distributor, server capability, registration acknowledgement and expiry. Enabling
   push never grants permission to share a location with a new recipient.
@@ -199,6 +201,29 @@ registrations on revocation. Never interrupt an active warning merely because a 
 | P2PQuake live WebSocket | Whole stream | JMA public warnings (code 556) and reports (551). Two connections per IP address. |
 | USGS PDL live WebSocket | Whole stream | Catalogue updates and ShakeAlert detections, with IDs per contributing network. |
 | ExpTech event stream (SSE) | Whole stream | CWA reports. Cannot be pinged. Dead after 90 seconds without data. |
+
+### Goal: Google as one module among many
+
+Google should be a module like the others, and nothing outside the modules should treat it specially. Where the
+order of sources matters, the shared code may know about priority: a source that is pinned first, or ranked higher
+(see [Allocating scarce slots](#allocating-scarce-slots); source ranking isn't implemented yet). Google may well be that source, but because of its rank,
+not its name. So shared code has priority-specific code at most, never Google-specific code.
+
+Don't add a workaround that only makes the result look alike. If a rule should hold for every source, put it where
+every source passes. If a source needs something else, let its module declare it.
+
+What is still special, as of December 2026:
+
+- **Delivery:** `AlertCenter.handle` takes Google's alerts and `onFeedEvent` everyone else's. They meet only at
+  `notifyReport`.
+- **Rules:** an alert from Google for a watched place is notified without checking the place's rules, because Google
+  has already chosen whom to tell. A module could declare that its alerts are already selected.
+- **Leading a warning:** once Google has the earthquake, `onFeedEvent` ignores the revisions of others
+  (`Source.GOOGLE`). This should become a comparison of priorities.
+- **Missing warnings:** `SourcePolicy.missingWarnings` checks Google apart from the other sources, with a wider reach.
+- **Slots:** `Places` plans Google's cells by itself, with `GoogleProvider.MAX_CELLS`.
+- **Data:** `Alert.google` holds fields that shared code reads, such as cells and the issuer.
+- **Texts:** the map card says "Updated … by Google" for every source.
 
 ### Sources left out
 
@@ -425,7 +450,8 @@ on map details, history and expanded notifications. Omit compact credits only wh
 
 The active personal warning can correlate by known ID or by epicentres less than
 150 km apart and origin times less than 90 seconds apart. The active merge window is
-ten minutes. Google takes the lead when present.
+ten minutes. Google takes the lead when present, which should become
+[a matter of priority](#goal-google-as-one-module-among-many).
 
 Every quake the user was told about, by a warning or a notice, has one notification
 and one history entry (`ReportedQuakes`). Reports join it by ID, or by the same
@@ -436,6 +462,11 @@ silent and don't bring back a dismissed notification, unless the magnitude is at
 0.5 above the one last announced, or the intensity expected at the same place is a level
 higher and at least III. Then the notification moves to the "Earthquake updates" channel,
 which has its own sound. A withdrawal falls back to another source's report.
+
+The opposite is announced too, once, on the same channel and even if the notification was dismissed: a report at least
+0.5 or a level weaker that no longer matches the user's rules ("Corrected: …, first reported as …"), and a
+withdrawal that leaves no report. Neither makes a sound for an old quake. A quake held back for its low confidence was
+never notified, so it gets no correction.
 Entries keep the event IDs, so this survives a restart.
 
 Keep useful revisions in history and on the open map. During active EEW, update

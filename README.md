@@ -85,7 +85,10 @@ later is needed.
   - Google, EarthFeed, ShakePing, Wolfx, P2PQuake and, on the US West Coast, USGS can give a warning. What a
     source sends too late for that is a report: with reports, you get notifications for watched places and
     "earthquakes anywhere". An earthquake reported by several of them is notified once, unless
-    a later report is clearly stronger.
+    a later report is clearly stronger, or so much weaker that you wouldn't have been notified. It
+    also tells you if the earthquake is withdrawn.
+    Early warning services may start with a rough first guess: except for a warning at your
+    location, you are notified only once the estimate is surer.
 
     | Source | Covers | Gives |
     | --- | --- | --- |
