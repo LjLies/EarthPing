@@ -38,8 +38,9 @@ This is a summary of the protocol as worked out by the
 ## Earthquake feeds
 
 An earthquake server is read over a WebSocket in [seismicportal.eu's format](https://www.seismicportal.eu/realtime.html),
-which ShakePing extends with revision numbers, a confidence level (1 to 3), a magnitude range
-and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). EarthFeed's
+which ShakePing extends with revision numbers, a confidence level (1 to 3), a magnitude range,
+a mark for a magnitude that is probably far too high (`mag_doubtful`: warnings then leave out
+the magnitude, distance and intensity) and `cancel`, `final` and `hello` messages (ShakePing's `docs/realtime-events.md`). EarthFeed's
 [protocol](https://github.com/LjLies/EarthFeed/tree/main/docs/protocol) says `delete` instead of
 `cancel`, and adds to each message where it is from and whether it is a warning or a report. One
 parser (`feed/FeedMessage.kt`) reads all three. `feed/FeedAddress.kt` resolves the existing server

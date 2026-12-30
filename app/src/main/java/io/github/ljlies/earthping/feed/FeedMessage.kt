@@ -111,6 +111,7 @@ object FeedParser {
             confidence = p.optIntOrNull("confidence")?.coerceIn(1, 3),
             magnitudeMin = p.optDoubleOrNull("mag_min"),
             magnitudeMax = p.optDoubleOrNull("mag_max"),
+            magnitudeDoubtful = p.optBoolean("mag_doubtful", false),
             magnitudeType = p.optString("magtype").ifEmpty { null },
             isTestEvent = p.optBoolean("test", false),
             regionName = p.optString("flynn_region").ifEmpty { null },
