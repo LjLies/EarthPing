@@ -1,6 +1,7 @@
 package io.github.ljlies.earthping.alert
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.os.Bundle
 import android.os.Handler
@@ -16,7 +17,8 @@ import java.util.Locale
  * Text-to-speech warning and countdown, spoken on the alarm stream.
  *
  * - The engine is bound when the service starts, so the first words come out without delay,
- *   and re-bound when the user picks another engine in the system settings.
+ *   and re-bound when the user picks another engine in the system settings, or when the
+ *   engine refuses a phrase because it was killed, updated or uninstalled in the meantime.
  * - The language is requested explicitly (language and, where possible, a matching voice),
  *   and countdown numbers are spelled out as words in that language, so engines that guess
  *   the language of short texts don't read "10" in another language.
@@ -61,10 +63,16 @@ class Speaker(
     private var queued = 0
     private var speakingId: String? = null
     private var latencyMs = 400L
+    /** The countdown reconnects to the engine only once. */
+    private var countdownReconnected = false
 
+    /** The engine chosen in the system settings, or null if there is none or it was uninstalled. */
     private fun systemEngine(): String? = try {
-        Settings.Secure.getString(ctx.contentResolver, "tts_default_synth")
+        Settings.Secure.getString(ctx.contentResolver, "tts_default_synth")?.takeIf { installed(it) }
     } catch (e: Exception) { null }
+
+    private fun installed(engine: String): Boolean = ctx.packageManager
+        .queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE).setPackage(engine), 0).isNotEmpty()
 
     /** Binds the engine now (call early); re-binds if the system default engine changed. */
     fun warmUp() = main.post { ensureEngine() }
@@ -74,11 +82,12 @@ class Speaker(
 
     private fun ensureEngine() {
         val want = systemEngine()
-        if (tts != null && (want == null || want == engine)) return
+        // With no engine chosen, the system picked one: keep it for as long as it's installed.
+        if (tts != null && (want == engine || want == null && engine?.let { installed(it) } != false)) return
         if (tts == null && bindFailed && want == engine) return
         tts?.let {
             EventLog.log("Text-to-speech engine changed ($engine → $want): reconnecting")
-            try { it.shutdown() } catch (_: Exception) {}
+            release()
         }
         ready = false
         applied = null
@@ -98,6 +107,32 @@ class Speaker(
         bindFailed = false
         created[0] = t
         tts = t
+    }
+
+    /** Lets go of the engine, and of the phrases it had: it won't report on them any more. */
+    private fun release() {
+        try { tts?.shutdown() } catch (_: Exception) {}
+        tts = null
+        ready = false
+        queued = 0
+        issuedAt.clear()
+        numberIds.clear()
+        announcementDone = true
+        if (speakingId != null) {
+            speakingId = null
+            onSpeaking(false)
+        }
+    }
+
+    /**
+     * Binds the engine again after it refused a phrase. When its process is force-stopped, Android
+     * drops our connection for good without telling us: all we see is that speak() fails.
+     */
+    private fun reconnect() {
+        EventLog.log("Text-to-speech refused a phrase (engine ${engine ?: "default"}): reconnecting")
+        release()
+        bindFailed = false
+        ensureEngine()
     }
 
     private fun onInit(t: TextToSpeech?, status: Int) {
@@ -124,7 +159,7 @@ class Speaker(
         EventLog.log("Text-to-speech ready: engine $engine, voice ${t.voice?.name ?: "?"}")
         val run = pending.toList()
         pending.clear()
-        run.forEach { it() }
+        run.forEach { whenReady(it) } // one of them may find that the engine is gone again
     }
 
     private fun started(id: String?) {
@@ -132,7 +167,9 @@ class Speaker(
         queued = (queued - 1).coerceAtLeast(0)
         speakingId = id
         issuedAt.remove(id)?.let { t ->
-            val sample = (SystemClock.elapsedRealtime() - t).coerceIn(0, 2000)
+            val delay = SystemClock.elapsedRealtime() - t
+            if (id == announcementId) EventLog.log("Speech began after $delay ms")
+            val sample = delay.coerceIn(0, 2000)
             latencyMs = (latencyMs * 2 + sample) / 3
         }
         onSpeaking(true)
@@ -205,10 +242,26 @@ class Speaker(
         }
     }
 
+    /**
+     * Runs [speak] once the engine is ready. If the engine refuses (false), reconnects and runs it
+     * once more, unless that takes so long that the words would be out of date.
+     */
+    private fun speakOrReconnect(speak: () -> Boolean) = whenReady {
+        if (!speak()) {
+            val refusedAt = SystemClock.elapsedRealtime()
+            reconnect()
+            whenReady {
+                if (SystemClock.elapsedRealtime() - refusedAt > RETRY_WITHIN_MS) EventLog.log("Text-to-speech reconnected too late: phrase dropped")
+                else if (!speak()) EventLog.log("Text-to-speech refused the phrase again: giving up")
+            }
+        }
+    }
+
     private fun systemRate(): Float = try {
         Settings.Secure.getInt(ctx.contentResolver, "tts_default_rate", 100) / 100f
     } catch (e: Exception) { 1f }
 
+    /** Hands [text] to the engine. Null if it was refused. */
     private fun say(text: String, flush: Boolean, isNumber: Boolean = false): String? {
         val t = tts ?: return null
         if (!ready) return null
@@ -221,7 +274,12 @@ class Speaker(
         issuedAt[id] = SystemClock.elapsedRealtime()
         if (isNumber) numberIds += id
         queued++
-        t.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, params, id)
+        if (t.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, params, id) != TextToSpeech.SUCCESS) {
+            issuedAt.remove(id)
+            numberIds.remove(id)
+            queued--
+            return null
+        }
         return id
     }
 
@@ -237,19 +295,22 @@ class Speaker(
         leadText = lead
         countdownTarget = target
         lastSpoken = Int.MAX_VALUE
-        whenReady {
-            if (finished) return@whenReady
+        countdownReconnected = false
+        speakOrReconnect {
+            if (finished) return@speakOrReconnect true
             EventLog.log("Speaking (${wanted.toLanguageTag()}, ${"%.2f".format(java.util.Locale.US, systemRate() * rateFactor)}×, latency ~$latencyMs ms): $announcement")
             announcementId = say(announcement, flush = true)
-            announcementDone = announcementId == null
+            if (announcementId == null) return@speakOrReconnect false
+            announcementDone = false
             main.postDelayed(tick, 100)
+            true
         }
     }
 
     fun announce(text: String) = main.post {
-        whenReady {
+        speakOrReconnect {
             EventLog.log("Speaking: $text")
-            say(text, flush = false)
+            say(text, flush = false) != null
         }
     }
 
@@ -264,6 +325,8 @@ class Speaker(
                 finished = true
                 return
             }
+            // Reconnecting: go on from the number that is current by then.
+            if (!ready) { main.postDelayed(this, 50); return }
             val n = Math.ceil(remainingMs / 1000.0).toInt()
             val lead = leadText
             if (lead != null) {
@@ -274,30 +337,40 @@ class Speaker(
                     else -> {
                         // Said only now, so its number is current; skipped when the countdown
                         // itself is about to start.
-                        leadText = null
                         // The number comes about a second into the sentence.
                         val heard = ((remainingMs - 1000) / 1000).toInt()
                         if (heard > 10) {
-                            say(lead(heard), flush = false)
+                            if (say(lead(heard), flush = false) == null && reconnectCountdown()) return
                             lastSpoken = n
                         }
+                        leadText = null
                     }
                 }
             }
             if (n < lastSpoken && shouldSpeak(n)) {
                 val behind = queued > 0
                 val talkingOverNumber = speakingId != null && speakingId !in numberIds
-                when {
+                val accepted = when {
                     // Something is still waiting to be spoken: a number now would be late.
-                    behind && n > 5 -> Unit
+                    behind && n > 5 -> true
                     // The last seconds always come out, cutting a longer sentence if needed.
-                    n <= 5 && (behind || talkingOverNumber) -> say(number(n), flush = true, isNumber = true)
-                    talkingOverNumber && n > 10 -> Unit
-                    else -> say(number(n), flush = false, isNumber = true)
+                    n <= 5 && (behind || talkingOverNumber) -> say(number(n), flush = true, isNumber = true) != null
+                    talkingOverNumber && n > 10 -> true
+                    else -> say(number(n), flush = false, isNumber = true) != null
                 }
+                if (!accepted && reconnectCountdown()) return
                 lastSpoken = n
             }
             main.postDelayed(this, 50)
+        }
+
+        /** After a refusal: true if the countdown will go on once the engine is back. */
+        private fun reconnectCountdown(): Boolean {
+            if (countdownReconnected) return false
+            countdownReconnected = true
+            reconnect()
+            main.postDelayed(this, 50)
+            return true
         }
     }
 
@@ -325,6 +398,10 @@ class Speaker(
         tts?.shutdown()
         tts = null
         ready = false
+    }
+
+    private companion object {
+        const val RETRY_WITHIN_MS = 15_000L
     }
 }
 
