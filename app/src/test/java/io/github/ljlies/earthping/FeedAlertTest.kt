@@ -265,6 +265,31 @@ class FeedAlertTest {
         assertEquals("Withdrawn", AlertHistory.list().first().note)
     }
 
+    @Test fun aDoubtfulMagnitudeIsNotShown() {
+        setUp()
+        val epi = Geo.destination(user, 90.0, 80.0)
+        val json = org.json.JSONObject(FeedTest.shakePing(1, 6.0, 1, epi.lat, epi.lon, "doubt",
+            Instant.ofEpochMilli(System.currentTimeMillis() - 5000).toString()))
+        json.getJSONObject("data").getJSONObject("properties").put("mag_doubtful", true)
+        val doubtful = (FeedParser.parse(json.toString(), src) as FeedMessage.Event).alert
+        AlertCenter.onFeedEvent(doubtful)
+        ShadowLooper.idleMainLooper()
+        val q = AlertCenter.active!!
+        assertEquals("ljlbox:38002#doubt", q.alert.id)
+        assertEquals("Earthquake", AlertCenter.localTitle(q))
+        assertEquals("Magnitude and location uncertain", AlertCenter.localText(q))
+
+        // The same estimate without the mark lifts the doubt, and must get past the tracker
+        val sure = doubtful.copy(magnitudeDoubtful = false, revision = 2)
+        val tracker = io.github.ljlies.earthping.feed.FeedTracker()
+        assertTrue(tracker.accept(doubtful))
+        assertTrue(tracker.accept(sure))
+        AlertCenter.onFeedEvent(sure)
+        assertSame(q, AlertCenter.active)
+        assertEquals("Earthquake M6.0", AlertCenter.localTitle(q))
+        assertTrue(AlertCenter.localText(q).contains("80 km"))
+    }
+
     /** Only a warning may be based on a first guess: it was once M6.0 for an M3.2. */
     @Test fun firstGuessesAreHeldBackUnlessTheyWarn() {
         val prefs = setUp()

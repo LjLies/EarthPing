@@ -542,6 +542,7 @@ object AlertCenter {
      * last six seconds nothing (the countdown has priority there).
      */
     private fun updateSpeech(q: LocalQuake, oldMag: Double?, mmi: Boolean, sp: Spoken): String {
+        if (q.alert.magnitudeDoubtful) return ""
         val newMag = q.magnitude
         val left = secondsLeft(q) ?: Int.MAX_VALUE
         val hurry = left <= 12
@@ -631,6 +632,10 @@ object AlertCenter {
     private fun announcement(q: LocalQuake, sp: Spoken): String {
         val secs = secondsLeft(q) ?: Int.MAX_VALUE
         val test = if (q.isTest) sp.s(R.string.tts_test) else null
+        if (q.alert.magnitudeDoubtful) {
+            return listOfNotNull(test.takeIf { secs >= 8 }, sp.s(R.string.tts_earthquake), test.takeIf { secs < 8 },
+                (sp.s(R.string.estimate_doubtful) + ".").takeIf { secs >= 8 }).joinToString(" ")
+        }
         val shaking = q.effectiveMmi?.let { sp.s(R.string.tts_shaking, sp.shaking(it)) }
         return listOfNotNull(
             if (secs >= 8) test else null,
@@ -680,11 +685,13 @@ object AlertCenter {
     /** Title for the notification or screen; [ctx] decides the language (an activity may differ). */
     fun localTitle(q: LocalQuake, ctx: Context = app): String {
         if (q.withdrawn) return ctx.getString(R.string.warning_withdrawn)
-        val mag = q.magnitude?.let { " M${fmt1(it)}" } ?: ""
+        val mag = q.magnitude?.takeIf { !q.alert.magnitudeDoubtful }?.let { " M${fmt1(it)}" } ?: ""
         return (if (q.isTest) ctx.getString(R.string.test_prefix) + " " else "") + ctx.getString(R.string.notif_quake_title, mag)
     }
 
     fun localText(q: LocalQuake, ctx: Context = app): String {
+        // The distance and the intensity would be as wrong as the magnitude and the place.
+        if (q.alert.magnitudeDoubtful) return ctx.getString(R.string.estimate_doubtful)
         val parts = ArrayList<String>()
         q.distanceKm?.let { parts += ctx.getString(R.string.km_away, km(it)) }
         q.effectiveMmi?.let { parts += ctx.getString(R.string.est_intensity, Geo.roman(it) + " (" + intensityTerm(ctx, it) + ")") }
@@ -919,7 +926,7 @@ object AlertCenter {
     }
 
     /** For the log. Not every source gives one. */
-    private fun confidenceNote(a: Alert) = a.confidence?.let { ", confidence $it" } ?: ""
+    private fun confidenceNote(a: Alert) = (a.confidence?.let { ", confidence $it" } ?: "") + if (a.magnitudeDoubtful) ", magnitude doubtful" else ""
 
     /** The first report is logged where it's decided to notify it. A repeated one says nothing new. */
     private fun logRevision(a: Alert, quake: ReportedQuake, isNew: Boolean, outcome: String) {

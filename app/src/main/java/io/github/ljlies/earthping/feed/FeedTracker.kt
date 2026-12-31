@@ -9,7 +9,7 @@ import io.github.ljlies.earthping.geo.Geo
  * - a message older than one already seen is dropped (a lower revision, or for feeds without
  *   revisions an older update time), as is the same event sent again after a reconnection;
  * - ShakePing may revise a young event several times a second, so a revision is passed on only
- *   when something visible changed (magnitude, place, depth, time, confidence) or every few
+ *   when something visible changed (magnitude, place, depth, time, confidence, doubt) or every few
  *   seconds otherwise. That keeps the alarm, the speech and the history from churning.
  *
  * No Android types here. [now] is replaceable for tests.
@@ -57,7 +57,8 @@ class FeedTracker(private val now: () -> Long = System::currentTimeMillis) {
         fun differ(x: Double?, y: Double?, by: Double) = (x == null) != (y == null) || (x != null && y != null && kotlin.math.abs(x - y) >= by)
         val moved = a.epicenter != null && b.epicenter != null && Geo.distanceKm(a.epicenter, b.epicenter) >= 2
         return differ(a.magnitude, b.magnitude, 0.1) || moved || differ(a.depthKm, b.depthKm, 5.0) ||
-            differ(a.originMs?.toDouble(), b.originMs?.toDouble(), 1000.0) || old.confidence != new.confidence
+            differ(a.originMs?.toDouble(), b.originMs?.toDouble(), 1000.0) || old.confidence != new.confidence ||
+            old.magnitudeDoubtful != new.magnitudeDoubtful
     }
 
     companion object {

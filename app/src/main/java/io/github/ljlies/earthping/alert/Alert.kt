@@ -40,6 +40,11 @@ data class Alert(
     /** The spread of the source's magnitude estimates, where it sends one. */
     val magnitudeMin: Double? = null,
     val magnitudeMax: Double? = null,
+    /**
+     * The source says the magnitude is probably far too high and the place may be wrong too
+     * (ShakePing's "mag_doubtful"). A later revision without it lifts the doubt.
+     */
+    val magnitudeDoubtful: Boolean = false,
     /** The source's magnitude type ("mb", "gqm" for ShakePing's own), where it says. */
     val magnitudeType: String? = null,
     /** Intensity areas drawn by the source (Google's contours); intensity is otherwise estimated. */
