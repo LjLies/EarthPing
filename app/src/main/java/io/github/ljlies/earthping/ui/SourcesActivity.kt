@@ -78,10 +78,14 @@ class SourcesFragment : PreferenceFragmentCompat() {
     private var guideSize = 0
     private var consent: AlertDialog? = null
 
+    /** The server whose push is being offered, kept so that the question survives rotation. */
+    private var pushOffer: String? = null
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         if (savedInstanceState != null) {
             guide = savedInstanceState.getStringArrayList(GUIDE)
             guideSize = savedInstanceState.getInt(GUIDE_SIZE)
+            pushOffer = savedInstanceState.getString(PUSH_OFFER)
         } else if (requireActivity().intent.getBooleanExtra(SourcesActivity.EXTRA_GUIDE, false)) {
             guide = SourcePolicy(prefs).pending.map { it.id }.also { guideSize = it.size }
         }
@@ -123,6 +127,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
         super.onSaveInstanceState(outState)
         guide?.let { outState.putStringArrayList(GUIDE, ArrayList(it)) }
         outState.putInt(GUIDE_SIZE, guideSize)
+        outState.putString(PUSH_OFFER, pushOffer)
     }
 
     override fun onDestroyView() {
@@ -151,7 +156,7 @@ class SourcesFragment : PreferenceFragmentCompat() {
         ServiceStatus.addListener(statusChanged)
         prefs.raw.registerOnSharedPreferenceChangeListener(registrationChanged)
         refresh()
-        if (consent?.isShowing != true) guideOn()
+        if (consent?.isShowing != true && !offerPush()) guideOn()
     }
 
     /** Asks about the next recommended source. The list behind shows what was chosen so far. */
@@ -319,10 +324,12 @@ class SourcesFragment : PreferenceFragmentCompat() {
             }.joinToString("\n\n")
         }
         fun answer(choice: SourceMode?) {
-            if (choice != null && old.approved[provider] == SourcePolicy(prefs).approved[provider])
+            if (choice != null && old.approved[provider] == SourcePolicy(prefs).approved[provider]) {
                 applyChoice(provider, choice, address.takeUnless { choice == SourceMode.DISABLED })
+                if (choice != SourceMode.DISABLED && Transport.UNIFIED_PUSH in provider.delivery) pushOffer = address
+            }
             refresh()
-            if (step != null) guideNext()
+            if (!offerPush() && step != null) guideNext()
         }
         consent = MaterialAlertDialogBuilder(requireContext())
             .setTitle(if (step != null && guideSize > 1)
@@ -334,6 +341,41 @@ class SourcesFragment : PreferenceFragmentCompat() {
             // Back leaves the rest for later too
             .setOnCancelListener { guide = null }
             .show()
+    }
+
+    /**
+     * A source that can push saves battery that way, so ask right after it is accepted instead of
+     * leaving the user to find the setting. Only if it is the one that would push, and something
+     * can receive it. Returns whether it asked.
+     */
+    private fun offerPush(): Boolean {
+        val server = pushOffer ?: return false
+        if (prefs.feedPush || SourcePolicy(prefs).pushServer != server || !PushSetup.available(requireContext())) {
+            pushOffer = null
+            return false
+        }
+        fun answered() {
+            pushOffer = null
+            guideOn()
+        }
+        consent = MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.prefer_push)
+            .setMessage(getString(R.string.source_push_consent, FeedAddress.label(server)))
+            .setNegativeButton(R.string.source_later) { _, _ -> answered() }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                // The answer can come after this screen is gone, from the distributor's own.
+                val context = requireContext().applicationContext
+                val prefs = prefs
+                PushSetup.enable(requireActivity()) { ok ->
+                    if (ok && server == SourcePolicy(prefs).pushServer) {
+                        prefs.raw.edit().putBoolean("feed_push", true).apply()
+                        ListenerService.refresh(context)
+                    }
+                }
+                answered()
+            }
+            .setOnCancelListener { pushOffer = null; guide = null }
+            .show()
+        return true
     }
 
     private fun stopPush(server: String?) {
@@ -372,5 +414,6 @@ class SourcesFragment : PreferenceFragmentCompat() {
     private companion object {
         const val GUIDE = "guide"
         const val GUIDE_SIZE = "guide_size"
+        const val PUSH_OFFER = "push_offer"
     }
 }

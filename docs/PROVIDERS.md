@@ -120,7 +120,8 @@ for missing consent. A catalogue recommendation alone cannot use the EEW excepti
 ### Current Sources implementation
 
 Approved providers run concurrently. Older addresses retain Always enabled behaviour.
-Changing or disabling the push recipient clears its local registration. Adding or removing
+Changing or disabling the push recipient clears its local registration. Accepting a source
+that becomes the push recipient is followed by the push consent, if a distributor is installed. Adding or removing
 a separate catalogue leaves that registration and the live warning socket alone.
 Unregistering at the old server is best effort when connected. The previous registration
 can remain at the server until expiry.

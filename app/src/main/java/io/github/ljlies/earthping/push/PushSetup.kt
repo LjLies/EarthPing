@@ -48,6 +48,9 @@ object PushSetup {
         }
     }
 
+    /** Whether the user has an app that can deliver pushes. */
+    fun available(ctx: Context) = UnifiedPush.getDistributors(ctx).isNotEmpty()
+
     /** [server] is the one to tell, even if it has just been replaced by another in Sources. */
     fun disable(ctx: Context, server: String? = SourcePolicy(Prefs(ctx)).pushServer) {
         server?.let { FeedConnection.instance?.sendUnregister(it) }
