@@ -4,9 +4,7 @@ Earthquake early warnings and public alerts for Android, **without Google Play S
 
 EarthPing listens to the push broadcasts Google sends for the Android Earthquake Alerts
 System. It talks to Google's push server directly, so it works with microG or with no
-Google software at all. It is 100% free software (GPL-3.0-or-later). Its only dependencies
-are AndroidX AppCompat and Preference and Material Components (Apache-2.0), and
-[MapLibre](https://maplibre.org) for the map (BSD-2-Clause).
+Google software at all.
 
 > [!CAUTION]
 > EarthPing is unofficial. It relies on an undocumented Google service that can change or stop
@@ -57,8 +55,7 @@ later is needed.
     anywhere inside it, a minimum magnitude for epicentres inside it, or both. Either
     rule can notify. A zero radius keeps a point. My location always stays a point.
   - **Push from an EarthFeed or ShakePing server** accepts 20 filters. My location comes first, then one filter per
-    watched area in priority order, then any additional magnitude rules. Identical
-    filters share a slot. Rules beyond the limit need a live connection. A live feed
+    watched area in priority order, then any additional magnitude rules. Rules beyond the limit need a live connection. A live feed
     checks every place. Watched alerts have no countdown.
 - **Other public alerts.** Google uses the same channel for floods, storms, fires and similar
   alerts ("crisis alerts"). You are notified about the ones for your area and your watched places.
@@ -68,7 +65,7 @@ later is needed.
   [ShakePing](https://github.com/LjLies/ShakePing) server, or also
   select any of the sources below. EarthFeed relays several of them over one connection. Confirm the recipient before connecting.
   Changing the push server requires turning on push again. Adding a catalogue leaves push alone.
-  - Existing manually selected feeds stay enabled. In Automatic, Google and a
+  - In Automatic, Google and a
     configured EarthFeed or ShakePing stay available for warnings. SeismicPortal is useful for
     worldwide reports, circles and watches outside Google's selected cells.
     The regional sources (Wolfx, P2PQuake and ExpTech) connect only while they cover
