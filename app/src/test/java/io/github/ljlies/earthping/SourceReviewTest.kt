@@ -333,6 +333,66 @@ class SourceReviewTest {
         assertTrue(SourcePolicy(prefs).approved.isEmpty())
     }
 
+    private fun installDistributor() {
+        val pm = org.robolectric.Shadows.shadowOf(app.packageManager)
+        val receiver = android.content.ComponentName("org.example.distributor", "Receiver")
+        pm.addOrUpdateReceiver(android.content.pm.ActivityInfo().apply {
+            packageName = receiver.packageName
+            name = receiver.className
+            exported = true
+        })
+        pm.addIntentFilterForReceiver(receiver, android.content.IntentFilter("org.unifiedpush.android.distributor.REGISTER"))
+    }
+
+    /** Accepts EarthFeed at [address] in Sources, up to and including its own consent. */
+    private fun connectEarthFeed(address: String): org.robolectric.android.controller.ActivityController<SourcesActivity> {
+        val controller = Robolectric.buildActivity(SourcesActivity::class.java).setup()
+        val fragment = controller.get().supportFragmentManager.fragments.filterIsInstance<SourcesFragment>().single()
+        fragment.findPreference<Preference>(EarthFeedProvider.id)!!.performClick()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        fun input(view: View): android.widget.EditText? = view as? android.widget.EditText ?:
+            (view as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { input(group.getChildAt(it)) } }
+        input(dialog.window!!.decorView)!!.setText(address)
+        dialog.listView.performItemClick(null, SourceMode.ALWAYS.ordinal, SourceMode.ALWAYS.ordinal.toLong())
+        press(DialogInterface.BUTTON_POSITIVE)
+        assertEquals("EarthFeed", title())
+        press(DialogInterface.BUTTON_POSITIVE)
+        return controller
+    }
+
+    @Test fun aSourceThatTakesOverPushOffersItAgain() {
+        installDistributor()
+        prefs.feedServer = "localhost:38002"
+        prefs.raw.edit().putBoolean("feed_push", true).apply()
+        val controller = connectEarthFeed("localhost:38003")
+        assertEquals("Prefer push delivery", title())
+        assertFalse(prefs.feedPush)
+        controller.recreate()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals("Prefer push delivery", title())
+        press(DialogInterface.BUTTON_POSITIVE)
+        assertNull(title())
+        assertTrue(prefs.feedPush)
+        assertEquals(SourcePolicy(prefs).approved[EarthFeedProvider], SourcePolicy(prefs).pushServer)
+    }
+
+    @Test fun decliningPushKeepsTheSource() {
+        installDistributor()
+        val controller = connectEarthFeed("localhost:38003")
+        assertEquals("Prefer push delivery", title())
+        press(DialogInterface.BUTTON_NEGATIVE)
+        controller.pause().resume()
+        assertNull(title())
+        assertFalse(prefs.feedPush)
+        assertTrue(EarthFeedProvider in SourcePolicy(prefs).activeFeeds)
+    }
+
+    @Test fun pushIsNotOfferedWithoutADistributor() {
+        connectEarthFeed("localhost:38003")
+        assertNull(title())
+        assertTrue(EarthFeedProvider in SourcePolicy(prefs).activeFeeds)
+    }
+
     @Test fun unacceptedSourcesDoNotLookEnabled() {
         prefs.watchedPlaces = listOf(WatchedPlace(Place("Osaka", 34.69, 135.5)))
         prefs.manualLocationEnabled = true

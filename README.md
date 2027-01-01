@@ -106,7 +106,8 @@ later is needed.
     [UnifiedPush](https://unifiedpush.org) distributor app of your choice (for example ntfy,
     a microG-based one, or Conversations), and EarthPing closes its connection when no
     earthquake is going on. This needs a distributor installed, and a server that offers push.
-    Only one server can do this: EarthFeed if you have both.
+    Only one server can do this: EarthFeed if you have both. EarthPing asks about it when you
+    connect such a server, if you have a distributor. The switch is in the settings.
 - **History map.** Recent alerts are listed on the main screen and shown on a map, each with
   the latest magnitude, epicentre, depth and estimated intensity that Google sent for it.
 - **Test mode.** Choose a delay, the seconds until shaking and a magnitude. EarthPing then
